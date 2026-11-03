@@ -13,27 +13,27 @@ const NFL_CONFIG = {
   // Foto sementara dari Unsplash. Ganti URL dan caption dengan dokumentasi NFL 2025.
   gallery: [
     {
-      src: 'assets/gambar-1.jpeg',
+      src: 'gambar-1.jpeg',
       alt: 'Sekelompok mahasiswa dalam kegiatan bersama — foto ilustrasi',
       caption: 'Bertemu, berbagi cerita, dan tumbuh bersama'
     },
     {
-      src: 'assets/gambar-2.jpeg',
+      src: 'gambar-2.jpeg',
       alt: 'Mahasiswa berkolaborasi dalam kegiatan kelompok — foto ilustrasi',
       caption: 'Ruang belajar yang membuka perspektif baru'
     },
     {
-      src: 'assets/gambar-3.jpeg',
+      src: 'gambar-3.jpeg',
       alt: 'Suasana kegiatan pelajar di ruang acara — foto ilustrasi',
       caption: 'Merayakan ide dan keberagaman'
     },
     {
-      src: 'assets/gambar-4.jpeg',
+      src: 'gambar-4.jpeg',
       alt: 'Peserta muda mengikuti kegiatan bersama — foto ilustrasi',
       caption: 'Kolaborasi untuk dampak yang lebih luas'
     },
     {
-      src: 'assets/gambar-5.jpeg',
+      src: 'gambar-5.jpeg',
       alt: 'Suasana pembelajaran di dalam kelas — foto ilustrasi',
       caption: 'Membawa pulang pengalaman dan inspirasi'
     }
