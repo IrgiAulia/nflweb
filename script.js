@@ -4,7 +4,7 @@
    ============================================================= */
 const NFL_CONFIG = {
   // Cukup ganti URL di baris ini untuk mengganti tautan pendaftaran.
-  registrationUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSeDadnRj60qU6T1ie_1lsTIc-0wiGRg3TaWcE1GyHsd6-8tAw/viewform?fbclid=PAZXh0bgNhZW0CMTEAcGRvZgJzcnRjBmFwcF9pZA85MzY2MTk3NDMzOTI0NTkAAaf5wH6LVVLEMpnTDMf5DtugFyGP3yGGx7rwsQuLUr1Lr7R-sw0Qdkr-nNgvgA_aem_U6PaQlDcH8BK6x5pgYqLLg',
+  registrationUrl: 'https://docs.google.com/forms',
   websiteUrl: 'https://www.nflugm.id',
   instagramUrl: 'https://www.instagram.com/nfl.ugm?utm_source=ig_web_button_share_sheet&obrf=ZDNlZDc0MzIxNw==',
   email: 'nusantarafutureleader@gmail.com',
