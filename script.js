@@ -186,7 +186,6 @@ if (testimonialGrid) {
       </div>
       <div class="quote-mark" aria-hidden="true">“</div>
       <blockquote>${item.quote}</blockquote>
-      <span class="testi-label">Contoh testimoni</span>
     </article>
   `).join('');
 }
