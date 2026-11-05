@@ -10,7 +10,6 @@ export interface FileStream {
 
 export interface Reviewer {
   name: string;
-  email: string;
 }
 
 /**

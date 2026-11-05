@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { guardApi } from '@/lib/auth/guard';
-import { ConflictError, REVIEWER_STATUSES, STATUSES, type ReviewPatch } from '@/lib/registration/types';
+import { ConflictError, STATUSES, type ReviewPatch } from '@/lib/registration/types';
 import { getStore } from '@/lib/store';
 
 export const runtime = 'nodejs';
@@ -62,16 +62,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const current = await store.get(id).catch(() => null);
   if (!current) return Response.json({ error: 'Pendaftar tidak ditemukan' }, { status: 404 });
 
-  if (session.role !== 'admin') {
-    if (!current.emailVerified) return Response.json({ error: 'Email pendaftar belum terverifikasi.' }, { status: 409 });
-    if (patch.status && !REVIEWER_STATUSES.includes(patch.status)) {
-      return Response.json({ error: 'Keputusan akhir hanya dapat ditetapkan admin.' }, { status: 403 });
-    }
-    if (!REVIEWER_STATUSES.includes(current.status)) {
-      return Response.json({ error: 'Pendaftar ini sudah diputuskan; hanya admin yang dapat mengubahnya.' }, { status: 403 });
-    }
-  }
-
   // Pertama kali dinilai → otomatis "Sedang Direview" bila status masih menunggu.
   // (Klien selalu mengirim status saat ini, jadi "tidak diubah" = sama dengan status sekarang.)
   const scoreOrNoteChanged =
@@ -84,7 +74,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (statusUntouched && scoreOrNoteChanged && current.status === 'Menunggu Review') finalPatch.status = 'Sedang Direview';
 
   try {
-    const updated = await store.review(id, finalPatch, { name: session.name, email: session.email }, expectedUpdatedAt);
+    const updated = await store.review(id, finalPatch, { name: session.name }, expectedUpdatedAt);
     return Response.json({ registration: updated });
   } catch (err) {
     if (err instanceof ConflictError) {

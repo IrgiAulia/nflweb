@@ -104,6 +104,7 @@
 .pt-total small { color: var(--muted); font-family: var(--font-body); font-size: .78rem; }
 .pt-field { display: grid; gap: 6px; margin-bottom: 14px; }
 .pt-field > span { color: var(--forest); font-size: .78rem; font-weight: 800; }
+.pt-field > span small { color: #7a8878; font-size: .72rem; font-weight: 500; }
 .pt-field textarea { min-height: 120px; resize: vertical; line-height: 1.55; }
 .pt-card .pt-btn { width: 100%; margin-top: 8px; }
 
@@ -116,7 +117,8 @@
 
 .pt-login { display: grid; min-height: 100vh; place-items: center; padding: 24px; background: radial-gradient(ellipse at center, #0c6848 0%, #07543b 49%, #03412e 100%); }
 .pt-login-card { display: grid; gap: 14px; width: min(420px, 100%); padding: 36px 32px; border: 1px solid var(--gold); background: #fffdf6; box-shadow: 0 30px 90px rgba(2, 35, 26, .45); }
-.pt-login-card img { width: 160px; height: auto; margin-bottom: 4px; }
+.pt-login-brand { margin: -36px -32px 6px; padding: 18px 32px; border-bottom: 3px solid var(--gold); background: #03412e; }
+.pt-login-brand img { display: block; width: 160px; height: auto; }
 .pt-login-card h1 { margin: 0; color: var(--forest); font-size: 1.5rem; font-weight: 800; }
 .pt-login-card p { margin: 0; color: var(--muted); font-size: .86rem; }
 .pt-login-card .pt-field { margin: 0; }

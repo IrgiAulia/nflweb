@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LiveBadge } from '@/components/panitia/LiveBadge';
 import { useLive } from '@/components/panitia/useLive';
-import { MAX_TOTAL_SCORE, REVIEWER_STATUSES, SCORE_CRITERIA, STATUSES, computeTotal, type Registration, type Role, type SelectionStatus } from '@/lib/registration/types';
+import { FINAL_STATUSES, MAX_TOTAL_SCORE, SCORE_CRITERIA, STATUSES, computeTotal, type Registration, type SelectionStatus } from '@/lib/registration/types';
 
 interface Draft {
   scoreEssay: number | null;
@@ -22,7 +22,7 @@ const fmtFull = (iso: string) => {
 };
 const isHttp = (u: string) => u.startsWith('http');
 
-export function ReviewClient({ id, role }: { id: string; role: Role }) {
+export function ReviewClient({ id }: { id: string }) {
   const router = useRouter();
   const { data, error, updatedAt } = useLive<{ registration: Registration }>(`/api/panitia/registrations/${id}?essay=0`, { intervalMs: 5000 });
   const [essay, setEssay] = useState<{ text: string | null; error: boolean; loading: boolean }>({ text: null, error: false, loading: true });
@@ -146,10 +146,6 @@ export function ReviewClient({ id, role }: { id: string; role: Role }) {
     );
   }
 
-  const locked = role !== 'admin' && !REVIEWER_STATUSES.includes(base.status);
-  const needsVerify = role !== 'admin' && !base.emailVerified;
-  const readOnly = locked || needsVerify;
-  const statusOptions = role === 'admin' ? STATUSES : REVIEWER_STATUSES.includes(draft.status) ? REVIEWER_STATUSES : [draft.status, ...REVIEWER_STATUSES];
   const wa = `https://wa.me/${base.whatsapp.replace(/\D/g, '')}`;
   const ig = `https://instagram.com/${base.instagram.replace(/^@/, '')}`;
 
@@ -199,7 +195,7 @@ export function ReviewClient({ id, role }: { id: string; role: Role }) {
               <div><dt>Organisasi</dt><dd>{base.orgName} — {base.orgPosition} ({base.orgTerm})</dd></div>
               <div><dt>Status email verifikasi</dt><dd>{base.emailStatus || '—'}</dd></div>
             </dl>
-            {role === 'admin' && !base.emailVerified && (
+            {!base.emailVerified && (
               <button className="pt-btn" onClick={() => sendEmail('verification')} disabled={busy === 'verification'}>Kirim ulang email verifikasi</button>
             )}
           </section>
@@ -246,10 +242,9 @@ export function ReviewClient({ id, role }: { id: string; role: Role }) {
         <aside className="pt-col pt-sticky">
           <form className="pt-card" onSubmit={(e) => { e.preventDefault(); void save(base.updatedAt); }}>
             <h2>Penilaian</h2>
-            {locked && <p className="pt-note">Pendaftar ini sudah diputuskan. Hanya admin yang dapat mengubahnya.</p>}
-            {needsVerify && <p className="pt-note">Email pendaftar belum terverifikasi, penilaian belum dapat dibuka.</p>}
+            {!base.emailVerified && <p className="pt-note">Email pendaftar belum terverifikasi. Penilaian tetap bisa diisi, tetapi pastikan pendaftar sudah memverifikasi sebelum diputuskan.</p>}
             {SCORE_CRITERIA.map((c) => (
-              <fieldset className="pt-score" key={c.key} disabled={readOnly}>
+              <fieldset className="pt-score" key={c.key}>
                 <legend>{c.label}</legend>
                 <small>{c.hint}</small>
                 <div className="pt-score-row" role="radiogroup" aria-label={c.label}>
@@ -274,19 +269,19 @@ export function ReviewClient({ id, role }: { id: string; role: Role }) {
             </div>
             <label className="pt-field">
               <span>Status seleksi</span>
-              <select value={draft.status} disabled={readOnly} onChange={(e) => setDraft({ ...draft, status: e.target.value as SelectionStatus })}>
-                {statusOptions.map((s) => <option key={s}>{s}</option>)}
+              <select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as SelectionStatus })}>
+                {STATUSES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </label>
             <label className="pt-field">
               <span>Catatan reviewer</span>
-              <textarea rows={5} maxLength={4000} value={draft.notes} disabled={readOnly} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} placeholder="Catatan ini tersimpan di Sheet dan dilampirkan ke dokumen esai." />
+              <textarea rows={5} maxLength={4000} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} placeholder="Catatan ini tersimpan di Sheet dan dilampirkan ke dokumen esai." />
             </label>
-            <button className="pt-btn pt-btn-primary" type="submit" disabled={!dirty || saving || readOnly}>
+            <button className="pt-btn pt-btn-primary" type="submit" disabled={!dirty || saving}>
               {saving ? 'Menyimpan…' : dirty ? 'Simpan ke Spreadsheet' : 'Tidak ada perubahan'}
             </button>
             {base.reviewedBy && <p className="pt-muted pt-small">Terakhir oleh {base.reviewedBy} · {fmtFull(base.updatedAt)}</p>}
-            {role === 'admin' && ['Lolos', 'Cadangan', 'Tidak Lolos'].includes(base.status) && !dirty && (
+            {FINAL_STATUSES.includes(base.status) && !dirty && (
               <button type="button" className="pt-btn" onClick={() => sendEmail('decision')} disabled={busy === 'decision'}>
                 {base.decisionEmailSentAt ? `Email hasil terkirim ${fmtFull(base.decisionEmailSentAt)} — kirim lagi` : 'Kirim email hasil seleksi'}
               </button>

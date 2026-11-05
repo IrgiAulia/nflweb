@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "hash-password": "node scripts/hash-password.mjs"
+    "generate-token": "node scripts/generate-token.mjs"
   },
   "dependencies": {
     "@googleapis/docs": "^14.1.1",

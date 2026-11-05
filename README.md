@@ -12,7 +12,7 @@ Website resmi NFL 2026 berbasis **Next.js 16 (App Router) + TypeScript**. Pendaf
 | `/` | Beranda: hero, Apa itu NFL, Isu, Featured Program, Cerita Perjalanan, testimoni, CTA |
 | `/nfl-2026` | Program: kegiatan, benefit, rangkaian acara, tahapan seleksi, persyaratan, **form pendaftaran**, FAQ |
 | `/verifikasi` | Konfirmasi email pendaftar (dari tautan email) |
-| `/panitia` | Portal panitia (login): antrean pendaftar, detail, penilaian — privat, `noindex` |
+| `/panitia` | Portal panitia (masuk dengan token universal): antrean pendaftar, detail, penilaian — privat, `noindex` |
 
 ## Menjalankan
 
@@ -20,26 +20,28 @@ Butuh Node.js ≥ 20.9.
 
 ```bash
 npm install
-cp .env.example .env.local     # isi AUTH_SECRET dan PANITIA_ACCOUNTS (lihat di bawah)
+cp .env.example .env.local     # isi AUTH_SECRET dan PANITIA_TOKEN (lihat di bawah)
 npm run dev                    # http://localhost:3000
 ```
 
 Tanpa kredensial Google, website berjalan dengan `STORAGE_DRIVER=local` (bawaan): data di `.data/` (tidak ikut git), email verifikasi **tidak dikirim** melainkan ditulis ke `.data/outbox/*.json` (berisi tautan verifikasi) agar alur bisa dicoba penuh di laptop.
 
-### Akun panitia
+### Akses portal panitia
+
+Tidak ada akun per orang: seluruh panitia memasukkan **satu token universal** di `/panitia` (opsional mengisi nama untuk kolom *Direview Oleh*).
 
 ```bash
-npm run hash-password -- "password-anda"     # cetak hash scrypt
+npm run generate-token        # cetak token acak 32 karakter
 ```
 
-Isi di `.env.local`:
+Isi di `.env.local` (dan di environment Hostinger untuk produksi):
 
 ```
-AUTH_SECRET=<openssl rand -base64 48>
-PANITIA_ACCOUNTS=[{"email":"admin@nfl.test","name":"Admin","role":"admin","hash":"scrypt$…"}]
+AUTH_SECRET=<npm run generate-token>
+PANITIA_TOKEN=<npm run generate-token>     # minimal 20 karakter; kosong = portal tertutup
 ```
 
-Peran: `reviewer` (skor/catatan/status sampai *Sedang Direview*) dan `admin` (status akhir, email hasil, kirim ulang verifikasi).
+Semua panitia punya hak yang sama (skor, catatan, semua status, email hasil). Mengganti `PANITIA_TOKEN` dan restart langsung mengeluarkan semua sesi.
 
 ### Perintah
 
@@ -75,7 +77,7 @@ src/
 ├── lib/
 │   ├── store/             Kontrak RegistrationStore: local.ts, google.ts
 │   ├── google/            Sheets/Docs/Drive client, kontrak kolom, Apps Script client
-│   ├── auth/              Akun, scrypt, sesi JWT, guard API
+│   ├── auth/              Token universal, sesi JWT, guard API
 │   └── registration/      Skema zod, aturan berkas, tipe
 ├── proxy.ts               Gerbang /panitia dan /api/panitia (Next 16)
 apps-script/               Code.gs + appsscript.json (ditempel ke Spreadsheet)
@@ -85,11 +87,11 @@ tests/                     Uji unit
 
 ## Keamanan (ringkas)
 
-Validasi server (zod) dan pengecekan tipe berkas via magic bytes, honeypot + waktu isi minimum + rate limit, token verifikasi HMAC 48 jam dengan konfirmasi lewat tombol (bukan sekadar membuka tautan), sesi panitia JWT di cookie `HttpOnly`/`Secure`/`SameSite=Lax`, cek same-origin pada semua mutasi, berkas peserta hanya lewat proxy ber-autentikasi (tidak pernah publik), header keamanan dan CSP. Detail di PRD bagian 9.
+Validasi server (zod) dan pengecekan tipe berkas via magic bytes, honeypot + waktu isi minimum + rate limit, token verifikasi HMAC 48 jam dengan konfirmasi lewat tombol (bukan sekadar membuka tautan), portal panitia dengan token universal (perbandingan waktu-konstan, dibatasi per IP, tertutup bila belum dikonfigurasi) dan sesi JWT di cookie `HttpOnly`/`Secure`/`SameSite=Lax`, cek same-origin pada semua mutasi, berkas peserta hanya lewat proxy ber-autentikasi (tidak pernah publik), header keamanan dan CSP. Detail di PRD bagian 9.
 
 ## Hosting
 
-Karena memakai API route dan runtime Node, website **tidak dapat** dihosting di GitHub Pages seperti versi statis sebelumnya. Gunakan Vercel atau Hostinger Node.js — lihat [`docs/SETUP-GOOGLE.md`](docs/SETUP-GOOGLE.md) bagian 6. `public/CNAME` dipertahankan hanya sebagai arsip domain lama.
+Dihosting di **Hostinger Node.js** (website memakai API route dan runtime Node, jadi tidak dapat di GitHub Pages seperti versi statis sebelumnya). Langkah deploy, variabel environment, dan checklist uji: [`docs/SETUP-GOOGLE.md`](docs/SETUP-GOOGLE.md) bagian 6–7. `public/CNAME` dipertahankan hanya sebagai arsip domain lama.
 
 ## Catatan
 

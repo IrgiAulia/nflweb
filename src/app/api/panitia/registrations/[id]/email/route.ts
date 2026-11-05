@@ -8,9 +8,9 @@ export const runtime = 'nodejs';
 
 const ID_RE = /^NFL26-[A-Z2-9]{6}$/;
 
-/** Admin: kirim ulang email verifikasi, atau kirim email hasil seleksi (sekali per pendaftar kecuali `force`). */
+/** Panitia: kirim ulang email verifikasi, atau kirim email hasil seleksi (sekali per pendaftar kecuali `force`). */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const guard = await guardApi(req, { role: 'admin', mutating: true });
+  const guard = await guardApi(req, { mutating: true });
   if (!guard.ok) return guard.response;
   const { id } = await params;
   if (!ID_RE.test(id)) return Response.json({ error: 'ID tidak valid' }, { status: 400 });

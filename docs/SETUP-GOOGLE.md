@@ -1,17 +1,38 @@
-# Panduan Setup Google (Sheets · Docs · Drive · Apps Script)
+# Panduan Setup Google dan Hosting (Hostinger Node.js)
 
 Dikerjakan **sekali**, oleh akun Google panitia (disarankan akun Workspace UGM atau akun Gmail khusus NFL). Estimasi 20–30 menit. Selama belum selesai, website tetap berjalan dengan `STORAGE_DRIVER=local` (data di folder `.data`, email ditulis ke `.data/outbox`).
 
-> Bagian ini tidak bisa diuji otomatis tanpa kredensial asli. Setelah selesai, jalankan **Uji akhir** di bagian 7.
+> Bagian Google tidak bisa diuji otomatis tanpa kredensial asli. Setelah selesai, jalankan **Uji akhir** di bagian 7.
+> **Jangan menempelkan kunci/rahasia ke chat, issue, atau commit.** Isi langsung di Apps Script dan di pengaturan environment Hostinger.
 
-## Gambaran singkat
+## 0. Kredensial apa saja yang dibutuhkan
 
-| Komponen | Dikerjakan oleh | Untuk apa |
+Satu akun Google panitia memiliki semuanya; website mengakses lewat dua pintu: **service account** (API Google) dan **Apps Script Web App** (tulis berkas + kirim email).
+
+| # | Kredensial | Apa itu | Cara mendapatkan | Rahasia? | Disimpan di |
+|---|---|---|---|---|---|
+| 1 | **Akun Google panitia** | Pemilik Spreadsheet, folder Drive, dan Apps Script. Email verifikasi/hasil keluar dari alamat ini; kuota Drive memakai akun ini | Akun Gmail khusus NFL atau Workspace UGM | Password: ya (jangan dibagikan) | Dipegang panitia |
+| 2 | `GOOGLE_SHEET_ID` | ID Spreadsheet "NFL 2026 — Pendaftar" | Bagian URL `…/spreadsheets/d/<ID>/edit` | Tidak (tetapi aksesnya dibatasi) | Env website |
+| 3 | `GOOGLE_DRIVE_FOLDER_ID` | ID folder induk berkas pendaftar | Bagian URL `…/folders/<ID>` | Tidak | Env website + Script Property `ROOT_FOLDER_ID` |
+| 4 | **Proyek Google Cloud** | Wadah untuk mengaktifkan Sheets, Docs, Drive API dan membuat service account | console.cloud.google.com → New project | Tidak | — |
+| 5 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Alamat "akun robot" yang dipakai server website | Dari file JSON kunci (`client_email`) | Tidak | Env website + Script Property `SERVICE_ACCOUNT_EMAIL` |
+| 6 | `GOOGLE_PRIVATE_KEY` | Kunci pribadi service account | File JSON kunci (`private_key`), diunduh **sekali** | **YA, sangat sensitif** | Hanya env server Hostinger |
+| 7 | `APPS_SCRIPT_URL` | Alamat Web App Apps Script (berakhiran `/exec`) | Deploy → New deployment → Web app | Semi (siapa pun yang tahu bisa memanggil, tapi ditolak tanpa #8) | Env website |
+| 8 | `APPS_SCRIPT_SECRET` = `APP_SECRET` | Kata sandi bersama website ↔ Apps Script | Buat sendiri: `npm run generate-token` | **YA** | Env website **dan** Script Property `APP_SECRET` (nilai sama) |
+| 9 | `PANITIA_TOKEN` | Token universal masuk portal `/panitia` | `npm run generate-token` | **YA** | Env website; dibagikan ke panitia lewat kanal tertutup |
+| 10 | `AUTH_SECRET` | Penanda tangan sesi portal dan token verifikasi email | `npm run generate-token` | **YA** | Env website |
+
+**Tidak dibutuhkan**: API key Google, OAuth client ID, atau layar persetujuan OAuth. Service account bekerja tanpa itu; Apps Script cukup diotorisasi sekali oleh akun panitia.
+
+**Siapa boleh apa (prinsip hak minimum)**
+
+| Pelaku | Akses | Cakupan |
 |---|---|---|
-| Spreadsheet "NFL 2026 — Pendaftar" | Akun panitia | Sumber kebenaran data pendaftar dan penilaian |
-| Folder Drive "NFL 2026 — Berkas" | Akun panitia | Induk folder tiap pendaftar (CV, twibbon, Docs esai) |
-| **Apps Script** (terikat ke Spreadsheet) | Akun panitia | Membuat folder + Google Docs esai + simpan berkas, kirim email verifikasi/hasil, menu "NFL 2026" |
-| **Service account** | Website (server) | Sheets API (baca/tulis), Docs API (baca esai, tambah catatan reviewer), Drive API (tayangkan berkas ke portal) |
+| Service account (website) | Editor Spreadsheet; Editor folder Drive. API yang dipakai: Sheets (baca/tulis), Docs (baca esai, tambah catatan), Drive (hanya-baca, untuk menayangkan berkas ke portal) | Hanya Spreadsheet dan folder yang dibagikan; tidak ada akses ke Drive lain |
+| Apps Script (jalan sebagai akun panitia) | Membuat folder/Docs/berkas di folder induk, kirim email (MailApp), menu Spreadsheet | Dilindungi `APP_SECRET`; menolak semua permintaan tanpa secret |
+| Panitia di portal | Satu token universal; semua panitia punya hak yang sama | Hanya data pendaftar; berkas tidak pernah publik |
+
+**Yang sebaiknya dikirim ke Irgi/pengelola, dan yang tidak**: ID Spreadsheet, ID folder, dan email service account boleh dibagikan (bukan rahasia). Kunci privat, `APP_SECRET`, `PANITIA_TOKEN`, dan `AUTH_SECRET` **jangan** dikirim lewat chat; isi sendiri langsung di Hostinger.
 
 ---
 
@@ -32,8 +53,9 @@ Dikerjakan **sekali**, oleh akun Google panitia (disarankan akun Workspace UGM a
 5. **Bagikan** ke alamat `client_email`:
    - Spreadsheet → **Editor**
    - Folder Drive **NFL 2026 — Berkas** → **Editor** (agar mewarisi ke folder dan dokumen pendaftar)
+6. Setelah kunci tersimpan di Hostinger, **hapus file JSON** dari laptop/unduhan.
 
-> Jangan commit file JSON. Simpan hanya di environment variable hosting.
+> Jika kebijakan organisasi Workspace melarang pembuatan kunci service account, minta admin Workspace mengizinkan untuk proyek ini.
 
 ## 3. Pasang Apps Script
 
@@ -43,9 +65,9 @@ Dikerjakan **sekali**, oleh akun Google panitia (disarankan akun Workspace UGM a
 
    | Properti | Nilai |
    |---|---|
-   | `APP_SECRET` | Rahasia acak panjang (`openssl rand -base64 32`). **Sama persis** dengan `APPS_SCRIPT_SECRET` di website |
+   | `APP_SECRET` | Hasil `npm run generate-token`. **Sama persis** dengan `APPS_SCRIPT_SECRET` di website |
    | `ROOT_FOLDER_ID` | ID folder Drive dari langkah 1 |
-   | `SITE_URL` | mis. `https://www.nflugm.id` (tautan verifikasi di luar domain ini ditolak) |
+   | `SITE_URL` | Domain final website, mis. `https://www.nflugm.id` (tautan verifikasi di luar domain ini ditolak) |
    | `SERVICE_ACCOUNT_EMAIL` | `client_email` service account (agar tiap folder pendaftar otomatis dibagikan) |
    | `SENDER_NAME`, `REPLY_TO` | Opsional |
    | `WHATSAPP_GROUP_URL` | Opsional, tautan grup peserta |
@@ -58,15 +80,15 @@ Dikerjakan **sekali**, oleh akun Google panitia (disarankan akun Workspace UGM a
 
    Endpoint ini publik tetapi **menolak semua permintaan tanpa `APP_SECRET`**. Setiap mengubah `Code.gs`, pakai **Deploy → Manage deployments → Edit → New version** (URL tetap sama).
 
-## 4. Isi environment variable website
+## 4. Environment variable website
 
-Salin `.env.example` menjadi `.env.local` (lokal) atau isi di dasbor hosting (produksi):
+Lokal: salin `.env.example` menjadi `.env.local`. Produksi: isi di pengaturan environment Hostinger (bagian 6).
 
 ```
 STORAGE_DRIVER=google
-SITE_URL=https://www.nflugm.id
-AUTH_SECRET=<openssl rand -base64 48>
-PANITIA_ACCOUNTS=[{"email":"…","name":"…","role":"admin","hash":"scrypt$…"}]
+SITE_URL=https://www.nflugm.id            # domain final
+AUTH_SECRET=<npm run generate-token>
+PANITIA_TOKEN=<npm run generate-token>    # token universal panitia (min. 20 karakter)
 GOOGLE_SERVICE_ACCOUNT_EMAIL=…
 GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n…\n-----END PRIVATE KEY-----\n"
 GOOGLE_SHEET_ID=…
@@ -79,47 +101,54 @@ REGISTRATION_DEADLINE=2026-11-20T23:59:00+07:00   # isi setelah ditetapkan
 WHATSAPP_GROUP_URL=https://chat.whatsapp.com/…
 ```
 
-## 5. Buat akun panitia
+## 5. Akses portal panitia (token universal)
 
-Password tidak pernah disimpan polos; hanya hash scrypt.
+Portal `/panitia` tidak memakai akun per orang. Panitia cukup memasukkan **satu token yang sama** (opsional mengisi nama untuk kolom *Direview Oleh*).
 
 ```bash
-npm run hash-password -- "password-kuat-anda"
-# → scrypt$<salt>$<hash>
+npm run generate-token     # cetak token acak 32 karakter → PANITIA_TOKEN
 ```
 
-Tempel hasilnya ke `PANITIA_ACCOUNTS` (JSON satu baris, satu objek per orang):
+- Semua panitia punya hak yang sama: lihat pendaftar, skor 1–5, catatan, semua status (*Lolos/Cadangan/Tidak Lolos*), kirim ulang verifikasi, dan kirim email hasil.
+- Sesi berlaku 8 jam. **Mengganti `PANITIA_TOKEN` (lalu restart aplikasi) langsung mengeluarkan semua sesi** dan token lama tidak berlaku. Lakukan ini bila token bocor atau panitia berganti.
+- Bagikan token lewat kanal tertutup (bukan grup publik). Karena satu token dipakai bersama, nama pada kolom *Direview Oleh* diisi sendiri oleh panitia dan hanya berfungsi sebagai penanda, bukan bukti identitas.
+- Tanpa `PANITIA_TOKEN` (atau kurang dari 20 karakter), portal **tertutup sepenuhnya**; halaman login menampilkan "Portal belum dikonfigurasi".
+- Percobaan login dibatasi 10 kali per 15 menit per IP.
 
-| Peran | Hak |
-|---|---|
-| `reviewer` | Melihat pendaftar, memberi skor 1–5, catatan, status sampai *Sedang Direview* (hanya untuk email yang sudah terverifikasi) |
-| `admin` | Semua hak reviewer + status akhir (*Lolos / Cadangan / Tidak Lolos*), kirim email hasil, kirim ulang verifikasi |
+## 6. Deploy di Hostinger Node.js
 
-Menambah/menghapus akun = ubah env lalu redeploy. Minta tiap orang memakai password unik minimal 12 karakter.
+Website memakai **API route dan runtime Node**, jadi dijalankan sebagai aplikasi Node.js (bukan hosting statis). Dengan paket Hostinger yang mendukung Node.js (Business/Cloud):
 
-## 6. Deploy
+1. hPanel → **Websites → Add website → Node.js Apps** (nama menu dapat sedikit berbeda).
+2. **Import repository GitHub** `nflugm/website` (branch `main`) atau unggah ZIP. Hostinger mendeteksi framework Next.js.
+3. Pengaturan build:
+   - Node.js versi **20 atau lebih baru** (disarankan 22)
+   - Build command: `npm run build`
+   - Start command: `npm start` (Next membaca port dari variabel `PORT` yang diberikan Hostinger)
+4. **Environment variables**: masukkan seluruh isi bagian 4 (bukan dari file; ketik/tempel di panel). Pastikan `GOOGLE_PRIVATE_KEY` tetap utuh termasuk baris `-----BEGIN/END-----`.
+5. Hubungkan domain dan aktifkan SSL (HTTPS wajib; cookie sesi portal bertanda `Secure`). Domain `nflugm.com` saat ini menunjuk GitHub Pages: ubah DNS-nya ke Hostinger setelah aplikasi berjalan, dan samakan `SITE_URL` dengan domain final.
+6. Auto-deploy: aktifkan agar setiap merge ke `main` membangun ulang.
 
-Website memakai **API route dan runtime Node**, jadi **tidak bisa** di GitHub Pages. Pilihan:
-
-- **Vercel** (paling mudah): impor repo, isi env di *Project → Settings → Environment Variables*, arahkan domain. Batas body 4,5 MB → `MAX_TOTAL_UPLOAD_MB=3.5` sudah sesuai.
-- **Hostinger Node.js / VPS**: `npm ci && npm run build && npm start` di belakang HTTPS.
-
-Setelah pindah hosting, ubah DNS domain (`CNAME` lama menunjuk GitHub Pages) ke host baru. Set `SITE_URL` sesuai domain final karena dipakai di tautan email.
+Catatan operasional di Hostinger:
+- Pembatas laju login dan pendaftaran disimpan di memori proses (cukup untuk satu proses Node). Jika Hostinger menjalankan beberapa instance, batasnya berlaku per instance.
+- `MAX_TOTAL_UPLOAD_MB` bawaan 3,5. Batas ukuran body di Hostinger belum diuji; naikkan hanya setelah mencoba unggah CV 1,5 MB + twibbon 2 MB di domain produksi.
+- Setelah deploy: buka `/`, `/nfl-2026`, lalu `/panitia` (harus meminta token).
 
 ## 7. Uji akhir (checklist)
 
 1. `curl -s -X POST "$APPS_SCRIPT_URL" -H 'Content-Type: application/json' -d '{"secret":"<APP_SECRET>","action":"ping"}'` → `{"ok":true,"data":{"pong":true,"quota":…}}`. Tanpa atau dengan secret salah → `Unauthorized`.
 2. Daftar lewat form dengan email Anda sendiri. Pastikan: baris baru muncul di Sheet (status *Menunggu Verifikasi Email*), folder + Docs esai + CV + twibbon ada di Drive, email verifikasi masuk (cek Spam).
 3. Klik tautan di email → **Konfirmasi Email**. Sheet: `Email Terverifikasi = Ya`, status *Menunggu Review*.
-4. Login `/panitia` → buka pendaftar → esai terbaca, CV/twibbon tampil → beri skor → **Simpan**. Sheet ter-update seketika; catatan reviewer juga muncul di bagian "CATATAN REVIEWER" pada Docs esai.
+4. Buka `/panitia` → masukkan token → buka pendaftar → esai terbaca, CV/twibbon tampil → beri skor → **Simpan**. Sheet ter-update seketika; catatan reviewer juga muncul di bagian "CATATAN REVIEWER" pada Docs esai.
 5. Ubah sel *Status Seleksi* langsung di Sheet → portal berubah ≤ 10 dtk (badge **Live**).
-6. Login admin → set *Lolos* → kirim email hasil → kolom *Email Hasil Terkirim* terisi.
+6. Set *Lolos* di portal → kirim email hasil → kolom *Email Hasil Terkirim* terisi.
+7. Ganti `PANITIA_TOKEN`, restart → sesi lama keluar sendiri; token lama ditolak.
 
 ## Batasan dan tips operasional
 
-- **Kuota email**: Gmail biasa 100 penerima/hari, Workspace 1.500/hari. Bila gagal, kolom *Status Email Verifikasi* berisi `Gagal …` dan admin bisa **Kirim ulang** dari portal. Cek sisa kuota dengan aksi `ping`.
-- **Kuota Sheets API**: ±60 baca/menit/pengguna; server memakai cache 4 detik dan menggabungkan pembacaan, jadi puluhan reviewer tetap aman.
+- **Kuota email**: Gmail biasa 100 penerima/hari, Workspace 1.500/hari. Bila gagal, kolom *Status Email Verifikasi* berisi `Gagal …` dan panitia bisa **Kirim ulang** dari portal. Cek sisa kuota dengan aksi `ping`.
+- **Kuota Sheets API**: ±60 baca/menit/pengguna; server memakai cache 4 detik dan menggabungkan pembacaan, jadi banyak panitia sekaligus tetap aman.
 - **Jangan** menyisipkan kolom di tengah atau mengubah urutan/judul header — urutan kolom adalah kontrak dengan website (`src/lib/google/columns.ts`). Kolom baru ditambahkan di **paling kanan**.
 - Edit manual di Sheet aman; bila dua orang mengubah baris yang sama hampir bersamaan, portal menampilkan peringatan konflik alih-alih menimpa.
-- Rotasi rahasia: ganti `APP_SECRET` di Apps Script **dan** `APPS_SCRIPT_SECRET` di website bersamaan; untuk `AUTH_SECRET`, semua sesi panitia otomatis keluar dan token verifikasi lama tidak berlaku (pendaftar bisa minta kirim ulang).
+- Rotasi rahasia: ganti `APP_SECRET` di Apps Script **dan** `APPS_SCRIPT_SECRET` di website bersamaan; ganti `AUTH_SECRET` akan mengeluarkan semua sesi panitia dan membatalkan token verifikasi lama (pendaftar bisa minta kirim ulang).
 - Data pendaftar adalah data pribadi (sebagian di bawah umur): batasi akses Spreadsheet/folder hanya ke panitia inti, dan hapus data sesuai kebijakan setelah acara.

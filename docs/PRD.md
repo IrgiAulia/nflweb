@@ -23,7 +23,7 @@ Website NFL saat ini adalah satu halaman statis (HTML/CSS/JS) dengan tombol **Da
 |---|---|
 | Pendaftaran lewat Google Forms eksternal | Pengalaman terputus dari brand; tidak ada verifikasi email; data berkas tersebar |
 | Berkas (esai, CV, twibbon) dikumpulkan lewat tautan Drive buatan pendaftar | Akses sering tertutup, format tidak seragam, panitia harus membuka satu per satu |
-| Review dilakukan manual di Sheets/Drive | Lambat, rawan dobel kerja antar reviewer, tidak ada jejak siapa menilai apa |
+| Review dilakukan manual di Sheets/Drive | Lambat, rawan dobel kerja antar reviewer, tidak ada jejak penilaian terpusat |
 | Situs satu halaman, konten tersusun di satu scroll panjang | Sulit menampilkan detail program dan status pendaftaran seperti iflhub |
 | Animasi hanya fade-in sederhana | Kurang terasa premium dibanding referensi |
 
@@ -50,8 +50,7 @@ Website NFL saat ini adalah satu halaman statis (HTML/CSS/JS) dengan tombol **Da
 | Persona | Kebutuhan utama |
 |---|---|
 | **Calon peserta** (ketua OSIS/MPK/Pramuka/PMR SMA/sederajat, 15–18 th, sebagian besar mobile) | Memahami program, tahu syarat, mendaftar mudah dari ponsel, mendapat konfirmasi jelas |
-| **Reviewer panitia** | Antrean pendaftar yang bisa difilter, baca esai + berkas dalam satu layar, beri skor/catatan, tidak menabrak reviewer lain |
-| **Admin panitia** | Semua kemampuan reviewer + menetapkan keputusan akhir (Lolos/Cadangan/Tidak Lolos), kirim email hasil, memantau rekap |
+| **Panitia** (reviewer dan pengambil keputusan, satu peran) | Masuk cukup dengan token universal; antrean pendaftar yang bisa difilter, baca esai + berkas dalam satu layar, beri skor/catatan, tetapkan keputusan (Lolos/Cadangan/Tidak Lolos), kirim email hasil, tidak menabrak rekan panitia lain |
 
 ## 5. Arsitektur informasi
 
@@ -109,14 +108,14 @@ Kolom form:
 4. Token kedaluwarsa → halaman menyediakan **kirim ulang** (respons generik, tanpa membocorkan apakah email terdaftar).
 
 ### 6.4 Portal panitia (privat)
-- **F-9 Akses**: login email + password per akun panitia (daftar akun di env, password di-hash scrypt), sesi cookie `HttpOnly`/`Secure`/`SameSite=Lax` bertanda tangan (JWT HS256, 8 jam). Semua rute `/panitia/*` dan `/api/panitia/*` dilindungi di lapisan proxy dan di setiap handler (defense in depth). Tanpa sesi → redirect ke login / 401.
-- **F-10 Peran**: `reviewer` (skor, catatan, status sampai *Sedang Direview*) dan `admin` (semua status akhir, kirim email hasil, kirim ulang verifikasi).
+- **F-9 Akses**: **satu token universal** (env `PANITIA_TOKEN`, minimal 20 karakter) tanpa akun per orang; panitia memasukkan token (dan opsional namanya) di halaman masuk. Token dibandingkan dengan waktu-konstan, sesi berupa cookie `HttpOnly`/`Secure`/`SameSite=Lax` bertanda tangan (JWT HS256, 8 jam) yang kuncinya diturunkan dari `AUTH_SECRET` + token, sehingga **mengganti token mengeluarkan semua sesi**. Tanpa `PANITIA_TOKEN` portal tertutup (fail closed). Semua rute `/panitia/*` dan `/api/panitia/*` dilindungi di lapisan proxy dan di setiap handler (defense in depth). Tanpa sesi → redirect ke halaman token / 401. Percobaan token dibatasi 10 per 15 menit per IP.
+- **F-10 Hak akses**: seluruh panitia setara (skor, catatan, semua status, kirim ulang verifikasi, kirim email hasil). Konsekuensi yang diterima: satu token berarti tidak ada pembatasan atau jejak audit per orang; kolom *Direview Oleh* berisi nama yang diketik sendiri (default "Panitia") dan hanya penanda. Bila token bocor atau panitia berganti, ganti `PANITIA_TOKEN`.
 - **F-11 Antrean**: tabel pendaftar dengan pencarian (nama/sekolah/email), filter status/wilayah/provinsi, urut skor/waktu, kartu rekap (total, terverifikasi, perlu review, lolos).
 - **F-12 Detail**: data diri + sekolah + organisasi, esai (dibaca dari Google Docs), pratinjau CV (PDF tertanam) dan twibbon (gambar), tombol buka di Drive/Docs.
-- **F-13 Penilaian**: rubrik skor 1–5 untuk *Esai & motivasi*, *Rekam jejak kepemimpinan (CV)*, *Kontribusi/dampak*, total otomatis; catatan reviewer; status; nama reviewer + waktu otomatis.
+- **F-13 Penilaian**: rubrik skor 1–5 untuk *Esai & motivasi*, *Rekam jejak kepemimpinan (CV)*, *Kontribusi/dampak*, total otomatis; catatan reviewer; status; nama pengisi (dari halaman masuk) + waktu otomatis.
 - **F-14 Realtime dua arah**: portal polling tiap 5 detik; tulis dari portal langsung ke Sheet via Sheets API; edit manual di Sheet tampil di portal ≤ 10 dtk. Indikator "Live". Catatan reviewer ditambahkan juga ke Google Docs esai via Docs API.
 - **F-15 Konflik**: penyimpanan memakai *optimistic concurrency* (`Diperbarui Pada`); bila reviewer lain sudah mengubah baris, tampil peringatan dan data terbaru, bukan menimpa diam-diam.
-- **F-16 Email hasil**: admin dapat mengirim email Lolos/Cadangan/Tidak Lolos lewat Apps Script (sekali per pendaftar; dicatat di Sheet).
+- **F-16 Email hasil**: panitia dapat mengirim email Lolos/Cadangan/Tidak Lolos lewat Apps Script (sekali per pendaftar; dicatat di Sheet).
 
 ## 7. Integrasi Google
 
@@ -144,7 +143,7 @@ Google Sheet ◄── Apps Script (menu "NFL", setup sheet, kirim email hasil m
 **Batasan yang harus diketahui**
 - Kuota Sheets API default 60 baca/menit/pengguna → server menyatukan pembacaan dengan cache 4 detik sehingga banyak reviewer tetap aman.
 - `MailApp` Gmail biasa **100 penerima/hari** (Workspace 1.500/hari). Bila pendaftar > 100/hari, gunakan akun Workspace UGM; kegagalan terkirim dicatat di `Status Email Verifikasi` dan dapat dikirim ulang dari portal.
-- Fungsi serverless Vercel membatasi body 4,5 MB → total berkas dibatasi 3,5 MB (dikonfigurasi `MAX_TOTAL_UPLOAD_MB`).
+- Total berkas per pendaftaran dibatasi 3,5 MB secara bawaan (`MAX_TOTAL_UPLOAD_MB`; CV ≤ 1,5 MB + twibbon ≤ 2 MB). Batas body di Hostinger belum diuji; naikkan hanya setelah dicoba di produksi.
 
 ## 8. Animasi dan interaksi (terinspirasi eduardbodak.com)
 
@@ -166,11 +165,11 @@ Aturan: semua animasi dimatikan pada `prefers-reduced-motion`; konten tetap terl
 
 ## 9. Keamanan dan privasi
 
-- Data peserta di bawah umur: kumpulkan seperlunya, persetujuan eksplisit, kebijakan privasi singkat di form, akses hanya akun panitia (selaras UU PDP No. 27/2022).
+- Data peserta di bawah umur: kumpulkan seperlunya, persetujuan eksplisit, kebijakan privasi singkat di form, akses hanya panitia pemegang token (selaras UU PDP No. 27/2022).
 - Berkas tidak pernah dibuat publik; portal menayangkan lewat proxy ber-autentikasi dengan `Cache-Control: private, no-store`.
 - Secret (`AUTH_SECRET`, `APPS_SCRIPT_SECRET`, kunci service account) hanya di env server, tidak pernah dikirim ke klien atau di-commit.
 - Validasi server-side (zod), pembatasan tipe berkas via magic bytes, sanitasi output (React escape; esai dirender sebagai teks), proteksi formula-injection di Sheet (semua tulisan memakai `valueInputOption: RAW`, sehingga isi yang diawali `= + - @` tidak pernah dievaluasi sebagai rumus), header keamanan (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors`), rate limit login dan registrasi, perbandingan secret *timing-safe*.
-- Login panitia: tidak membedakan "email salah" dan "password salah"; jeda 400 ms tiap kegagalan, pembatasan percobaan per IP (20/15 menit) dan per akun (6/15 menit), waktu respons disamakan untuk email yang tidak terdaftar.
+- Masuk portal: token acak panjang (≥ 20 karakter) dibandingkan lewat hash dengan waktu-konstan, jeda 400 ms tiap kegagalan, pembatasan 10 percobaan/15 menit per IP, portal tertutup bila token belum dikonfigurasi, mengganti token mencabut semua sesi.
 
 ## 10. Persyaratan non-fungsional
 
@@ -181,7 +180,7 @@ Aturan: semua animasi dimatikan pada `prefers-reduced-motion`; konten tetap terl
 
 ## 11. Konfigurasi (env)
 
-Lihat `.env.example`. Ringkas: `STORAGE_DRIVER`, `SITE_URL`, `AUTH_SECRET`, `PANITIA_ACCOUNTS`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SHEET_ID`, `GOOGLE_DRIVE_FOLDER_ID`, `APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRET`, `REGISTRATION_OPEN`, `REGISTRATION_DEADLINE`, `WHATSAPP_GROUP_URL`. Panduan langkah demi langkah: `docs/SETUP-GOOGLE.md`.
+Lihat `.env.example`. Ringkas: `STORAGE_DRIVER`, `SITE_URL`, `AUTH_SECRET`, `PANITIA_TOKEN`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SHEET_ID`, `GOOGLE_DRIVE_FOLDER_ID`, `APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRET`, `REGISTRATION_OPEN`, `REGISTRATION_DEADLINE`, `WHATSAPP_GROUP_URL`. Panduan langkah demi langkah: `docs/SETUP-GOOGLE.md`.
 
 ## 12. Rencana rilis
 
@@ -191,7 +190,7 @@ Lihat `.env.example`. Ringkas: `STORAGE_DRIVER`, `SITE_URL`, `AUTH_SECRET`, `PAN
 | M2 | Animasi scroll/kartu | Reduced-motion & no-JS terverifikasi |
 | M3 | Pendaftaran + verifikasi email + driver `local` | E2E lokal lulus |
 | M4 | Driver Google + Apps Script | Uji dengan kredensial asli (butuh input Irgi) |
-| M5 | Portal panitia | Login, review, simpan, realtime, konflik terverifikasi |
+| M5 | Portal panitia | Masuk dengan token, review, simpan, realtime, konflik terverifikasi |
 | M6 | Hardening, dokumentasi, deploy | Checklist keamanan lulus |
 
 ## 13. Risiko dan asumsi
@@ -200,7 +199,7 @@ Lihat `.env.example`. Ringkas: `STORAGE_DRIVER`, `SITE_URL`, `AUTH_SECRET`, `PAN
 |---|---|
 | Integrasi Google tidak bisa diuji penuh tanpa kredensial asli | Driver `local` yang berkontrak sama + panduan setup + skrip `setupSheet()`; uji integrasi dilakukan Irgi saat kredensial tersedia |
 | Kuota email Gmail 100/hari | Gunakan Workspace; status gagal tercatat; kirim ulang dari portal |
-| GitHub Pages tidak bisa menjalankan API route | Hosting pindah ke runtime Node (Vercel atau Hostinger Node.js); `CNAME` perlu diarahkan ulang saat go-live |
+| GitHub Pages tidak bisa menjalankan API route | Hosting di **Hostinger Node.js** (keputusan Irgi); DNS domain perlu diarahkan ke Hostinger saat go-live |
 | `gambar-4.jpeg` dirujuk skrip lama tetapi tidak ada di repo | Galeri memakai 4 foto yang ada; tambah berkas lalu daftarkan di `src/content/site.ts` |
 | Foto/testimoni masih placeholder | Tetap diberi label placeholder sampai diganti panitia |
 | Pelajar menunda sampai menit akhir (lonjakan trafik) | Halaman statis + API ringan; Sheets append atomik |
@@ -208,7 +207,7 @@ Lihat `.env.example`. Ringkas: `STORAGE_DRIVER`, `SITE_URL`, `AUTH_SECRET`, `PAN
 ## 14. Pertanyaan terbuka (butuh keputusan/data dari Irgi)
 
 1. Kredensial Google: service account (Sheets/Docs/Drive API), Spreadsheet & folder Drive target, deployment Apps Script, serta akun pengirim email (Gmail biasa vs Workspace).
-2. Daftar akun panitia (email, nama, peran) dan password awal.
+2. Siapa saja yang menerima `PANITIA_TOKEN` dan lewat kanal apa (token dibuat dengan `npm run generate-token`).
 3. Tanggal registrasi, screening, pengumuman, dan lokasi camp; tautan grup WhatsApp resmi.
 4. Konfirmasi berkas wajib (esai, CV, twibbon) dan rentang kata esai (diasumsikan mengikuti iflhub: 450–800 kata).
-5. Domain produksi dan tujuan hosting (Vercel atau Hostinger Node.js).
+5. Domain produksi final di Hostinger (`nflugm.com` atau `www.nflugm.id`) untuk `SITE_URL`.

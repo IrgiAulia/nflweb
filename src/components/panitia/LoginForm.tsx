@@ -15,7 +15,7 @@ export function LoginForm({ next }: { next: string }) {
       const res = await fetch('/api/panitia/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
+        body: JSON.stringify({ token: form.get('token'), name: form.get('name') }),
       });
       if (res.ok) {
         window.location.assign(next); // muat penuh agar cookie sesi langsung dipakai server component
@@ -32,18 +32,20 @@ export function LoginForm({ next }: { next: string }) {
 
   return (
     <form className="pt-login-card" onSubmit={onSubmit}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-nfl.png" alt="Nusantara Future Leaders" width={180} height={55} />
+      <div className="pt-login-brand">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-nfl.png" alt="Nusantara Future Leaders" width={180} height={55} />
+      </div>
       <h1>Portal Panitia</h1>
-      <p>Khusus panitia NFL 2026. Masuk untuk meninjau berkas pendaftar.</p>
+      <p>Khusus panitia NFL 2026. Masukkan token akses untuk meninjau berkas pendaftar.</p>
       {error && <p className="pt-error" role="alert">{error}</p>}
       <label className="pt-field">
-        <span>Email</span>
-        <input name="email" type="email" required autoComplete="username" autoFocus />
+        <span>Token akses</span>
+        <input name="token" type="password" required autoComplete="current-password" spellCheck={false} autoFocus />
       </label>
       <label className="pt-field">
-        <span>Password</span>
-        <input name="password" type="password" required autoComplete="current-password" />
+        <span>Nama Anda <small>(opsional, tercatat di kolom &quot;Direview Oleh&quot;)</small></span>
+        <input name="name" type="text" maxLength={60} autoComplete="name" placeholder="mis. Rina" />
       </label>
       <button className="pt-btn pt-btn-primary" type="submit" disabled={busy}>
         {busy ? 'Memeriksa…' : 'Masuk'}

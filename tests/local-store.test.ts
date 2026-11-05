@@ -7,7 +7,7 @@ import { LocalStore } from '@/lib/store/local';
 
 const input = (email: string): NewRegistration =>
   ({ fullName: 'Budi', email, whatsapp: '6285711112222', instagram: '@budi', schoolName: 'SMA 1', city: 'Makassar', province: 'Sulawesi Selatan', grade: 'XII', orgName: 'OSIS', orgPosition: 'Ketua', orgTerm: '2025/2026', essay: 'isi esai panjang' }) as NewRegistration;
-const by = { name: 'Reviewer Satu', email: 'rev@nfl.test' };
+const by = { name: 'Reviewer Satu' };
 const pdf = { kind: 'cv' as const, name: 'cv.pdf', mime: 'application/pdf', bytes: new TextEncoder().encode('%PDF-1.4 test') };
 
 let dir = '';

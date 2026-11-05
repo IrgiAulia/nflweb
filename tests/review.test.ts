@@ -16,7 +16,7 @@ const input: NewRegistration = {
   orgTerm: '2025/2026',
   essay: 'isi esai',
 } as NewRegistration;
-const by = { name: 'Reviewer Satu', email: 'rev@nfl.test' };
+const by = { name: 'Reviewer Satu' };
 
 describe('ID pendaftaran', () => {
   it('berformat NFL26-XXXXXX tanpa karakter membingungkan (0/O/1/I/L)', () => {

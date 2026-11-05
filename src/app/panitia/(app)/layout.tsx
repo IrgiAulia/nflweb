@@ -19,7 +19,7 @@ export default async function PortalLayout({ children }: { children: React.React
           </Link>
           <div className="pt-user">
             <span>
-              {session.name} <em>{session.role}</em>
+              {session.name}
             </span>
             <LogoutButton />
           </div>

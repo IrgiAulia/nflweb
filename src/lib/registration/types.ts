@@ -1,10 +1,6 @@
 export const STATUSES = ['Menunggu Verifikasi Email', 'Menunggu Review', 'Sedang Direview', 'Lolos', 'Cadangan', 'Tidak Lolos'] as const;
 export type SelectionStatus = (typeof STATUSES)[number];
 export const FINAL_STATUSES: SelectionStatus[] = ['Lolos', 'Cadangan', 'Tidak Lolos'];
-/** Status yang boleh dipilih reviewer biasa (keputusan akhir hanya admin). */
-export const REVIEWER_STATUSES: SelectionStatus[] = ['Menunggu Review', 'Sedang Direview'];
-
-export type Role = 'admin' | 'reviewer';
 
 export interface Registration {
   id: string;
