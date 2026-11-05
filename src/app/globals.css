@@ -57,7 +57,7 @@ h2, h3, p { margin-top: 0; }
 
 /* Hero */
 .hero { position: relative; min-height: min(820px, calc(100svh - 96px)); display: grid; place-items: center; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at center, #0c6848 0%, #07543b 49%, #03412e 100%); color: var(--white); }
-.hero-pattern { position: absolute; z-index: -1; inset: 0; background-image: url('motif-ikat.svg'); background-size: 150px 150px; opacity: .85; mask-image: linear-gradient(90deg, transparent 0%, #000 20%, #000 80%, transparent 100%); }
+.hero-pattern { position: absolute; z-index: -1; inset: 0; background-image: url('/motif-ikat.svg'); background-size: 150px 150px; opacity: .85; mask-image: linear-gradient(90deg, transparent 0%, #000 20%, #000 80%, transparent 100%); }
 .hero::before, .hero::after { position: absolute; z-index: -1; width: min(58vw, 760px); aspect-ratio: 1; border: 1px solid rgba(241, 202, 106, .16); border-radius: 50%; content: ''; }
 .hero::before { top: -48%; left: 21%; box-shadow: 0 0 0 38px rgba(241,202,106,.025), 0 0 0 82px rgba(241,202,106,.025); }
 .hero::after { right: -25%; bottom: -58%; box-shadow: 0 0 0 32px rgba(241,202,106,.03), 0 0 0 74px rgba(241,202,106,.025); }
@@ -114,7 +114,7 @@ h2, h3, p { margin-top: 0; }
 
 /* Issues */
 .issues-section { background: #f1ead6; }
-.issues-section::before { position: absolute; inset: 0; background-image: url('motif-ikat.svg'); background-size: 220px; opacity: .16; content: ''; pointer-events: none; }
+.issues-section::before { position: absolute; inset: 0; background-image: url('/motif-ikat.svg'); background-size: 220px; opacity: .16; content: ''; pointer-events: none; }
 .issues-section .section-container { position: relative; }
 .issue-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 46px; }
 .issue-card { position: relative; min-height: 250px; padding: 28px 20px 24px; border: 1px solid rgba(7,84,59,.13); background: rgba(255,253,246,.78); box-shadow: 0 8px 25px rgba(47,61,40,.035); transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
@@ -127,7 +127,7 @@ h2, h3, p { margin-top: 0; }
 
 /* Benefits */
 .benefits-section { background: var(--forest); color: var(--white); overflow: hidden; }
-.benefits-pattern { position: absolute; inset: 0; background-image: url('motif-ikat.svg'); background-size: 165px; opacity: .25; mask-image: linear-gradient(90deg, #000 0%, transparent 55%); }
+.benefits-pattern { position: absolute; inset: 0; background-image: url('/motif-ikat.svg'); background-size: 165px; opacity: .25; mask-image: linear-gradient(90deg, #000 0%, transparent 55%); }
 .benefits-layout { position: relative; display: grid; grid-template-columns: .72fr 1.28fr; gap: 8%; align-items: center; }
 .light-kicker { color: var(--gold-light); }
 .benefits-intro h2 { color: white; font-size: clamp(2.8rem, 5vw, 4.2rem); }
@@ -190,7 +190,7 @@ h2, h3, p { margin-top: 0; }
 .gallery-stage img { width: 100%; height: 100%; object-fit: cover; transition: opacity .35s ease, transform 5.5s ease; }
 .gallery-stage img.is-loading { opacity: .5; }
 .gallery-stage:hover img { transform: scale(1.035); }
-.gallery-stage::before { position: absolute; z-index: 0; inset: 0; background-image: url('motif-ikat.svg'); background-size: 140px; opacity: .3; content: ''; pointer-events: none; }
+.gallery-stage::before { position: absolute; z-index: 0; inset: 0; background-image: url('/motif-ikat.svg'); background-size: 140px; opacity: .3; content: ''; pointer-events: none; }
 .gallery-stage .gallery-overlay { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(2,35,25,.82), transparent 65%); pointer-events: none; }
 .gallery-caption { position: absolute; right: 30px; bottom: 28px; left: 30px; display: flex; flex-direction: column; align-items: flex-start; color: white; }
 .gallery-caption span { margin-bottom: 8px; color: var(--gold-light); font-size: .65rem; font-weight: 800; letter-spacing: .17em; }
@@ -221,7 +221,7 @@ h2, h3, p { margin-top: 0; }
 
 /* Registration */
 .registration-section { position: relative; display: grid; place-items: center; min-height: 510px; padding: 90px 24px; overflow: hidden; background: linear-gradient(115deg, #d8a02d, #efc75c 52%, #d79e2f); color: var(--forest-dark); text-align: center; }
-.registration-pattern { position: absolute; inset: 0; background-image: url('motif-ikat.svg'); background-size: 130px; opacity: .54; mix-blend-mode: multiply; }
+.registration-pattern { position: absolute; inset: 0; background-image: url('/motif-ikat.svg'); background-size: 130px; opacity: .54; mix-blend-mode: multiply; }
 .registration-content { position: relative; z-index: 2; max-width: 740px; }
 .registration-content .section-kicker { color: #735116; }
 .registration-content h2 { margin: 0; color: var(--forest-dark); font-family: var(--font-display); font-size: clamp(2.3rem, 6vw, 4.6rem); font-weight: 400; line-height: 1.13; text-shadow: 2px 3px 0 rgba(255,255,255,.22); }

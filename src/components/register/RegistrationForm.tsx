@@ -1,0 +1,360 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { z } from 'zod';
+import { compressImage } from '@/components/register/image';
+import { SuccessDialog } from '@/components/register/SuccessDialog';
+import { FILE_RULES, formatBytes, type FileKind } from '@/lib/registration/files';
+import { ESSAY_MAX_WORDS, ESSAY_MIN_WORDS, GRADES, POSITIONS, countWords, registrationSchema, type FieldErrors } from '@/lib/registration/schema';
+import { PROVINCES } from '@/lib/regions';
+
+const DRAFT_KEY = 'nfl-2026-draft-v1';
+const TEXT_FIELDS = ['fullName', 'email', 'whatsapp', 'instagram', 'schoolName', 'city', 'province', 'grade', 'orgName', 'orgPosition', 'orgTerm', 'essay'] as const;
+type TextField = (typeof TEXT_FIELDS)[number];
+type Values = Record<TextField, string>;
+const EMPTY: Values = { fullName: '', email: '', whatsapp: '', instagram: '', schoolName: '', city: '', province: '', grade: '', orgName: '', orgPosition: '', orgTerm: '', essay: '' };
+
+interface SuccessData {
+  id: string;
+  email: string;
+  emailSent: boolean;
+  whatsappGroupUrl: string;
+}
+
+function FieldError({ name, message }: { name: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <span className="field-error" id={`${name}-err`} role="alert">
+      {message}
+    </span>
+  );
+}
+
+export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: string }) {
+  const [values, setValues] = useState<Values>(EMPTY);
+  const [consent, setConsent] = useState(false);
+  const [files, setFiles] = useState<Partial<Record<FileKind, File>>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState<SuccessData | null>(null);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const startedAt = useRef<number>(0);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Pulihkan draf teks (bukan berkas) agar esai panjang tidak hilang bila tab tertutup.
+  useEffect(() => {
+    startedAt.current = Date.now();
+    // Dipanggil setelah mount (bukan saat render) agar HTML server & klien tetap sama — tidak ada hydration mismatch.
+    const t = window.setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw) as Partial<Values>;
+          setValues((v) => ({ ...v, ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, typeof saved[k] === 'string' ? saved[k] : v[k]])) }));
+          if (saved.essay || saved.fullName) setDraftRestored(true);
+        }
+      } catch {
+        /* penyimpanan tidak tersedia */
+      }
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        if (Object.values(values).some(Boolean)) localStorage.setItem(DRAFT_KEY, JSON.stringify(values));
+      } catch {
+        /* abaikan */
+      }
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [values]);
+
+  const words = useMemo(() => countWords(values.essay), [values.essay]);
+  const essayState = words === 0 ? '' : words < ESSAY_MIN_WORDS || words > ESSAY_MAX_WORDS ? 'is-bad' : 'is-ok';
+  const progress = Math.min(100, Math.round((words / ESSAY_MIN_WORDS) * 100));
+
+  const set = (k: TextField) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    setValues((v) => ({ ...v, [k]: e.target.value }));
+    if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }));
+  };
+
+  async function pickFile(kind: FileKind, file: File | undefined) {
+    if (!file) return;
+    const rule = FILE_RULES[kind];
+    let next = file;
+    if (kind === 'twibbon') next = await compressImage(file, rule.maxBytes);
+    let message: string | undefined;
+    if (!rule.mimes.includes(next.type)) message = kind === 'cv' ? 'CV harus berupa file PDF' : 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP';
+    else if (next.size > rule.maxBytes) message = `${rule.label} melebihi ${(rule.maxBytes / 1024 / 1024).toFixed(1)} MB (${formatBytes(next.size)})`;
+    setErrors((er) => ({ ...er, [kind]: message }));
+    setFiles((f) => ({ ...f, [kind]: message ? undefined : next }));
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (submitting) return;
+
+    const parsed = registrationSchema.safeParse({ ...values, consent });
+    const next: FieldErrors = {};
+    if (!parsed.success) {
+      const flat = z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined>;
+      for (const [k, v] of Object.entries(flat)) if (v?.[0]) next[k as keyof FieldErrors] = v[0];
+    }
+    (['cv', 'twibbon'] as FileKind[]).forEach((k) => {
+      if (!files[k]) next[k] = `${FILE_RULES[k].label} wajib diunggah`;
+    });
+    if (Object.keys(next).length) {
+      setErrors(next);
+      const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? formRef.current?.querySelector<HTMLElement>('.form-alert');
+      requestAnimationFrame(() => (formRef.current?.querySelector<HTMLElement>(`[name="${Object.keys(next)[0]}"]`) ?? first)?.focus());
+      return;
+    }
+
+    setSubmitting(true);
+    setErrors({});
+    try {
+      const body = new FormData();
+      TEXT_FIELDS.forEach((k) => body.append(k, values[k]));
+      body.append('consent', 'true');
+      body.append('website', ''); // honeypot
+      body.append('startedAt', String(startedAt.current));
+      body.append('cv', files.cv!);
+      body.append('twibbon', files.twibbon!);
+      const res = await fetch('/api/register', { method: 'POST', body });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 201) {
+        try {
+          localStorage.removeItem(DRAFT_KEY);
+        } catch {
+          /* abaikan */
+        }
+        setSuccess({ id: data.id, email: values.email.trim().toLowerCase(), emailSent: Boolean(data.emailSent), whatsappGroupUrl: data.whatsappGroupUrl || whatsappGroupUrl });
+        setValues(EMPTY);
+        setFiles({});
+        setConsent(false);
+        formRef.current?.reset();
+      } else {
+        setErrors({ ...(data.fieldErrors ?? {}), form: data.error || 'Terjadi kesalahan. Coba lagi.' });
+        formRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    } catch {
+      setErrors({ form: 'Koneksi terputus. Periksa internet Anda lalu coba lagi — isian Anda tidak hilang.' });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const err = (k: keyof FieldErrors) => errors[k];
+  const fieldProps = (k: TextField) => ({ id: k, name: k, value: values[k], onChange: set(k), 'aria-invalid': err(k) ? true : undefined, 'aria-describedby': err(k) ? `${k}-err` : undefined });
+
+  return (
+    <>
+      <form className="form-card reveal" ref={formRef} onSubmit={onSubmit} noValidate aria-label="Formulir pendaftaran NFL 2026">
+        {errors.form && (
+          <p className="form-alert" role="alert">
+            {errors.form}
+          </p>
+        )}
+        {draftRestored && (
+          <p className="draft-note" style={{ marginBottom: 16 }}>
+            Draf isian sebelumnya dipulihkan. Berkas perlu dipilih ulang.
+          </p>
+        )}
+
+        <fieldset className="form-fieldset">
+          <legend>
+            <span>01</span> Data Diri
+          </legend>
+          <div className="form-grid">
+            <div className="field full">
+              <label htmlFor="fullName">Nama lengkap</label>
+              <input type="text" autoComplete="name" {...fieldProps('fullName')} />
+              <FieldError name="fullName" message={errors.fullName} />
+            </div>
+            <div className="field">
+              <label htmlFor="email">Email aktif</label>
+              <input type="email" autoComplete="email" inputMode="email" {...fieldProps('email')} />
+              <span className="field-hint">Tautan verifikasi dikirim ke alamat ini.</span>
+              <FieldError name="email" message={errors.email} />
+            </div>
+            <div className="field">
+              <label htmlFor="whatsapp">Nomor WhatsApp</label>
+              <input type="tel" autoComplete="tel" inputMode="tel" placeholder="0812xxxxxxxx" {...fieldProps('whatsapp')} />
+              <FieldError name="whatsapp" message={errors.whatsapp} />
+            </div>
+            <div className="field full">
+              <label htmlFor="instagram">Akun Instagram</label>
+              <input type="text" placeholder="@username" autoCapitalize="none" {...fieldProps('instagram')} />
+              <FieldError name="instagram" message={errors.instagram} />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="form-fieldset">
+          <legend>
+            <span>02</span> Sekolah
+          </legend>
+          <div className="form-grid">
+            <div className="field full">
+              <label htmlFor="schoolName">Nama sekolah</label>
+              <input type="text" {...fieldProps('schoolName')} />
+              <FieldError name="schoolName" message={errors.schoolName} />
+            </div>
+            <div className="field">
+              <label htmlFor="province">Provinsi</label>
+              <select {...fieldProps('province')}>
+                <option value="">Pilih provinsi</option>
+                {PROVINCES.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+              <FieldError name="province" message={errors.province} />
+            </div>
+            <div className="field">
+              <label htmlFor="city">Kota/kabupaten</label>
+              <input type="text" {...fieldProps('city')} />
+              <FieldError name="city" message={errors.city} />
+            </div>
+            <div className="field">
+              <label htmlFor="grade">Kelas</label>
+              <select {...fieldProps('grade')}>
+                <option value="">Pilih kelas</option>
+                {GRADES.map((g) => (
+                  <option key={g} value={g}>
+                    Kelas {g}
+                  </option>
+                ))}
+              </select>
+              <FieldError name="grade" message={errors.grade} />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="form-fieldset">
+          <legend>
+            <span>03</span> Organisasi
+          </legend>
+          <div className="form-grid">
+            <div className="field full">
+              <label htmlFor="orgName">
+                Nama organisasi <small>(OSIS, MPK, Pramuka, PMR, dll.)</small>
+              </label>
+              <input type="text" {...fieldProps('orgName')} />
+              <FieldError name="orgName" message={errors.orgName} />
+            </div>
+            <div className="field">
+              <label htmlFor="orgPosition">Jabatan</label>
+              <select {...fieldProps('orgPosition')}>
+                <option value="">Pilih jabatan</option>
+                {POSITIONS.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+              <FieldError name="orgPosition" message={errors.orgPosition} />
+            </div>
+            <div className="field">
+              <label htmlFor="orgTerm">Masa jabatan</label>
+              <input type="text" placeholder="mis. 2025/2026" {...fieldProps('orgTerm')} />
+              <FieldError name="orgTerm" message={errors.orgTerm} />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="form-fieldset">
+          <legend>
+            <span>04</span> Berkas
+          </legend>
+          <div className="form-grid">
+            <div className="field full">
+              <label htmlFor="essay">
+                Esai motivasi{' '}
+                <small>
+                  — motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya ({ESSAY_MIN_WORDS}–{ESSAY_MAX_WORDS} kata)
+                </small>
+              </label>
+              <textarea {...fieldProps('essay')} spellCheck lang="id" />
+              <div className={`essay-meter ${essayState}`} aria-live="polite">
+                <span>
+                  <b>{words}</b> kata
+                </span>
+                <span className="meter-bar" aria-hidden="true">
+                  <i style={{ width: `${progress}%` }}></i>
+                </span>
+                <span>
+                  min. {ESSAY_MIN_WORDS} · maks. {ESSAY_MAX_WORDS}
+                </span>
+              </div>
+              <FieldError name="essay" message={errors.essay} />
+            </div>
+            {(['cv', 'twibbon'] as FileKind[]).map((kind) => {
+              const rule = FILE_RULES[kind];
+              const file = files[kind];
+              return (
+                <div className="field full" key={kind}>
+                  <span className="label" id={`${kind}-label`}>
+                    {kind === 'cv' ? 'CV (PDF)' : 'Bukti twibbon (tangkapan layar unggahan Instagram)'}{' '}
+                    <small>— maks. {(rule.maxBytes / 1024 / 1024).toFixed(1)} MB</small>
+                  </span>
+                  <label className="file-drop" style={{ position: 'relative' }}>
+                    <input type="file" name={kind} accept={rule.accept} aria-labelledby={`${kind}-label`} aria-invalid={err(kind) ? true : undefined} onChange={(e) => void pickFile(kind, e.target.files?.[0])} />
+                    <span className="file-icon" aria-hidden="true">
+                      {file ? '✓' : '↑'}
+                    </span>
+                    <span className="file-text">
+                      <strong>{file ? file.name : 'Pilih berkas'}</strong>
+                      {file ? formatBytes(file.size) : kind === 'cv' ? 'Format PDF' : 'Format JPG, PNG, atau WebP — otomatis dikecilkan bila terlalu besar'}
+                    </span>
+                  </label>
+                  <FieldError name={kind} message={errors[kind]} />
+                </div>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <fieldset className="form-fieldset">
+          <legend>
+            <span>05</span> Persetujuan
+          </legend>
+          <label className="consent">
+            <input type="checkbox" name="consent" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErrors((er) => ({ ...er, consent: undefined })); }} aria-invalid={err('consent') ? true : undefined} />
+            <span>
+              Saya menyatakan data yang saya isi benar dan menyetujui panitia NFL 2026 memproses data pribadi serta berkas saya untuk keperluan seleksi dan komunikasi program.
+            </span>
+          </label>
+          <FieldError name="consent" message={errors.consent} />
+        </fieldset>
+
+        {/* Honeypot: tidak terlihat oleh manusia */}
+        <div className="hp-field" aria-hidden="true">
+          <label>
+            Website
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
+
+        <div className="form-actions">
+          <button className="button button-forest" type="submit" disabled={submitting}>
+            {submitting ? (
+              <>
+                <span className="spinner" aria-hidden="true" /> Mengirim…
+              </>
+            ) : (
+              <>
+                Kirim Pendaftaran <span aria-hidden="true">↗</span>
+              </>
+            )}
+          </button>
+          <span className="draft-note">Isian teks tersimpan otomatis di perangkat ini sampai terkirim.</span>
+        </div>
+      </form>
+
+      {success && <SuccessDialog data={success} onClose={() => setSuccess(null)} />}
+    </>
+  );
+}

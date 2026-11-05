@@ -1,56 +1,98 @@
 # Website Nusantara Future Leaders 2026
 
-Website statis berbasis **HTML, CSS, dan JavaScript murni**. Tidak membutuhkan Node.js, framework, database, atau proses build. Folder ini dapat langsung diunggah ke GitHub Pages, Hostinger, atau layanan hosting statis lainnya.
+Website resmi NFL 2026 berbasis **Next.js 16 (App Router) + TypeScript**. Pendaftaran dilakukan langsung di website dan tersimpan **realtime** ke Google Spreadsheet; panitia mereview berkas lewat **portal privat** `/panitia`.
 
-## Menjalankan website
+- Rencana produk lengkap: [`docs/PRD.md`](docs/PRD.md)
+- Setup Google (Sheets, Docs, Drive, Apps Script): [`docs/SETUP-GOOGLE.md`](docs/SETUP-GOOGLE.md)
 
-1. Ekstrak folder `nfl-website` jika Anda mengunduh versi ZIP.
-2. Buka `index.html` di browser untuk melihat halaman.
-3. Untuk mengedit kode, buka folder ini menggunakan Visual Studio Code.
-4. Untuk publikasi, unggah **seluruh isi folder** (termasuk `assets`) ke document root hosting, biasanya `public_html` pada Hostinger.
+## Halaman
 
-## Bagian yang mudah diubah
+| Rute | Isi |
+|---|---|
+| `/` | Beranda: hero, Apa itu NFL, Isu, Featured Program, Cerita Perjalanan, testimoni, CTA |
+| `/nfl-2026` | Program: kegiatan, benefit, rangkaian acara, tahapan seleksi, persyaratan, **form pendaftaran**, FAQ |
+| `/verifikasi` | Konfirmasi email pendaftar (dari tautan email) |
+| `/panitia` | Portal panitia (login): antrean pendaftar, detail, penilaian — privat, `noindex` |
 
-### 1. Tautan pendaftaran
-Buka `script.js`, cari objek `NFL_CONFIG` di bagian paling atas, lalu ubah nilai `registrationUrl`. Seluruh tombol Daftar di header, hero, dan bagian pendaftaran menggunakan satu nilai ini.
+## Menjalankan
 
-### 2. Kontak dan tautan sosial media
-Pada objek `NFL_CONFIG` di `script.js`, ubah `websiteUrl`, `instagramUrl`, `email`, dan `phone` jika informasi kontak berubah. Semua tautan di footer mengambil nilai dari pengaturan ini.
+Butuh Node.js ≥ 20.9.
 
-### 3. Foto dokumentasi dan testimoni
-Masih di `script.js`, ubah array `gallery` untuk lima foto dokumentasi. Ubah array `testimonials` untuk foto, nama, status peserta, dan kutipan testimoni. Foto yang sekarang digunakan hanyalah foto ilustrasi sementara, bukan dokumentasi atau testimoni asli NFL.
+```bash
+npm install
+cp .env.example .env.local     # isi AUTH_SECRET dan PANITIA_ACCOUNTS (lihat di bawah)
+npm run dev                    # http://localhost:3000
+```
 
-Gunakan URL foto publik atau simpan foto milik panitia di folder `assets`, lalu tulis path relatif seperti `assets/foto-nfl-01.jpg`.
+Tanpa kredensial Google, website berjalan dengan `STORAGE_DRIVER=local` (bawaan): data di `.data/` (tidak ikut git), email verifikasi **tidak dikirim** melainkan ditulis ke `.data/outbox/*.json` (berisi tautan verifikasi) agar alur bisa dicoba penuh di laptop.
 
-### 4. Teks halaman
-Teks Tentang, Isu, Benefit, Timeline, FAQ, dan Footer bisa langsung diedit di `index.html`. Gunakan pencarian teks di VS Code (Ctrl + F) untuk menemukan judul atau kalimat yang ingin diubah.
+### Akun panitia
 
-### 5. Warna dan tampilan
-Buka `style.css`. Warna utama dapat diganti di bagian `:root` paling atas, terutama variabel `--forest`, `--gold`, dan `--cream`. Ukuran, layout, dan animasi diatur di file yang sama.
+```bash
+npm run hash-password -- "password-anda"     # cetak hash scrypt
+```
 
-### 6. Logo
-- Logo empat institusi di header: `assets/header-logos.png`
-- Logo NFL khusus footer: `assets/logo-nfl.png`
+Isi di `.env.local`:
 
-Ganti file tersebut dengan logo baru menggunakan nama file yang sama agar tidak perlu mengubah HTML.
+```
+AUTH_SECRET=<openssl rand -base64 48>
+PANITIA_ACCOUNTS=[{"email":"admin@nfl.test","name":"Admin","role":"admin","hash":"scrypt$…"}]
+```
 
-## Struktur folder
+Peran: `reviewer` (skor/catatan/status sampai *Sedang Direview*) dan `admin` (status akhir, email hasil, kirim ulang verifikasi).
+
+### Perintah
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Server pengembangan |
+| `npm run build && npm start` | Build dan jalankan produksi |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript (strict) |
+| `npm test` | Uji unit (Vitest) |
+
+## Mengubah konten
+
+Semua teks, tanggal, tautan, galeri, testimoni, FAQ, dan mitra ada di **satu berkas**: [`src/content/site.ts`](src/content/site.ts). Tanggal yang belum ditetapkan tertulis "Akan diumumkan". Status pendaftaran diatur lewat env `REGISTRATION_OPEN` dan `REGISTRATION_DEADLINE` tanpa mengubah kode.
+
+## Desain dan animasi
+
+- Desain asli dipertahankan: [`src/app/globals.css`](src/app/globals.css) adalah `style.css` lama dengan nama kelas dan markup yang sama. Tambahan baru ada di [`src/app/extras.css`](src/app/extras.css); portal panitia memakai `src/app/panitia/panitia.css`.
+- Animasi scroll dan kartu (smooth scroll, judul muncul per kata, parallax hero, kartu terbuka dengan clip-path, kartu bertumpuk, sorotan/tilt kursor, hitung naik) diimplementasikan sendiri di [`src/components/motion/MotionRoot.tsx`](src/components/motion/MotionRoot.tsx) dengan satu pustaka: `lenis`. Semuanya mati pada `prefers-reduced-motion`, dan konten tetap tampil tanpa JavaScript.
+
+## Struktur kode
 
 ```text
-nfl-website/
-├── index.html
-├── style.css
-├── script.js
-├── README.md
-└── assets/
-    ├── header-logos.png
-    ├── logo-nfl.png
-    └── motif-ikat.svg
+src/
+├── app/
+│   ├── (site)/            Halaman publik: /, /nfl-2026, /verifikasi
+│   ├── panitia/           Portal privat (login, antrean, detail)
+│   ├── api/               register · verify · panitia/*
+│   ├── globals.css        CSS asli situs lama
+│   └── extras.css         CSS tambahan (animasi, form, program)
+├── components/            home · program · register · panitia · motion
+├── content/site.ts        Seluruh konten yang bisa diedit
+├── lib/
+│   ├── store/             Kontrak RegistrationStore: local.ts, google.ts
+│   ├── google/            Sheets/Docs/Drive client, kontrak kolom, Apps Script client
+│   ├── auth/              Akun, scrypt, sesi JWT, guard API
+│   └── registration/      Skema zod, aturan berkas, tipe
+├── proxy.ts               Gerbang /panitia dan /api/panitia (Next 16)
+apps-script/               Code.gs + appsscript.json (ditempel ke Spreadsheet)
+docs/                      PRD dan panduan setup
+tests/                     Uji unit
 ```
+
+## Keamanan (ringkas)
+
+Validasi server (zod) dan pengecekan tipe berkas via magic bytes, honeypot + waktu isi minimum + rate limit, token verifikasi HMAC 48 jam dengan konfirmasi lewat tombol (bukan sekadar membuka tautan), sesi panitia JWT di cookie `HttpOnly`/`Secure`/`SameSite=Lax`, cek same-origin pada semua mutasi, berkas peserta hanya lewat proxy ber-autentikasi (tidak pernah publik), header keamanan dan CSP. Detail di PRD bagian 9.
+
+## Hosting
+
+Karena memakai API route dan runtime Node, website **tidak dapat** dihosting di GitHub Pages seperti versi statis sebelumnya. Gunakan Vercel atau Hostinger Node.js — lihat [`docs/SETUP-GOOGLE.md`](docs/SETUP-GOOGLE.md) bagian 6. `public/CNAME` dipertahankan hanya sebagai arsip domain lama.
 
 ## Catatan
 
-- Font judul dan foto placeholder dimuat dari layanan eksternal (Google Fonts dan Unsplash), sehingga membutuhkan koneksi internet saat halaman dibuka. Jika ingin sepenuhnya offline, unduh font dan foto yang dipilih lalu simpan secara lokal di folder `assets`.
-- Tautan website footer saat ini menggunakan `https://www.nflugm.id` berdasarkan alamat yang diberikan. Jika alamat final berbeda, perbarui nilai `websiteUrl` pada objek `NFL_CONFIG` di `script.js`.
-- Nomor narahubung menggunakan format internasional `+62` pada tautan WhatsApp, tetapi teks yang tampil tetap `081234567891`.
-- Detail FAQ dan testimoni masih berupa contoh awal dan perlu diperbarui dengan informasi resmi panitia.
+- Font judul dimuat dari Google Fonts; foto testimoni placeholder dari Unsplash (perlu internet). Ganti dengan foto asli di `src/content/site.ts`.
+- `gambar-4.jpeg` dirujuk skrip lama tetapi tidak ada di repo, jadi galeri memakai 4 foto yang tersedia.
+- Testimoni dan sebagian FAQ masih contoh awal dan perlu diperbarui panitia.
