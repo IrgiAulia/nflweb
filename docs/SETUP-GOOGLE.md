@@ -117,7 +117,7 @@ npm run generate-token     # cetak token acak 32 karakter → PANITIA_TOKEN
 
 ## 6. Deploy di Hostinger Node.js
 
-Website memakai **API route dan runtime Node**, jadi dijalankan sebagai aplikasi Node.js (bukan hosting statis). Dengan paket Hostinger yang mendukung Node.js (Business/Cloud):
+Website memakai **API route dan runtime Node**, jadi dijalankan sebagai aplikasi Node.js (bukan hosting statis). Pakai paket Hostinger yang mendukung Node.js (menurut halaman paket Hostinger: Unlimited ke atas atau Cloud; paket hosting biasa tanpa Node.js tidak cukup, dan nama paket bisa berubah):
 
 1. hPanel → **Websites → Add website → Node.js Apps** (nama menu dapat sedikit berbeda).
 2. **Import repository GitHub** `nflugm/website` (branch `main`) atau unggah ZIP. Hostinger mendeteksi framework Next.js.
