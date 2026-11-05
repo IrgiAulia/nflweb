@@ -50,7 +50,9 @@ export function applyReview(reg: Registration, patch: ReviewPatch, by: Reviewer,
   if (patch.notes !== undefined) next.notes = patch.notes;
   next.totalScore = computeTotal(next.scoreEssay, next.scoreLeadership, next.scoreContribution);
   next.reviewedBy = by.name;
-  next.updatedAt = now.toISOString();
+  // updatedAt dipakai sebagai nomor versi (optimistic concurrency): harus selalu naik, walau dua simpanan jatuh di milidetik yang sama.
+  const prev = Date.parse(reg.updatedAt);
+  next.updatedAt = new Date(Number.isFinite(prev) && now.getTime() <= prev ? prev + 1 : now.getTime()).toISOString();
   return next;
 }
 

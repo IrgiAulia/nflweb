@@ -41,13 +41,20 @@ describe('penilaian', () => {
     expect(computeTotal(4, null, null)).toBe(4);
   });
   it('applyReview murni: tidak mengubah objek asal, mencatat reviewer & waktu', () => {
-    const base = blankRegistration('NFL26-AAAAAA', input);
+    const base = blankRegistration('NFL26-AAAAAA', input, new Date('2026-11-05T09:00:00Z'));
     const next = applyReview(base, { scoreEssay: 4, scoreLeadership: 5, scoreContribution: 3, notes: 'bagus', status: 'Sedang Direview' }, by, new Date('2026-11-05T10:00:00Z'));
     expect(base.scoreEssay).toBeNull();
     expect(next.totalScore).toBe(12);
     expect(next.status).toBe('Sedang Direview');
     expect(next.reviewedBy).toBe('Reviewer Satu');
     expect(next.updatedAt).toBe('2026-11-05T10:00:00.000Z');
+  });
+  it('updatedAt selalu naik meski waktu sama atau mundur (nomor versi untuk deteksi konflik)', () => {
+    const t = new Date('2026-11-05T10:00:00.000Z');
+    const a = applyReview(blankRegistration('NFL26-AAAAAA', input, t), { notes: 'a' }, by, t);
+    expect(Date.parse(a.updatedAt)).toBeGreaterThan(t.getTime());
+    const b = applyReview(a, { notes: 'b' }, by, new Date(t.getTime() - 5000));
+    expect(Date.parse(b.updatedAt)).toBeGreaterThan(Date.parse(a.updatedAt));
   });
   it('patch parsial tidak menghapus skor lain; null menghapus skor', () => {
     const base = applyReview(blankRegistration('NFL26-AAAAAA', input), { scoreEssay: 4, scoreLeadership: 5 }, by);
