@@ -225,4 +225,3 @@ export const testimonials = [
   },
 ];
 
-export const partners = ['Universitas Gadjah Mada', 'Serikat Mahasiswa UGM', 'Departemen Hubungan Luar SEMA UGM'];

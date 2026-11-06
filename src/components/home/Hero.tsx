@@ -9,7 +9,7 @@ import { EASE } from '@/components/motion/Reveal';
 import { RegistrationPill } from '@/components/register/RegistrationPill';
 import { registerHref } from '@/content/site';
 
-const LINES = ['Nusantara', 'Future', 'Leader'];
+const LINES = ['Nusantara', 'Future', 'Leaders'];
 
 type Tile =
   | { kind: 'photo'; src: string; x: string; y: string; w: number; r: number; depth: number; float: number; hideMd?: boolean }
@@ -78,7 +78,6 @@ export function Hero() {
 
   return (
     <section ref={ref} className="hero" aria-labelledby="heroTitle">
-      <div className="hero-glow" aria-hidden="true"></div>
       <div
         className="hero-stage"
         onPointerMove={(e) => {

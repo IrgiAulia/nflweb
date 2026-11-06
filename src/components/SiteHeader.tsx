@@ -22,7 +22,7 @@ export function SiteHeader() {
     <header className={`site-header${scrolled ? ' is-scrolled' : ''}`} id="beranda">
       <div className="header-inner">
         <Link className="brand" href="/" aria-label="Nusantara Future Leaders — beranda">
-          <Image src="/logo-nfl-dark.png" width={503} height={153} alt="Nusantara Future Leaders" priority />
+          <Image src="/header-logos.png" width={2048} height={214} sizes="(max-width: 960px) 430px, 640px" alt="Logo Universitas Gadjah Mada, SEMA UGM, Departemen Hubungan Luar, dan Nusantara Future Leaders" priority />
         </Link>
         <nav className="main-nav" id="mainNav" aria-label="Navigasi utama">
           {nav.map((item) => (
@@ -32,7 +32,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="header-cta">
-          <Link className="button button-sm" href={registerHref}>
+          <Link className="button button-gold button-sm" href={registerHref}>
             Daftar <span aria-hidden="true">↗</span>
           </Link>
           <button
@@ -65,7 +65,7 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
-              <Link className="button" href={registerHref} onClick={() => setOpen(false)}>
+              <Link className="button button-gold" href={registerHref} onClick={() => setOpen(false)}>
                 Daftar <span aria-hidden="true">↗</span>
               </Link>
             </m.nav>

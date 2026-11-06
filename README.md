@@ -67,7 +67,7 @@ tests/              unit · gas/ (Code.gs di sandbox + paritas dengan TS) · e2e
 
 ## Desain dan animasi
 
-Gaya visual (sejak PR desain ulang) terinspirasi dari design system skydive.com: kanvas abu-abu terang `#f7f7f7`, tinta `#262523`, kartu putih berpinggir halus, tombol pil, radius besar, bayangan lembut. Hanya gayanya yang dipakai — tidak ada aset/logo/gambar Skydive. Identitas NFL tetap lewat aksen hijau `#07543b` dan emas dari logo.
+Gaya komponen terinspirasi dari design system skydive.com (kartu berpinggir halus, tombol pil, radius besar, bayangan lembut; tidak ada aset/logo/gambar Skydive), dengan palet dan beberapa elemen dari desain awal NFL: hijau hutan `#07543b`/`#043c2c`, emas `#e8b640`, krem `#faf6e9`, tinta hijau tua `#173a2c`. Elemen awal yang dipertahankan secukupnya: header dan footer hijau tua berlogo putih (`header-logos.png`), latar hero hijau polos (tanpa pola), garis tiga-ruas di bawah judul bagian, dan kicker huruf kapital beremas. Ilustrasi pohon/gunungan, cincin, dan motif ikat hero lama tidak dipakai.
 
 - **Token & komponen:** [`globals.css`](src/app/globals.css) (token, tombol, header, footer), [`sections.css`](src/app/sections.css) (beranda + subhalaman program), [`forms.css`](src/app/forms.css) (formulir, dialog, verifikasi), `panitia.css` (portal, memakai token yang sama).
 - **Tipografi:** Poppins untuk semua teks isi (paket `@fontsource`, lewat `next/font/local`, tanpa Google Fonts) dan **Pilar Typeface (Display)** untuk judul hero lewat `--font-hero` ([`fonts.ts`](src/app/fonts.ts), berkas di `src/app/fonts/`). Pilar hanya berisi huruf kapital, angka, dan tanda baca dasar, jadi pakai khusus untuk judul.

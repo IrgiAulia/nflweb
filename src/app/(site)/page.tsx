@@ -5,7 +5,6 @@ import { Hero } from '@/components/home/Hero';
 import { Issues } from '@/components/home/Issues';
 import { ProgramFeature } from '@/components/home/ProgramFeature';
 import { Stories } from '@/components/home/Stories';
-import { Partners } from '@/components/Partners';
 
 export const metadata: Metadata = {
   title: { absolute: 'Nusantara Future Leaders 2026' },
@@ -21,7 +20,6 @@ export default function HomePage() {
       <ProgramFeature />
       <Stories />
       <CtaBand />
-      <Partners />
     </>
   );
 }

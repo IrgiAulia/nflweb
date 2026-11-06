@@ -12,7 +12,7 @@
 Website NFL sebelumnya adalah satu halaman statis (HTML/CSS/JS) dengan tombol **Daftar** yang mengarah ke Google Forms. Dokumen ini mendefinisikan pembangunan ulang website di atas **Next.js** yang di-*export* menjadi situs **statis** (GitHub Pages, tanpa server Node.js) dengan:
 
 1. **Struktur halaman dan arsitektur informasi mengikuti iflhub.web.id**: beranda ringkas + subhalaman program lengkap dengan registrasi.
-2. **Identitas NFL dipertahankan, tampilan diperbarui**: aksen hijau-emas dari logo, dengan gaya komponen terinspirasi skydive.com (kanvas netral, kartu putih, tombol pil), Poppins untuk teks isi dan Pilar Typeface untuk judul hero.
+2. **Identitas NFL dipertahankan, tampilan diperbarui**: palet hijau hutan + emas + krem dari desain awal (header/footer hijau tua berlogo putih, hero hijau polos), dengan gaya komponen terinspirasi skydive.com (kartu putih, tombol pil), Poppins untuk teks isi dan Pilar Typeface untuk judul hero.
 3. **Pendaftaran langsung di website** (bukan Google Forms), tersimpan **realtime** ke Google Spreadsheet, dengan esai dibuat sebagai Google Docs dan berkas disimpan di Google Drive, plus **email verifikasi otomatis** lewat Google Apps Script.
 4. **Portal panitia privat** untuk mereview berkas pendaftar langsung di website; setiap penilaian ter-update ke Spreadsheet dalam hitungan detik, dan sebaliknya.
 5. **Animasi scroll dan kartu** terinspirasi dari eduardbodak.com (implementasi sendiri, tanpa menyalin aset atau kode).
@@ -63,7 +63,6 @@ Mengikuti pola iflhub.web.id: **beranda ringkas** yang mengarahkan ke **subhalam
 | Lima Lensa Eksplorasi | Isu yang Diangkat (5 kartu) | `/#isu` |
 | Featured Program (NSLC 2026) | Featured Program: **NFL Camp 2026** + status pendaftaran + tautan detail | `/#program` |
 | (dokumentasi/testimoni NFL, sudah ada di situs lama) | Cerita Perjalanan | `/#cerita` |
-| In Collaboration With | Penyelenggara & mitra | `/#kolaborasi` |
 | Subhalaman `/nslc-2026`: hero program + 4 info utama | Hero program + Tanggal, Rangkaian, Sasaran, Format | `/nfl-2026` |
 | Empat Dimensi Kegiatan | Kegiatan NFL Camp (kartu bertumpuk) | `/nfl-2026#kegiatan` |
 | Paket/Fasilitas Peserta | Benefit Eksklusif | `/nfl-2026#benefit` |

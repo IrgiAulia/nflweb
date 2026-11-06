@@ -23,7 +23,6 @@ export function ProgramHero() {
   ];
   return (
     <section ref={ref} className="program-hero" aria-labelledby="programTitle">
-      <div className="hero-glow" aria-hidden="true"></div>
       <div className="section-container program-hero-inner">
         <m.div style={{ y, opacity }}>
           <m.p data-m="" className="hero-chip" {...fade(0.05)}>

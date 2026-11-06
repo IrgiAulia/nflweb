@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Partners } from '@/components/Partners';
 import { Agenda } from '@/components/program/Agenda';
 import { Benefits } from '@/components/program/Benefits';
 import { Dimensions } from '@/components/program/Dimensions';
@@ -26,7 +25,6 @@ export default function ProgramPage() {
       <Requirements />
       <RegistrationSection />
       <Faq />
-      <Partners />
     </>
   );
 }
