@@ -6,7 +6,6 @@ import { m, useMotionValue, useScroll, useSpring, useTransform, type MotionStyle
 import { useRef, type CSSProperties } from 'react';
 import { CountUp } from '@/components/motion/CountUp';
 import { EASE } from '@/components/motion/Reveal';
-import { RegistrationPill } from '@/components/register/RegistrationPill';
 import { registerHref } from '@/content/site';
 
 const LINES = ['Nusantara', 'Future', 'Leaders'];
@@ -48,7 +47,6 @@ function HeroTile({ tile, index, mx, my }: { tile: Tile; index: number; mx: Moti
             <Image src={tile.src} alt="" width={480} height={600} sizes="150px" priority={index < 2} />
           ) : (
             <>
-              <i aria-hidden="true"></i>
               <strong>
                 <CountUp value={tile.value} />
                 {tile.value >= 100 ? '+' : ''}
@@ -98,9 +96,6 @@ export function Hero() {
         </div>
 
         <m.div className="hero-content" style={{ y: contentY, opacity: contentOpacity }}>
-          <m.p data-m="" className="hero-chip" {...fade(0.05)}>
-            <i aria-hidden="true"></i> Program Kepemimpinan Nasional · 2026
-          </m.p>
           <h1 id="heroTitle" className="hero-title">
             {LINES.map((word, i) => (
               <span className="hero-line" key={word}>
@@ -126,9 +121,6 @@ export function Hero() {
             <Link className="button button-outline" href="/#tentang">
               Jelajahi NFL <span aria-hidden="true">↓</span>
             </Link>
-          </m.div>
-          <m.div data-m="" className="hero-status" {...fade(0.84)}>
-            <RegistrationPill />
           </m.div>
         </m.div>
       </div>

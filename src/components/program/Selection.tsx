@@ -8,7 +8,6 @@ export function Selection() {
     <section className="section selection-section" id="seleksi">
       <div className="section-container">
         <Reveal className="section-heading">
-          <p className="section-kicker">Tahapan seleksi</p>
           <SplitText className="h2" parts={[{ text: 'Timeline ' }, { text: 'NFL 2026', em: true }]} />
           <p className="section-intro">Rangkaian tanggal penting seleksi. Tanggal yang belum tertera akan diumumkan panitia lewat kanal resmi.</p>
         </Reveal>

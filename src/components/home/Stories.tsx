@@ -9,7 +9,6 @@ export function Stories() {
       <div className="section-container">
         <div className="stories-heading">
           <Reveal>
-            <p className="section-kicker">Dokumentasi</p>
             <SplitText className="h2" parts={[{ text: 'Cerita ' }, { text: 'perjalanan', em: true }]} />
           </Reveal>
           <Reveal as="p" delay={0.1}>

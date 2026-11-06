@@ -49,11 +49,11 @@ export const stats = [
 ];
 
 export const issues = [
-  { title: 'Lingkungan', symbol: '✳' },
-  { title: 'Pendidikan', symbol: '▤' },
-  { title: 'Sosial Budaya', symbol: '⌂' },
-  { title: 'Teknologi', symbol: '⌘' },
-  { title: 'Ekonomi', symbol: '◈' },
+  { title: 'Lingkungan' },
+  { title: 'Pendidikan' },
+  { title: 'Sosial Budaya' },
+  { title: 'Teknologi' },
+  { title: 'Ekonomi' },
 ];
 
 export const benefits = ['Penginapan', 'Konsumsi', 'Transportasi', 'Training Kit', 'Merchandise', 'Sertifikat'];

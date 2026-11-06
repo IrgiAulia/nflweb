@@ -9,7 +9,6 @@ export function About() {
     <section className="section about-section" id="tentang">
       <div className="section-container about-grid">
         <Reveal className="about-heading">
-          <p className="section-kicker">Tentang kami</p>
           <SplitText className="h2" parts={[{ text: 'Apa itu ' }, { text: 'NFL?', em: true }]} />
           <p className="about-tagline">
             Pemimpin muda yang

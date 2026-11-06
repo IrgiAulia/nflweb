@@ -9,7 +9,6 @@ export function Dimensions() {
     <section className="section deck-section" id="kegiatan">
       <div className="section-container deck-layout">
         <Reveal className="deck-intro">
-          <p className="section-kicker">Struktur pembelajaran</p>
           <SplitText className="h2" parts={[{ text: 'Empat dimensi\n' }, { text: 'kegiatan', em: true }]} />
           <p>Delapan kegiatan NFL Camp dirangkai dalam empat dimensi agar belajar, berdiskusi, mengalami, dan merayakan berjalan seimbang.</p>
         </Reveal>

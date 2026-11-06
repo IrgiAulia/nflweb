@@ -13,7 +13,6 @@ export function RegistrationSection() {
     <section className="section register-section" id="register">
       <div className="section-container register-layout">
         <Reveal className="register-side">
-          <p className="section-kicker">Status pendaftaran</p>
           <SplitText className="h2" parts={[{ text: 'Daftar\n' }, { text: 'NFL 2026', em: true }]} />
           <div className={`status-card${state.open ? '' : ' is-closed'}`} role="status">
             <strong>{loading ? 'Memeriksa status pendaftaran…' : state.open ? 'Pendaftaran dibuka' : 'Pendaftaran ditutup'}</strong>

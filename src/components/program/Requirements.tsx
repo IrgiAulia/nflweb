@@ -7,7 +7,6 @@ export function Requirements() {
     <section className="section requirements-section" id="syarat">
       <div className="section-container">
         <Reveal className="section-heading">
-          <p className="section-kicker">Sebelum mendaftar</p>
           <SplitText className="h2" parts={[{ text: 'Persyaratan & ' }, { text: 'berkas', em: true }]} />
         </Reveal>
         <div className="req-grid">

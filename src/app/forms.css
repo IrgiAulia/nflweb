@@ -56,7 +56,6 @@
 .success-dialog::backdrop { background: rgba(4, 45, 34, 0.55); backdrop-filter: blur(4px); }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 .success-head { padding: 30px 32px 24px; background: var(--brand-soft); border-bottom: 1px solid var(--line-soft); }
-.success-head .section-kicker { margin-bottom: 10px; }
 .success-head h3 { margin: 0; color: var(--ink); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; }
 .success-body { padding: 26px 32px 30px; }
 .success-id { display: inline-block; margin: 0 0 16px; padding: 8px 16px; border-radius: var(--r-pill); background: var(--bg); color: var(--ink); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.02em; }

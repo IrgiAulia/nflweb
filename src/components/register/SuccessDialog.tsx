@@ -22,7 +22,6 @@ export function SuccessDialog({ data, onClose }: Props) {
   return (
     <dialog ref={ref} className="success-dialog" aria-labelledby="successTitle" onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
       <div className="success-head">
-        <p className="section-kicker">Pendaftaran Berhasil</p>
         <h3 id="successTitle">Aplikasi Anda Telah Diterima</h3>
       </div>
       <div className="success-body">

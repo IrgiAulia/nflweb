@@ -117,16 +117,18 @@ async function main() {
 
     console.log('\n[Halaman publik]');
     await page.goto(SITE + '/');
-    await page.waitForSelector('.status-pill');
-    await page.waitForFunction(() => /Dibuka|Ditutup/.test(document.querySelector('.status-pill')?.textContent || ''));
-    check('beranda: pil status dimuat dari server → "Dibuka"', /Dibuka/.test(await page.textContent('.status-pill')));
-    check('permintaan ke Apps Script: POST text/plain (tanpa preflight CORS)', apiCalls.length > 0 && apiCalls.every((c) => c.method === 'POST' && /^text\/plain/.test(c.type || '') && !c.preflight), JSON.stringify(apiCalls));
+    await page.waitForSelector('.hero-title');
+    check('beranda: tanpa pil/label dekoratif (pil status, chip hero, label kecil, ikon kartu isu, garis judul)',
+      await page.locator('.status-pill, .hero-chip, .section-kicker, .issue-symbol, .scholarship-icon, .hero-tile.is-stat i').count() === 0
+      && await page.evaluate(() => getComputedStyle(document.querySelector('.about-heading .h2'), '::after').content === 'none'));
+    check('beranda: kartu isu tetap menampilkan lima isu bernomor', await page.locator('.issue-card').count() === 5 && /01/.test(await page.textContent('.issue-card')));
     await shot(page, 'beranda');
 
     await page.goto(SITE + '/nfl-2026');
     check('/nfl-2026 (tanpa slash) dialihkan ke /nfl-2026/ seperti GitHub Pages', page.url() === SITE + '/nfl-2026/');
     await page.waitForSelector('form[aria-label="Formulir pendaftaran NFL 2026"]');
     check('formulir tampil setelah status dimuat', true);
+    check('permintaan ke Apps Script: POST text/plain (tanpa preflight CORS)', apiCalls.length > 0 && apiCalls.every((c) => c.method === 'POST' && /^text\/plain/.test(c.type || '') && !c.preflight), JSON.stringify(apiCalls));
 
     console.log('\n[Pendaftaran]');
     await control('/__advance', { ms: 60_000 }); // lewati jeda minimal pengisian 10 dtk
@@ -319,9 +321,7 @@ async function main() {
     await page.goto(SITE + '/nfl-2026/');
     await page.waitForSelector('.form-card.is-closed');
     check('status ditutup dari server → kartu "Pendaftaran Resmi Ditutup" tanpa deploy ulang', true);
-    await page.goto(SITE + '/');
-    await page.waitForFunction(() => /Ditutup/.test(document.querySelector('.status-pill')?.textContent || ''));
-    check('beranda ikut menampilkan "Ditutup"', true);
+    check('kartu status di bagian pendaftaran menampilkan "Pendaftaran ditutup"', /Pendaftaran ditutup/.test(await page.textContent('.status-card, .form-card.is-closed')));
     await control('/__props', { REGISTRATION_OPEN: 'true' });
 
     // Tampilan ponsel

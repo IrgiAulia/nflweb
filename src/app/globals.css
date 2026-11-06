@@ -55,8 +55,6 @@
   --brand-w: 320px; /* lebar strip logo di navbar (1/2 dari 640px semula) */
 
   /* Garis tiga-ruas di bawah judul bagian */
-  --rule-a: var(--gold);
-  --rule-b: var(--forest);
 
   /* Alias lama — dipakai dialog sukses & portal panitia */
   --white: #fffdf6;
@@ -79,13 +77,9 @@ h1, h2, h3, p { margin-top: 0; }
 /* ---------- Layout & judul bagian ---------- */
 .section { position: relative; padding: clamp(64px, 9vw, 112px) 0; }
 .section-container { width: min(1200px, calc(100% - 48px)); margin: 0 auto; }
-.section-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 16px; color: var(--gold-ink); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.2em; line-height: 1.4; }
-.section-kicker::before { content: ''; width: 28px; height: 2px; background: currentColor; }
 .section-heading { max-width: 720px; margin: 0 auto clamp(36px, 5vw, 56px); text-align: center; }
 .section-heading h2, .h2 { margin: 0; color: var(--ink); font-size: clamp(2rem, 4.2vw, 3.25rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; }
 .section-heading h2 em, .h2 em { color: var(--gold-ink); font-style: normal; }
-.section-heading h2::after, .h2::after { display: block; width: 102px; height: 4px; margin-top: 22px; border-radius: 4px; background: linear-gradient(90deg, var(--rule-a) 0 26px, transparent 26px 32px, var(--rule-b) 32px 86px, transparent 86px 92px, var(--rule-a) 92px 102px); content: ''; }
-.section-heading h2::after { margin-right: auto; margin-left: auto; }
 .section-intro { max-width: 560px; margin: 16px auto 0; color: var(--muted); font-size: 1rem; }
 .lead { color: var(--muted); font-size: 1.05rem; }
 

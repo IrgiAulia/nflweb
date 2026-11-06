@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { Parallax } from '@/components/motion/Parallax';
 import { Reveal } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/SplitText';
-import { RegistrationPill } from '@/components/register/RegistrationPill';
 import { programFacts, programPath, site } from '@/content/site';
 
 /** Featured Program — padanan bagian "Featured Program: NSLC 2026" pada iflhub.web.id. */
@@ -21,7 +20,6 @@ export function ProgramFeature() {
             </div>
           </figure>
           <div className="program-copy">
-            <p className="section-kicker">Program unggulan</p>
             <SplitText className="h2" parts={[{ text: 'NFL ' }, { text: 'Camp 2026', em: true }]} />
             <p className="program-lead">{site.tagline}</p>
             <p className="program-desc">
@@ -54,7 +52,6 @@ export function ProgramFeature() {
               <Link className="button" href={programPath}>
                 Jelajahi Program <span aria-hidden="true">→</span>
               </Link>
-              <RegistrationPill />
             </div>
           </div>
         </Reveal>

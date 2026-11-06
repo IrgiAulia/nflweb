@@ -25,9 +25,6 @@ export function ProgramHero() {
     <section ref={ref} className="program-hero" aria-labelledby="programTitle">
       <div className="section-container program-hero-inner">
         <m.div style={{ y, opacity }}>
-          <m.p data-m="" className="hero-chip" {...fade(0.05)}>
-            <i aria-hidden="true"></i> Flagship Program · Nusantara Future Leaders
-          </m.p>
           <h1 id="programTitle" className="program-title">
             {TITLE.map((line, i) => (
               <span className="hero-line" key={line}>

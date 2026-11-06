@@ -14,7 +14,6 @@ export function Agenda() {
     <section className="section events-section" id="agenda">
       <div className="section-container">
         <Reveal className="section-heading">
-          <p className="section-kicker">Jadwal kegiatan</p>
           <SplitText className="h2" parts={[{ text: 'Rangkaian ' }, { text: 'acara NFL', em: true }]} />
         </Reveal>
 

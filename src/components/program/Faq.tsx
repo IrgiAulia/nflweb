@@ -7,7 +7,6 @@ export function Faq() {
     <section className="section faq-section" id="faq">
       <div className="section-container faq-layout">
         <Reveal className="faq-heading">
-          <p className="section-kicker">FAQ</p>
           <SplitText className="h2" parts={[{ text: 'Frequently\nasked ' }, { text: 'question', em: true }]} />
           <p>Jawaban dari pertanyaanmu seputar NFL.</p>
         </Reveal>
