@@ -1,7 +1,9 @@
 'use client';
 
 import Image from 'next/image';
+import { AnimatePresence, m, type PanInfo } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { EASE, Reveal } from '@/components/motion/Reveal';
 
 interface Photo {
   src: string;
@@ -9,7 +11,10 @@ interface Photo {
   caption: string;
 }
 
-/** Carousel dokumentasi: otomatis berganti, bisa dikontrol manual, berhenti saat hover/fokus atau reduced-motion. */
+/**
+ * Carousel dokumentasi: otomatis berganti, bisa dikontrol manual (panah, titik, geser/drag),
+ * berhenti saat hover/fokus atau reduced-motion.
+ */
 export function Gallery({ photos }: { photos: Photo[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -30,37 +35,50 @@ export function Gallery({ photos }: { photos: Photo[] }) {
   const photo = photos[index];
   const pad = (n: number) => String(n).padStart(2, '0');
 
+  const onDragEnd = (_: PointerEvent | MouseEvent | TouchEvent, info: PanInfo) => {
+    if (info.offset.x < -60 || info.velocity.x < -500) go(index + 1);
+    else if (info.offset.x > 60 || info.velocity.x > 500) go(index - 1);
+  };
+
   return (
-    <div className="gallery-wrap reveal" role="region" aria-roledescription="carousel" aria-label="Dokumentasi kegiatan NFL">
-      <div
+    <Reveal className="card gallery-wrap" role="region" aria-roledescription="carousel" aria-label="Dokumentasi kegiatan NFL">
+      <m.div
         className="gallery-stage"
+        drag="x"
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.12}
+        dragSnapToOrigin
+        onDragEnd={onDragEnd}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
         onBlur={() => setPaused(false)}
       >
         {photos.map((p, i) => (
-          <Image
+          <m.div
             key={p.src}
-            src={p.src}
-            alt={p.alt}
-            fill
-            sizes="(max-width: 760px) 100vw, 1130px"
-            priority={i === 0}
-            style={{ opacity: i === index ? 1 : 0, position: 'absolute' }}
+            className="gallery-slide"
+            animate={{ opacity: i === index ? 1 : 0, scale: i === index ? 1 : 1.05 }}
+            transition={{ duration: 0.7, ease: EASE }}
             aria-hidden={i !== index}
-          />
+          >
+            <Image src={p.src} alt={p.alt} fill sizes="(max-width: 760px) 100vw, 1130px" priority={i === 0} draggable={false} />
+          </m.div>
         ))}
         <div className="gallery-overlay"></div>
         <div className="gallery-caption" aria-live="polite">
           <span>
             {pad(index + 1)} / {pad(total)}
           </span>
-          <strong>{photo.caption}</strong>
+          <AnimatePresence mode="wait" initial={false}>
+            <m.strong key={index} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }}>
+              {photo.caption}
+            </m.strong>
+          </AnimatePresence>
         </div>
-      </div>
+      </m.div>
       <div className="gallery-controls">
-        <span className="gallery-note"></span>
+        <p className="gallery-note">Geser foto atau pakai panah untuk melihat lainnya</p>
         <div className="gallery-buttons">
           <button className="gallery-arrow" type="button" aria-label="Foto sebelumnya" onClick={() => go(index - 1)}>
             ←
@@ -75,6 +93,6 @@ export function Gallery({ photos }: { photos: Photo[] }) {
           </button>
         </div>
       </div>
-    </div>
+    </Reveal>
   );
 }

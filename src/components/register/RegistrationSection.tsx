@@ -1,5 +1,6 @@
 'use client';
 
+import { Reveal } from '@/components/motion/Reveal';
 import { RegistrationForm } from '@/components/register/RegistrationForm';
 import { SplitText } from '@/components/SplitText';
 import { site } from '@/content/site';
@@ -11,14 +12,9 @@ export function RegistrationSection() {
   return (
     <section className="section register-section" id="register">
       <div className="section-container register-layout">
-        <div className="register-side reveal">
-          <p className="section-kicker">Status Pendaftaran</p>
-          <SplitText parts={[{ text: 'DAFTAR\n' }, { text: 'NFL 2026', em: true }]} />
-          <div className="heading-rule">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
+        <Reveal className="register-side">
+          <p className="section-kicker">Status pendaftaran</p>
+          <SplitText className="h2" parts={[{ text: 'Daftar\n' }, { text: 'NFL 2026', em: true }]} />
           <div className={`status-card${state.open ? '' : ' is-closed'}`} role="status">
             <strong>{loading ? 'Memeriksa status pendaftaran…' : state.open ? 'Pendaftaran dibuka' : 'Pendaftaran ditutup'}</strong>
             <span>
@@ -47,10 +43,10 @@ export function RegistrationSection() {
               <strong>Tunggu screening</strong> dan pengumuman dari panitia.
             </li>
           </ol>
-        </div>
+        </Reveal>
 
-        {/* Pembungkus .reveal tetap sama di semua status agar animasi masuk tidak hilang saat isinya berganti. */}
-        <div className="reveal register-main">
+        {/* Pembungkus Reveal tetap sama di semua status agar animasi masuk tidak hilang saat isinya berganti. */}
+        <Reveal className="register-main" delay={0.1}>
           {loading ? (
             <div className="form-card" aria-busy="true">
               <p className="draft-note">Memuat formulir…</p>
@@ -66,7 +62,7 @@ export function RegistrationSection() {
               </p>
             </div>
           )}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

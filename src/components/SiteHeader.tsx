@@ -1,11 +1,16 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
+import { AnimatePresence, m, useMotionValueEvent, useScroll } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { nav, registerHref } from '@/content/site';
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, 'change', (v) => setScrolled(v > 12));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -14,35 +19,58 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className="site-header" id="beranda">
+    <header className={`site-header${scrolled ? ' is-scrolled' : ''}`} id="beranda">
       <div className="header-inner">
-        <Link className="brand-strip" href="/" aria-label="Nusantara Future Leaders — beranda">
-          {/* Logo gabungan 4 institusi; <img> biasa agar aturan CSS asli (max-height, object-fit) tetap berlaku */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/header-logos.png" width={2048} height={214} alt="Logo Universitas Gadjah Mada, SEMA UGM, Departemen Hubungan Luar, dan Nusantara Future Leaders" />
+        <Link className="brand" href="/" aria-label="Nusantara Future Leaders — beranda">
+          <Image src="/logo-nfl-dark.png" width={503} height={153} alt="Nusantara Future Leaders" priority />
         </Link>
-        <button
-          className="menu-toggle"
-          type="button"
-          aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-          aria-expanded={open}
-          aria-controls="mainNav"
-          onClick={() => setOpen((v) => !v)}
-        >
-          <span />
-          <span />
-          <span />
-        </button>
-        <nav className={`main-nav${open ? ' is-open' : ''}`} id="mainNav" aria-label="Navigasi utama">
+        <nav className="main-nav" id="mainNav" aria-label="Navigasi utama">
           {nav.map((item) => (
-            <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
+            <Link key={item.href} href={item.href}>
               {item.label}
             </Link>
           ))}
-          <Link className="nav-register" href={registerHref} onClick={() => setOpen(false)}>
+        </nav>
+        <div className="header-cta">
+          <Link className="button button-sm" href={registerHref}>
             Daftar <span aria-hidden="true">↗</span>
           </Link>
-        </nav>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+            aria-expanded={open}
+            aria-controls="mobileNav"
+            onClick={() => setOpen((v) => !v)}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
+        </div>
+        <AnimatePresence>
+          {open && (
+            <m.nav
+              key="mobile"
+              id="mobileNav"
+              className="mobile-nav"
+              aria-label="Navigasi utama (seluler)"
+              initial={{ opacity: 0, y: -10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+            >
+              {nav.map((item) => (
+                <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
+                  {item.label}
+                </Link>
+              ))}
+              <Link className="button" href={registerHref} onClick={() => setOpen(false)}>
+                Daftar <span aria-hidden="true">↗</span>
+              </Link>
+            </m.nav>
+          )}
+        </AnimatePresence>
       </div>
     </header>
   );

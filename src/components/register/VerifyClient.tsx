@@ -59,7 +59,7 @@ export function VerifyClient() {
         <>
           <h1>Konfirmasi Email Anda</h1>
           <p>Tekan tombol di bawah untuk memverifikasi alamat email pendaftaran NFL 2026.</p>
-          <button className="button button-forest" type="button" onClick={confirm}>
+          <button className="button" type="button" onClick={confirm}>
             Konfirmasi Email
           </button>
         </>
@@ -77,7 +77,7 @@ export function VerifyClient() {
             {name ? `Terima kasih, ${name}. ` : ''}
             Pendaftaran Anda kini masuk antrean review panitia. Hasil seleksi akan dikirim ke email ini.
           </p>
-          <Link className="button button-forest" href="/">
+          <Link className="button" href="/">
             Kembali ke Beranda
           </Link>
         </>
@@ -91,7 +91,7 @@ export function VerifyClient() {
               : 'Minta tautan verifikasi baru dengan memasukkan email yang Anda gunakan saat mendaftar.'}
           </p>
           {state === 'error' && token && (
-            <button className="button button-forest" type="button" onClick={confirm}>
+            <button className="button" type="button" onClick={confirm}>
               Coba Lagi
             </button>
           )}
@@ -100,7 +100,7 @@ export function VerifyClient() {
               <label htmlFor="resend-email">Email pendaftaran</label>
               <input id="resend-email" name="email" type="email" required autoComplete="email" />
             </div>
-            <button className="button button-forest" type="submit" disabled={resending}>
+            <button className="button" type="submit" disabled={resending}>
               {resending ? 'Mengirim…' : 'Kirim Ulang Tautan'}
             </button>
             {resendMsg && <p className="field-hint" role="status">{resendMsg}</p>}

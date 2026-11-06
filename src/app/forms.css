@@ -1,0 +1,83 @@
+/* =============================================================
+   Formulir pendaftaran, dialog sukses, dan halaman verifikasi.
+   Hanya tampilan — struktur & perilaku komponen tidak berubah.
+   ============================================================= */
+
+.form-card { position: relative; padding: clamp(24px, 3.4vw, 40px); border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--shadow-md); }
+.form-card.is-closed { padding: clamp(40px, 5vw, 60px) clamp(20px, 3vw, 36px); text-align: center; }
+.form-card.is-closed h3 { margin: 0 0 10px; color: var(--ink); font-size: 1.45rem; font-weight: 600; letter-spacing: -0.03em; }
+.form-card.is-closed p { max-width: 480px; margin: 0 auto 10px; color: var(--muted); }
+.form-card.is-closed a { color: var(--brand); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+
+.form-fieldset { margin: 0 0 32px; padding: 0; border: 0; }
+.form-fieldset legend { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 20px; padding: 0 0 14px; border-bottom: 1px solid var(--line-soft); color: var(--ink); font-size: 1.02rem; font-weight: 600; letter-spacing: -0.02em; }
+.form-fieldset legend span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 0.72rem; font-weight: 600; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 18px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field > label, .field > .label { color: var(--ink); font-size: 0.82rem; font-weight: 500; }
+.field > label small, .field > .label small { color: var(--muted); font-weight: 400; }
+.field input[type='text'], .field input[type='email'], .field input[type='tel'], .field select, .field textarea, .input { width: 100%; min-height: 48px; padding: 11px 16px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.93rem; transition: border-color 0.2s, box-shadow 0.2s; }
+.field input::placeholder, .field textarea::placeholder, .input::placeholder { color: #a1a1aa; }
+.field textarea { min-height: 280px; resize: vertical; line-height: 1.65; }
+.field input:hover, .field select:hover, .field textarea:hover, .input:hover { border-color: #cfcfd4; }
+.field input:focus, .field select:focus, .field textarea:focus, .input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgba(38, 37, 35, 0.08); }
+.field [aria-invalid='true'] { border-color: #d0604a; }
+.field-hint { color: var(--muted); font-size: 0.76rem; }
+.field-error { color: var(--danger); font-size: 0.78rem; font-weight: 500; }
+.essay-meter { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.78rem; }
+.essay-meter b { font-weight: 600; }
+.essay-meter.is-ok b { color: var(--brand); }
+.essay-meter.is-bad b { color: var(--danger); }
+.meter-bar { flex: 1; height: 4px; overflow: hidden; border-radius: 4px; background: var(--line-soft); }
+.meter-bar i { display: block; height: 100%; border-radius: 4px; background: var(--gold); transition: width 0.25s var(--ease); }
+.is-ok .meter-bar i { background: var(--brand); }
+.file-drop { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px dashed #cfcfd4; border-radius: var(--r-md); background: var(--bg); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.file-drop:hover, .file-drop:focus-within { border-color: var(--ink); background: var(--surface); }
+.file-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-drop .file-icon { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
+.file-drop .file-text { min-width: 0; color: var(--muted); font-size: 0.84rem; }
+.file-drop .file-text strong { display: block; overflow: hidden; color: var(--ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.consent { display: flex; gap: 12px; align-items: flex-start; color: var(--ink-soft); font-size: 0.85rem; }
+.consent input { flex: 0 0 20px; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ink); }
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form-alert { margin: 0 0 20px; padding: 12px 16px; border-radius: var(--r-sm); background: var(--danger-soft); color: #8b2f1c; font-size: 0.88rem; font-weight: 500; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.form-actions .button { min-width: 220px; min-height: 52px; }
+.spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.draft-note { color: var(--muted); font-size: 0.76rem; }
+
+/* ---------- Dialog sukses ---------- */
+.success-dialog { width: min(560px, calc(100% - 32px)); padding: 0; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--surface); color: var(--ink); box-shadow: 0 40px 100px -20px rgba(38, 37, 35, 0.45); overflow: hidden; }
+.success-dialog[open] { animation: dialog-in 0.4s var(--ease); }
+.success-dialog::backdrop { background: rgba(38, 37, 35, 0.55); backdrop-filter: blur(4px); }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+.success-head { padding: 30px 32px 24px; background: var(--brand-soft); border-bottom: 1px solid var(--line-soft); }
+.success-head .section-kicker { margin-bottom: 10px; }
+.success-head h3 { margin: 0; color: var(--ink); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; }
+.success-body { padding: 26px 32px 30px; }
+.success-id { display: inline-block; margin: 0 0 16px; padding: 8px 16px; border-radius: var(--r-pill); background: var(--bg); color: var(--ink); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.02em; }
+.success-steps { display: grid; gap: 14px; margin: 18px 0 24px; padding: 0; list-style: none; counter-reset: s; }
+.success-steps li { position: relative; padding-left: 40px; color: var(--ink-soft); font-size: 0.92rem; counter-increment: s; }
+.success-steps li::before { position: absolute; top: -2px; left: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 0.72rem; font-weight: 600; content: counter(s); }
+
+/* ---------- Halaman verifikasi ---------- */
+.verify-wrap { display: grid; min-height: 62vh; place-items: center; padding: 90px 20px; }
+.verify-card { width: min(540px, 100%); padding: 44px 40px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--shadow-lg); text-align: center; }
+.verify-card .verify-icon { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 50%; background: var(--gold-soft); color: var(--gold-ink); font-size: 1.8rem; }
+.verify-card.is-ok .verify-icon { background: var(--brand-soft); color: var(--brand); }
+.verify-card.is-bad .verify-icon { background: var(--danger-soft); color: var(--danger); }
+.verify-card h1 { margin: 0 0 10px; color: var(--ink); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; }
+.verify-card p { color: var(--muted); }
+.verify-card form { display: grid; gap: 10px; margin-top: 22px; text-align: left; }
+
+@media (max-width: 760px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .form-actions .button { width: 100%; }
+  .success-head, .success-body { padding-right: 22px; padding-left: 22px; }
+  .verify-card { padding: 34px 22px; }
+}
+
+/* Panah kustom untuk <select> */
+.field select { appearance: none; padding-right: 44px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7.5l5 5 5-5' fill='none' stroke='%2371717a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-position: right 14px center; background-repeat: no-repeat; background-size: 18px; }

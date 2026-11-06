@@ -26,8 +26,8 @@ export const CSP: string =
     ? [
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src 'self' https://fonts.gstatic.com data:",
+        "style-src 'self' 'unsafe-inline'",
+        "font-src 'self' data:",
         "img-src 'self' data: blob: https://images.unsplash.com https://www.gstatic.com",
         `connect-src 'self' ${appsScriptOrigins().join(' ')} https://www.google.com`,
         "frame-src 'self' blob: https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",

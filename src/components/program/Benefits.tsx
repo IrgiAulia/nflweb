@@ -1,39 +1,41 @@
-import type { CSSProperties } from 'react';
+import { Reveal, Stagger, StaggerItem } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/SplitText';
 import { benefits } from '@/content/site';
 
 export function Benefits() {
   return (
-    <section className="benefits-section section" id="benefit">
-      <div className="benefits-pattern" aria-hidden="true"></div>
-      <div className="section-container benefits-layout">
-        <div className="benefits-intro reveal">
-          <SplitText parts={[{ text: 'BENEFIT\n' }, { text: 'EKSKLUSIF', em: true }]} />
-        </div>
-        <div className="benefits-content reveal">
-          <div className="benefit-grid">
-            {benefits.map((b, i) => (
-              <div className="benefit-item clip-reveal" data-clip="" data-tilt="" key={b} style={{ '--d': `${i * 70}ms` } as CSSProperties}>
-                <span>{String(i + 1).padStart(2, '0')}</span>
-                <strong>{b}</strong>
+    <section className="section" id="benefit">
+      <Reveal className="benefits-panel" y={36}>
+        <div className="benefits-layout">
+          <div className="benefits-intro">
+            <p className="section-kicker">Untuk peserta terpilih</p>
+            <SplitText parts={[{ text: 'Benefit\n' }, { text: 'eksklusif', em: true }]} />
+            <p>Semua kebutuhan selama camp ditanggung panitia, sehingga peserta fokus belajar dan berjejaring.</p>
+          </div>
+          <div className="benefits-content">
+            <Stagger className="benefit-grid">
+              {benefits.map((b, i) => (
+                <StaggerItem className="benefit-item" key={b} lift>
+                  <span>{String(i + 1).padStart(2, '0')}</span>
+                  <strong>{b}</strong>
+                </StaggerItem>
+              ))}
+            </Stagger>
+            <Reveal className="scholarship-card" delay={0.2}>
+              <div className="scholarship-icon" aria-hidden="true">
+                ✦
               </div>
-            ))}
-          </div>
-          <div className="scholarship-card">
-            <div className="scholarship-icon" aria-hidden="true">
-              ✦
-            </div>
-            <div>
-              <span>Kesempatan istimewa</span>
-              <h3>BEASISWA UJIAN MASUK UGM</h3>
-            </div>
-            <span className="scholarship-spark" aria-hidden="true">
-              ✳
-            </span>
+              <div>
+                <span>Kesempatan istimewa</span>
+                <h3>Beasiswa ujian masuk UGM</h3>
+              </div>
+              <span className="scholarship-spark" aria-hidden="true">
+                ✳
+              </span>
+            </Reveal>
           </div>
         </div>
-      </div>
-      <div className="benefits-bottom-line" aria-hidden="true"></div>
+      </Reveal>
     </section>
   );
 }

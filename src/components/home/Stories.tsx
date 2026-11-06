@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react';
 import { Gallery } from '@/components/home/Gallery';
+import { Reveal, Stagger, StaggerItem } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/SplitText';
 import { gallery, testimonials } from '@/content/site';
 
@@ -7,22 +7,28 @@ export function Stories() {
   return (
     <section className="section stories-section" id="cerita">
       <div className="section-container">
-        <div className="section-heading stories-heading reveal">
-          <SplitText parts={[{ text: 'CERITA PERJALANAN' }]} />
+        <div className="stories-heading">
+          <Reveal>
+            <p className="section-kicker">Dokumentasi</p>
+            <SplitText className="h2" parts={[{ text: 'Cerita ' }, { text: 'perjalanan', em: true }]} />
+          </Reveal>
+          <Reveal as="p" delay={0.1}>
+            Potongan momen dari kegiatan NFL: bertemu, berbagi cerita, dan tumbuh bersama.
+          </Reveal>
         </div>
         <Gallery photos={gallery} />
 
-        <div className="testimonial-heading reveal">
+        <Reveal className="testimonial-heading">
           <h3>
             Kata mereka <em>tentang NFL</em>
           </h3>
-        </div>
-        <div className="testimonial-grid">
-          {testimonials.map((t, i) => (
-            <article className="testimonial-card clip-reveal" data-clip="" data-tilt="" key={t.name} style={{ '--d': `${i * 110}ms` } as CSSProperties}>
+        </Reveal>
+        <Stagger className="testimonial-grid">
+          {testimonials.map((t) => (
+            <StaggerItem as="article" className="card testimonial-card" key={t.name} lift>
               <div className="testimonial-top">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={t.photo} alt={`Foto placeholder ${t.name}`} width={55} height={55} loading="lazy" />
+                <img src={t.photo} alt={`Foto placeholder ${t.name}`} width={52} height={52} loading="lazy" />
                 <div>
                   <strong>{t.name}</strong>
                   <span>{t.role}</span>
@@ -32,9 +38,9 @@ export function Stories() {
                 “
               </div>
               <blockquote>{t.quote}</blockquote>
-            </article>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </div>
     </section>
   );

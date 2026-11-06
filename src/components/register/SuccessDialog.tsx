@@ -46,13 +46,13 @@ export function SuccessDialog({ data, onClose }: Props) {
           {data.whatsappGroupUrl && (
             <li>
               <strong>Gabung grup WhatsApp resmi</strong> untuk menerima pengumuman:{' '}
-              <a href={data.whatsappGroupUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--forest)', fontWeight: 800 }}>
+              <a href={data.whatsappGroupUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand)', fontWeight: 600 }}>
                 buka grup ↗
               </a>
             </li>
           )}
         </ol>
-        <button className="button button-forest" type="button" onClick={() => ref.current?.close()}>
+        <button className="button" type="button" onClick={() => ref.current?.close()}>
           Tutup
         </button>
       </div>

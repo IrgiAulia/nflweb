@@ -1,3 +1,4 @@
+import { Reveal } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/SplitText';
 import { phases } from '@/content/site';
 
@@ -12,18 +13,14 @@ export function Agenda() {
   return (
     <section className="section events-section" id="agenda">
       <div className="section-container">
-        <div className="section-heading centered reveal">
-          <SplitText parts={[{ text: 'RANGKAIAN ' }, { text: 'ACARA NFL', em: true }]} />
-          <div className="heading-rule centered-rule">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-        </div>
+        <Reveal className="section-heading">
+          <p className="section-kicker">Jadwal kegiatan</p>
+          <SplitText className="h2" parts={[{ text: 'Rangkaian ' }, { text: 'acara NFL', em: true }]} />
+        </Reveal>
 
         <div className="timeline">
           {phases.map((phase) => (
-            <article className="timeline-phase reveal" key={phase.number}>
+            <Reveal as="article" className="timeline-phase" key={phase.number}>
               <div className="phase-marker">
                 <span>{phase.number}</span>
               </div>
@@ -75,7 +72,7 @@ export function Agenda() {
                   </div>
                 )}
               </div>
-            </article>
+            </Reveal>
           ))}
         </div>
       </div>

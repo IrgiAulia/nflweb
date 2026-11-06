@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { footerNav, registerHref, site } from '@/content/site';
 
@@ -8,14 +9,20 @@ export function SiteFooter() {
       <div className="footer-main section-container">
         <div className="footer-brand">
           <Link href="/" aria-label="Kembali ke beranda">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-nfl.png" width={503} height={153} alt="Nusantara Future Leaders" />
+            <Image className="footer-logo" src="/logo-nfl-dark.png" width={503} height={153} alt="Nusantara Future Leaders" />
           </Link>
           <p>
             Berakar pada daerah,
             <br />
             bergerak untuk Indonesia.
           </p>
+          <Image
+            className="footer-institutions"
+            src="/header-logos-dark.png"
+            width={2048}
+            height={214}
+            alt="Logo Universitas Gadjah Mada, SEMA UGM, Departemen Hubungan Luar, dan Nusantara Future Leaders"
+          />
         </div>
         <div className="footer-links">
           <h3>Jelajahi</h3>
@@ -41,20 +48,10 @@ export function SiteFooter() {
             Contact: {site.phoneDisplay} <span>↗</span>
           </a>
         </div>
-        <div className="footer-note">
-          <span className="footer-star">✳</span>
-          <p>
-            Ruang tumbuh bagi
-            <br />
-            pemimpin masa depan.
-          </p>
-          <span className="footer-year">NFL · 2026</span>
-        </div>
       </div>
       <div className="footer-bottom">
         <div className="section-container">
-          <span>© 2026 Nusantara Future Leaders</span>
-          <span>{site.organizer}</span>
+          <span>© 2026 Nusantara Future Leaders · {site.organizer}</span>
           <a href="#beranda">Kembali ke atas ↑</a>
         </div>
       </div>

@@ -355,7 +355,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
         </div>
 
         <div className="form-actions">
-          <button className="button button-forest" type="submit" disabled={submitting}>
+          <button className="button" type="submit" disabled={submitting}>
             {submitting ? (
               <>
                 <span className="spinner" aria-hidden="true" /> Mengirim…

@@ -67,10 +67,14 @@ tests/              unit · gas/ (Code.gs di sandbox + paritas dengan TS) · e2e
 
 ## Desain dan animasi
 
-Desain asli dipertahankan: [`src/app/globals.css`](src/app/globals.css) adalah `style.css` lama; tambahan di [`extras.css`](src/app/extras.css) dan `panitia.css`. Animasi (smooth scroll, judul per kata, parallax, kartu clip-path/bertumpuk, hitung naik) ada di [`MotionRoot.tsx`](src/components/motion/MotionRoot.tsx) dengan satu pustaka (`lenis`); mati pada `prefers-reduced-motion` dan konten tetap tampil tanpa JavaScript.
+Gaya visual (sejak PR desain ulang) terinspirasi dari design system skydive.com: kanvas abu-abu terang `#f7f7f7`, tinta `#262523`, kartu putih berpinggir halus, tombol pil, radius besar, bayangan lembut. Hanya gayanya yang dipakai — tidak ada aset/logo/gambar Skydive. Identitas NFL tetap lewat aksen hijau `#07543b` dan emas dari logo.
+
+- **Token & komponen:** [`globals.css`](src/app/globals.css) (token, tombol, header, footer), [`sections.css`](src/app/sections.css) (beranda + subhalaman program), [`forms.css`](src/app/forms.css) (formulir, dialog, verifikasi), `panitia.css` (portal, memakai token yang sama).
+- **Tipografi:** Poppins untuk semua teks isi (paket `@fontsource`, lewat `next/font/local`, tanpa Google Fonts) dan **Pilar Typeface (Display)** untuk judul hero lewat `--font-hero` ([`fonts.ts`](src/app/fonts.ts), berkas di `src/app/fonts/`). Pilar hanya berisi huruf kapital, angka, dan tanda baca dasar, jadi pakai khusus untuk judul.
+- **Animasi:** pustaka [Motion](https://motion.dev) (`motion/react`, dulu Framer Motion) lewat `LazyMotion` — komponen di [`src/components/motion/`](src/components/motion) (`Reveal`, `Stagger`, `CountUp`, `Parallax`, `Deck`, `MotionProvider`) plus `SplitText`, `Hero` (foto mengikuti kursor), `Gallery` (geser/drag), dan `SiteHeader`. Mati otomatis pada `prefers-reduced-motion` (`MotionConfig reducedMotion="user"`), dan konten tetap tampil tanpa JavaScript (atribut `data-m` + kelas `js`).
 
 ## Catatan
 
-- Font dari Google Fonts; foto testimoni placeholder dari Unsplash. Ganti dengan foto asli di `src/content/site.ts`.
+- Font di-host sendiri (tanpa Google Fonts); foto testimoni placeholder dari Unsplash. Ganti dengan foto asli di `src/content/site.ts`.
 - Footer masih menautkan `https://www.nflugm.id` (warisan situs lama); konfirmasi alamat final.
 - Testimoni dan sebagian FAQ masih contoh awal.

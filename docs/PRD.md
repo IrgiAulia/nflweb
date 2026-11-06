@@ -12,7 +12,7 @@
 Website NFL sebelumnya adalah satu halaman statis (HTML/CSS/JS) dengan tombol **Daftar** yang mengarah ke Google Forms. Dokumen ini mendefinisikan pembangunan ulang website di atas **Next.js** yang di-*export* menjadi situs **statis** (GitHub Pages, tanpa server Node.js) dengan:
 
 1. **Struktur halaman dan arsitektur informasi mengikuti iflhub.web.id**: beranda ringkas + subhalaman program lengkap dengan registrasi.
-2. **Desain visual NFL tidak berubah**: palet hijau-emas, motif ikat, tipografi Graduate/DM Sans, ilustrasi pohon dan gunungan, komponen kartu/timeline/FAQ yang sama.
+2. **Identitas NFL dipertahankan, tampilan diperbarui**: aksen hijau-emas dari logo, dengan gaya komponen terinspirasi skydive.com (kanvas netral, kartu putih, tombol pil), Poppins untuk teks isi dan Pilar Typeface untuk judul hero.
 3. **Pendaftaran langsung di website** (bukan Google Forms), tersimpan **realtime** ke Google Spreadsheet, dengan esai dibuat sebagai Google Docs dan berkas disimpan di Google Drive, plus **email verifikasi otomatis** lewat Google Apps Script.
 4. **Portal panitia privat** untuk mereview berkas pendaftar langsung di website; setiap penilaian ter-update ke Spreadsheet dalam hitungan detik, dan sebaliknya.
 5. **Animasi scroll dan kartu** terinspirasi dari eduardbodak.com (implementasi sendiri, tanpa menyalin aset atau kode).
@@ -148,9 +148,9 @@ publik: `getConfig`, `register`, `verifyEmail`, `resendVerification`, `panitiaLo
 - Apps Script tidak menampilkan IP pengunjung dan tidak dapat mengirim header/cookie kustom → pembatasan laju bersifat global dan sesi memakai token di `sessionStorage` (bukan cookie `HttpOnly`).
 - Kuota waktu eksekusi harian Apps Script (akun Gmail biasa ±6 jam) cukup untuk polling ringan beberapa panitia; lihat `docs/SETUP-GOOGLE.md`.
 
-## 8. Animasi dan interaksi (terinspirasi eduardbodak.com)
+## 8. Animasi dan interaksi
 
-Seluruh implementasi ditulis sendiri (CSS + JS ringan); satu-satunya pustaka animasi adalah smooth-scroll `lenis` (MIT). Tidak ada aset, kode, atau teks dari eduardbodak.com yang disalin.
+Animasi komponen memakai pustaka Motion (motion.dev, MIT) lewat `LazyMotion` agar bundel kecil; semuanya mati pada `prefers-reduced-motion`. Tidak ada aset, kode, atau teks dari situs rujukan yang disalin.
 
 | Pola | Penerapan di NFL |
 |---|---|

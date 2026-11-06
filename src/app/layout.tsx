@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import './extras.css';
+import './sections.css';
+import './forms.css';
+import { heroFont, poppins } from './fonts';
 import { site } from '@/content/site';
 import { CSP } from '@/lib/csp';
 import { SITE_URL } from '@/lib/client/config';
@@ -24,21 +26,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#07543b',
+  themeColor: '#f7f7f7',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id">
+    <html lang="id" className={`${poppins.variable} ${heroFont.variable}`}>
       <head>
         {/* GitHub Pages tidak bisa mengirim header HTTP, jadi CSP dipasang lewat <meta> (frame-ancestors tidak berlaku di meta). Dilewati saat `next dev`. */}
         {CSP && <meta httpEquiv="Content-Security-Policy" content={CSP} />}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Graduate&family=Manrope:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         {/* Tandai JS aktif sebelum paint agar animasi awal tidak berkedip dan konten tetap terlihat tanpa JS. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>

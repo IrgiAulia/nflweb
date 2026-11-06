@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import { Deck, DeckCard } from '@/components/motion/Deck';
+import { Reveal } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/SplitText';
 import { dimensions } from '@/content/site';
 
@@ -7,19 +8,14 @@ export function Dimensions() {
   return (
     <section className="section deck-section" id="kegiatan">
       <div className="section-container deck-layout">
-        <div className="deck-intro">
-          <p className="section-kicker">Struktur Pembelajaran</p>
-          <SplitText parts={[{ text: 'EMPAT DIMENSI\n' }, { text: 'KEGIATAN', em: true }]} />
-          <div className="heading-rule">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
+        <Reveal className="deck-intro">
+          <p className="section-kicker">Struktur pembelajaran</p>
+          <SplitText className="h2" parts={[{ text: 'Empat dimensi\n' }, { text: 'kegiatan', em: true }]} />
           <p>Delapan kegiatan NFL Camp dirangkai dalam empat dimensi agar belajar, berdiskusi, mengalami, dan merayakan berjalan seimbang.</p>
-        </div>
-        <div className="deck" data-deck="">
+        </Reveal>
+        <Deck className="deck" count={dimensions.length}>
           {dimensions.map((d, i) => (
-            <article className="deck-card" data-deck-card="" key={d.title} style={{ '--i': i } as CSSProperties}>
+            <DeckCard className="card deck-card" index={i} key={d.title}>
               <span className="deck-number" aria-hidden="true">
                 {String(i + 1).padStart(2, '0')}
               </span>
@@ -30,9 +26,9 @@ export function Dimensions() {
                   <span key={item}>{item}</span>
                 ))}
               </div>
-            </article>
+            </DeckCard>
           ))}
-        </div>
+        </Deck>
       </div>
     </section>
   );
