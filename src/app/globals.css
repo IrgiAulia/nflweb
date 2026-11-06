@@ -51,7 +51,8 @@
   --font-body: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --header-h: 88px;
+  --header-h: 64px;
+  --brand-w: 128px; /* lebar strip logo di navbar (1/5 dari 640px semula) */
 
   /* Garis tiga-ruas di bawah judul bagian */
   --rule-a: var(--gold);
@@ -113,10 +114,10 @@ h1, h2, h3, p { margin-top: 0; }
 /* ---------- Header: bilah hijau tua berlogo putih (seperti desain awal) ---------- */
 .site-header { position: sticky; top: 0; z-index: 1000; border-bottom: 1px solid rgba(244, 215, 123, 0.19); background: rgba(4, 60, 44, 0.97); box-shadow: 0 8px 25px rgba(2, 35, 26, 0.13); backdrop-filter: blur(16px); transition: box-shadow 0.3s; }
 .header-inner { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 30px; width: min(1440px, calc(100% - 52px)); min-height: var(--header-h); margin: 0 auto; transition: min-height 0.3s var(--ease); }
-.site-header.is-scrolled .header-inner { min-height: 72px; }
+.site-header.is-scrolled .header-inner { min-height: 56px; }
 .site-header.is-scrolled { box-shadow: 0 10px 30px rgba(2, 35, 26, 0.28); }
-.brand { display: block; flex: 0 1 640px; min-width: 0; }
-.brand img { width: 100%; height: auto; max-height: 72px; object-fit: contain; }
+.brand { display: block; flex: 0 0 var(--brand-w); min-width: 0; }
+.brand img { width: 100%; height: auto; object-fit: contain; }
 .main-nav { display: flex; align-items: center; justify-content: flex-end; gap: clamp(14px, 2vw, 30px); margin-left: auto; color: #fff9e9; }
 .main-nav a { position: relative; padding: 10px 0; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.01em; transition: color 0.2s; }
 .main-nav a::after { position: absolute; right: 0; bottom: 3px; left: 0; height: 2px; background: var(--gold); content: ''; transform: scaleX(0); transform-origin: right; transition: transform 0.25s var(--ease); }
@@ -155,11 +156,9 @@ html:not(.js) [data-m] { opacity: 1 !important; transform: none !important; clip
 
 /* ---------- Responsif ---------- */
 @media (max-width: 960px) {
-  :root { --header-h: 76px; }
+  :root { --header-h: 56px; --brand-w: 96px; }
   .header-inner { gap: 18px; width: calc(100% - 32px); }
-  .site-header.is-scrolled .header-inner { min-height: 64px; }
-  .brand { flex: 1 1 auto; max-width: 430px; }
-  .brand img { max-height: 52px; }
+  .site-header.is-scrolled .header-inner { min-height: 52px; }
   .main-nav, .header-cta .button { display: none; }
   .menu-toggle { display: flex; }
   .mobile-nav { position: absolute; top: calc(100% + 1px); right: -16px; left: -16px; display: block; padding: 10px 22px 20px; border-top: 1px solid rgba(244, 215, 123, 0.2); background: var(--forest-deep); box-shadow: 0 16px 25px rgba(0, 0, 0, 0.22); }
