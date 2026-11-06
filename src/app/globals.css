@@ -52,7 +52,7 @@
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --header-h: 64px;
-  --brand-w: 128px; /* lebar strip logo di navbar (1/5 dari 640px semula) */
+  --brand-w: 320px; /* lebar strip logo di navbar (1/2 dari 640px semula) */
 
   /* Garis tiga-ruas di bawah judul bagian */
   --rule-a: var(--gold);
@@ -79,7 +79,7 @@ h1, h2, h3, p { margin-top: 0; }
 /* ---------- Layout & judul bagian ---------- */
 .section { position: relative; padding: clamp(64px, 9vw, 112px) 0; }
 .section-container { width: min(1200px, calc(100% - 48px)); margin: 0 auto; }
-.section-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 16px; color: var(--gold-ink); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.2em; line-height: 1.4; text-transform: uppercase; }
+.section-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 16px; color: var(--gold-ink); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.2em; line-height: 1.4; }
 .section-kicker::before { content: ''; width: 28px; height: 2px; background: currentColor; }
 .section-heading { max-width: 720px; margin: 0 auto clamp(36px, 5vw, 56px); text-align: center; }
 .section-heading h2, .h2 { margin: 0; color: var(--ink); font-size: clamp(2rem, 4.2vw, 3.25rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; }
@@ -103,7 +103,7 @@ h1, h2, h3, p { margin-top: 0; }
 .button-light:hover { background: #fff; box-shadow: 0 10px 28px -10px rgba(255, 255, 255, 0.45); }
 .button-sm { min-height: 40px; padding: 0 18px; font-size: 0.86rem; }
 .button[disabled] { opacity: 0.55; cursor: progress; box-shadow: none; transform: none; }
-.text-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.82rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; transition: border-color 0.2s; }
+.text-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.82rem; font-weight: 500; letter-spacing: 0.04em; transition: border-color 0.2s; }
 .text-link:hover { border-color: var(--brand); }
 .text-link span { transition: transform 0.25s var(--ease); }
 .text-link:hover span { transform: translateX(4px); }
@@ -139,7 +139,7 @@ h1, h2, h3, p { margin-top: 0; }
 .footer-brand p { margin: 18px 0 0; color: rgba(255, 245, 219, 0.66); font-size: 0.9rem; }
 .footer-institutions { width: min(420px, 100%); height: auto; margin-top: 26px; opacity: 0.85; }
 .footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.footer-links h3 { margin: 0 0 6px; color: var(--gold); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.footer-links h3 { margin: 0 0 6px; color: var(--gold); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.08em; }
 .footer-links a { color: rgba(255, 245, 219, 0.8); font-size: 0.9rem; transition: color 0.2s, transform 0.2s var(--ease); }
 .footer-links a:hover { color: var(--gold-light); transform: translateX(3px); }
 .footer-links a span { color: var(--gold); }
@@ -156,7 +156,7 @@ html:not(.js) [data-m] { opacity: 1 !important; transform: none !important; clip
 
 /* ---------- Responsif ---------- */
 @media (max-width: 960px) {
-  :root { --header-h: 56px; --brand-w: 96px; }
+  :root { --header-h: 56px; --brand-w: 148px; }
   .header-inner { gap: 18px; width: calc(100% - 32px); }
   .site-header.is-scrolled .header-inner { min-height: 52px; }
   .main-nav, .header-cta .button { display: none; }

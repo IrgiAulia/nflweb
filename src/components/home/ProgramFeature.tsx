@@ -17,7 +17,7 @@ export function ProgramFeature() {
               <Parallax distance={30}>
                 <Image src="/gambar-2.jpeg" alt="Suasana kegiatan NFL — foto ilustrasi" fill sizes="(max-width: 900px) 100vw, 560px" />
               </Parallax>
-              <span className="program-badge">NFL CAMP · 2026</span>
+              <span className="program-badge">NFL Camp · 2026</span>
             </div>
           </figure>
           <div className="program-copy">

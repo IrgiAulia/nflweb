@@ -22,7 +22,7 @@ export function SiteHeader() {
     <header className={`site-header${scrolled ? ' is-scrolled' : ''}`} id="beranda">
       <div className="header-inner">
         <Link className="brand" href="/" aria-label="Nusantara Future Leaders — beranda">
-          <Image src="/header-logos.png" width={2048} height={214} sizes="128px" alt="Logo Universitas Gadjah Mada, SEMA UGM, Departemen Hubungan Luar, dan Nusantara Future Leaders" priority />
+          <Image src="/header-logos.png" width={2048} height={214} sizes="(max-width: 960px) 148px, 320px" alt="Logo Universitas Gadjah Mada, SEMA UGM, Departemen Hubungan Luar, dan Nusantara Future Leaders" priority />
         </Link>
         <nav className="main-nav" id="mainNav" aria-label="Navigasi utama">
           {nav.map((item) => (

@@ -88,26 +88,26 @@ export const dimensions = [
 export const phases = [
   {
     number: '01',
-    label: 'PHASE 01',
-    title: 'PRE CAMP',
+    label: 'Phase 01',
+    title: 'Pre Camp',
     text: 'Kenali gagasan, temui kawan seperjalanan, dan siapkan diri.',
     events: [
       {
-        date: '02 · 03 · 05 · 06 · 08 NOV 2026',
-        title: 'GET TO KNOW',
+        date: '02 · 03 · 05 · 06 · 08 Nov 2026',
+        title: 'Get to Know',
         description: 'Sesi pengenalan Nusantara Future Leaders: mengenal NFL, tujuan program, serta rangkaian kegiatan yang akan dijalani peserta.',
         open: true,
         regional: [
-          { date: '02 NOV 2026', region: 'Pulau Sulawesi & Papua' },
-          { date: '03 NOV 2026', region: 'Pulau Nusa Tenggara, Bali, dan Maluku' },
-          { date: '05 NOV 2026', region: 'Pulau Sumatera' },
-          { date: '06 NOV 2026', region: 'Pulau Kalimantan' },
-          { date: '08 NOV 2026', region: 'Pulau Jawa' },
+          { date: '02 Nov 2026', region: 'Pulau Sulawesi & Papua' },
+          { date: '03 Nov 2026', region: 'Pulau Nusa Tenggara, Bali, dan Maluku' },
+          { date: '05 Nov 2026', region: 'Pulau Sumatera' },
+          { date: '06 Nov 2026', region: 'Pulau Kalimantan' },
+          { date: '08 Nov 2026', region: 'Pulau Jawa' },
         ],
       },
       {
-        date: '06 & 13 DES 2026',
-        title: 'PRE CLASS',
+        date: '06 & 13 Des 2026',
+        title: 'Pre Class',
         description: 'Talkshow online bersama narasumber untuk mengulas kepemimpinan, organisasi, dan isu-isu yang diangkat dalam NFL.',
         note: 'Detail narasumber dan jadwal sesi akan diumumkan.',
       },
@@ -115,13 +115,13 @@ export const phases = [
   },
   {
     number: '02',
-    label: 'PHASE 02',
-    title: 'CAMP',
+    label: 'Phase 02',
+    title: 'Camp',
     text: 'Pengalaman intensif untuk belajar, berdiskusi, dan berkolaborasi.',
     events: [
       {
-        date: '19—23 DES 2026',
-        title: 'NFL CAMP',
+        date: '19—23 Des 2026',
+        title: 'NFL Camp',
         description: 'Rangkaian kegiatan utama yang mempertemukan 100 ketua organisasi pelajar dari berbagai daerah di Indonesia.',
         chips: ['Workshop Kepemimpinan', 'Seminar Nasional', 'Outbound', 'NFL Awards', 'Visitasi Nusantara', 'Nusantara Youth Roundtable', 'Mentoring & Pelatihan', 'Malam Harmoni'],
       },
@@ -129,10 +129,10 @@ export const phases = [
   },
   {
     number: '03',
-    label: 'PHASE 03',
-    title: 'PASCA CAMP',
+    label: 'Phase 03',
+    title: 'Pasca Camp',
     text: 'Teruskan dampak dan jaga jejaring setelah program utama.',
-    upcoming: { date: 'UPCOMING', title: 'COMING SOON', description: 'Informasi rangkaian pasca camp akan diumumkan kemudian.' },
+    upcoming: { date: 'Upcoming', title: 'Coming Soon', description: 'Informasi rangkaian pasca camp akan diumumkan kemudian.' },
     events: [],
   },
 ];
