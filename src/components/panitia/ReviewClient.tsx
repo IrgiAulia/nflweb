@@ -6,8 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LiveBadge } from '@/components/panitia/LiveBadge';
 import { usePortal } from '@/components/panitia/PortalShell';
 import { useLive } from '@/components/panitia/useLive';
-import { ApiFailure, getEssay, getFile, pollRegistration, resendToRegistrant, reviewRegistration, sendDecision } from '@/lib/client/api';
-import { FINAL_STATUSES, MAX_TOTAL_SCORE, SCORE_CRITERIA, STATUSES, computeTotal, type Registration, type SelectionStatus } from '@/lib/registration/types';
+import { ApiFailure, getFile, pollRegistration, resendToRegistrant, reviewRegistration, sendDecision } from '@/lib/client/api';
+import { FILE_KINDS, type FileKind } from '@/lib/registration/files';
+import { FINAL_STATUSES, MAX_TOTAL_SCORE, SCORE_CRITERIA, SCORE_VALUES, STATUSES, computeTotal, type Registration, type SelectionStatus } from '@/lib/registration/types';
 
 interface Draft {
   scoreEssay: number | null;
@@ -24,13 +25,18 @@ const fmtFull = (iso: string) => {
 };
 const isHttp = (u: string) => u.startsWith('http');
 
-type FileKindKey = 'cv' | 'twibbon';
+const FILE_TAB_LABEL: Record<FileKind, string> = { essay: 'Esai', cv: 'CV', twibbon: 'Twibbon', payment: 'Bukti Bayar' };
+const FILE_TITLE: Record<FileKind, string> = { essay: 'Esai', cv: 'CV', twibbon: 'Bukti twibbon', payment: 'Bukti pembayaran' };
+const fileUrlOf = (r: Registration, kind: FileKind) => ({ essay: r.essayUrl, cv: r.cvUrl, twibbon: r.twibbonUrl, payment: r.paymentUrl })[kind];
+
 interface FileState {
   status: 'idle' | 'loading' | 'ready' | 'error';
   url?: string;
+  mime?: string;
   filename?: string;
   error?: string;
 }
+const IDLE_FILES: Record<FileKind, FileState> = { essay: { status: 'idle' }, cv: { status: 'idle' }, twibbon: { status: 'idle' }, payment: { status: 'idle' } };
 
 function base64ToBlobUrl(base64: string, mime: string): string {
   const bin = atob(base64);
@@ -56,15 +62,14 @@ export function ReviewClient() {
 function Review({ id }: { id: string }) {
   const { session, handleAuthError } = usePortal();
   const { data, error, updatedAt, refresh } = useLive((rev, signal) => pollRegistration(session, id, rev, signal), { intervalMs: 8000, onError: handleAuthError });
-  const [essay, setEssay] = useState<{ text: string | null; error: boolean; loading: boolean }>({ text: null, error: false, loading: true });
   const [base, setBase] = useState<Registration | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [remote, setRemote] = useState<Registration | null>(null);
   const [conflict, setConflict] = useState<Registration | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-  const [tab, setTab] = useState<FileKindKey>('cv');
-  const [files, setFiles] = useState<Record<FileKindKey, FileState>>({ cv: { status: 'idle' }, twibbon: { status: 'idle' } });
+  const [tab, setTab] = useState<FileKind>('essay');
+  const [files, setFiles] = useState<Record<FileKind, FileState>>(IDLE_FILES);
   const blobUrls = useRef<string[]>([]);
   const [busy, setBusy] = useState('');
   const baseRef = useRef<Registration | null>(null);
@@ -79,29 +84,15 @@ function Review({ id }: { id: string }) {
     window.setTimeout(() => setToast((t) => (t?.text === text ? null : t)), 4500);
   }, []);
 
-  const loadEssay = useCallback(async () => {
-    try {
-      const body = await getEssay(session, id);
-      setEssay({ text: body.essay ?? '', error: Boolean(body.essayError), loading: false });
-    } catch (err) {
-      if (handleAuthError(err)) return;
-      setEssay({ text: null, error: true, loading: false });
-    }
-  }, [session, id, handleAuthError]);
-  useEffect(() => {
-    const t = window.setTimeout(() => void loadEssay(), 0);
-    return () => window.clearTimeout(t);
-  }, [loadEssay]);
-
   // Berkas diambil sebagai base64 lewat Apps Script lalu ditampilkan dari blob: lokal (Drive pendaftar tidak dibuka publik).
   const loadFile = useCallback(
-    async (kind: FileKindKey) => {
+    async (kind: FileKind) => {
       setFiles((f) => ({ ...f, [kind]: { status: 'loading' } }));
       try {
         const file = await getFile(session, id, kind);
         const url = base64ToBlobUrl(file.base64, file.mime);
         blobUrls.current.push(url);
-        setFiles((f) => ({ ...f, [kind]: { status: 'ready', url, filename: file.filename } }));
+        setFiles((f) => ({ ...f, [kind]: { status: 'ready', url, mime: file.mime, filename: file.filename } }));
       } catch (err) {
         if (handleAuthError(err)) return;
         setFiles((f) => ({ ...f, [kind]: { status: 'error', error: err instanceof ApiFailure ? err.message : 'Berkas gagal dimuat' } }));
@@ -111,7 +102,7 @@ function Review({ id }: { id: string }) {
   );
   useEffect(() => {
     if (!base) return;
-    const hasFile = isHttp(tab === 'cv' ? base.cvUrl : base.twibbonUrl);
+    const hasFile = isHttp(fileUrlOf(base, tab));
     if (!hasFile || files[tab].status !== 'idle') return;
     const t = window.setTimeout(() => void loadFile(tab), 0);
     return () => window.clearTimeout(t);
@@ -258,32 +249,33 @@ function Review({ id }: { id: string }) {
 
           <section className="pt-card">
             <div className="pt-card-head">
-              <h2>Esai Motivasi</h2>
-              {isHttp(base.essayUrl) && <a className="pt-link" href={base.essayUrl} target="_blank" rel="noopener noreferrer">Buka di Google Docs ↗</a>}
+              <h2>Video</h2>
+              {isHttp(base.videoUrl) && <a className="pt-link" href={base.videoUrl} target="_blank" rel="noopener noreferrer">Buka video di Google Drive ↗</a>}
             </div>
-            {essay.loading && <p className="pt-muted">Memuat esai…</p>}
-            {!essay.loading && essay.error && (
-              <p className="pt-muted">Esai tidak dapat dimuat dari Google Docs. <button className="pt-link" onClick={() => { setEssay({ text: null, error: false, loading: true }); void loadEssay(); }}>Coba lagi</button></p>
+            {isHttp(base.videoUrl) ? (
+              <p className="pt-muted pt-small" style={{ wordBreak: 'break-all' }}>{base.videoUrl}</p>
+            ) : (
+              <p className="pt-muted">Tautan video tidak tersedia.</p>
             )}
-            {!essay.loading && !essay.error && <article className="pt-essay">{(essay.text || '').split(/\n+/).map((p, i) => <p key={i}>{p}</p>)}</article>}
           </section>
 
           <section className="pt-card">
             <div className="pt-card-head">
               <h2>Berkas</h2>
               <div className="pt-tabs" role="tablist">
-                <button role="tab" aria-selected={tab === 'cv'} onClick={() => setTab('cv')}>CV</button>
-                <button role="tab" aria-selected={tab === 'twibbon'} onClick={() => setTab('twibbon')}>Twibbon</button>
+                {FILE_KINDS.map((kind) => (
+                  <button key={kind} role="tab" aria-selected={tab === kind} onClick={() => setTab(kind)}>{FILE_TAB_LABEL[kind]}</button>
+                ))}
               </div>
             </div>
-            {isHttp(tab === 'cv' ? base.cvUrl : base.twibbonUrl) ? (
+            {isHttp(fileUrlOf(base, tab)) ? (
               <>
                 {files[tab].status === 'ready' && files[tab].url ? (
-                  tab === 'cv' ? (
-                    <iframe className="pt-viewer" title={`CV ${base.fullName}`} src={files[tab].url} />
+                  files[tab].mime === 'application/pdf' ? (
+                    <iframe className="pt-viewer" title={`${FILE_TITLE[tab]} ${base.fullName}`} src={files[tab].url} />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img className="pt-image" alt={`Bukti twibbon ${base.fullName}`} src={files[tab].url} />
+                    <img className="pt-image" alt={`${FILE_TITLE[tab]} ${base.fullName}`} src={files[tab].url} />
                   )
                 ) : files[tab].status === 'error' ? (
                   <p className="pt-muted">
@@ -314,7 +306,7 @@ function Review({ id }: { id: string }) {
                 <legend>{c.label}</legend>
                 <small>{c.hint}</small>
                 <div className="pt-score-row" role="radiogroup" aria-label={c.label}>
-                  {[1, 2, 3, 4, 5].map((n) => (
+                  {SCORE_VALUES.map((n) => (
                     <button
                       type="button"
                       key={n}
@@ -341,7 +333,7 @@ function Review({ id }: { id: string }) {
             </label>
             <label className="pt-field">
               <span>Catatan reviewer</span>
-              <textarea rows={5} maxLength={4000} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} placeholder="Catatan ini tersimpan di Sheet dan dilampirkan ke dokumen esai." />
+              <textarea rows={5} maxLength={4000} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} placeholder="Catatan ini tersimpan di kolom Catatan Reviewer pada Spreadsheet." />
             </label>
             <button className="pt-btn pt-btn-primary" type="submit" disabled={!dirty || saving}>
               {saving ? 'Menyimpan…' : dirty ? 'Simpan ke Spreadsheet' : 'Tidak ada perubahan'}

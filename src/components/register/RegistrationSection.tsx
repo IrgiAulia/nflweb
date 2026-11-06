@@ -31,10 +31,10 @@ export function RegistrationSection() {
           </div>
           <ol className="step-list">
             <li>
-              <strong>Isi formulir</strong> dan tulis esai motivasi 450–800 kata.
+              <strong>Isi formulir</strong> dan lampirkan tautan video Google Drive.
             </li>
             <li>
-              <strong>Unggah</strong> CV (PDF) dan bukti twibbon.
+              <strong>Unggah</strong> esai (PDF), CV (PDF), bukti twibbon, dan bukti pembayaran.
             </li>
             <li>
               <strong>Verifikasi email</strong> lewat tautan yang kami kirim otomatis.

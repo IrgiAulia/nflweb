@@ -1,15 +1,9 @@
 import { z } from 'zod';
 import { PROVINCES } from '@/lib/regions';
+import type { FileKind } from '@/lib/registration/files';
 
-export const ESSAY_MIN_WORDS = 450;
-export const ESSAY_MAX_WORDS = 800;
 export const GRADES = ['X', 'XI', 'XII'] as const;
 export const POSITIONS = ['Ketua', 'Wakil Ketua', 'Pengurus Inti Lainnya'] as const;
-
-export function countWords(text: string): number {
-  const t = text.trim();
-  return t ? t.split(/\s+/).length : 0;
-}
 
 /** 0812… / +62812… / 62812… → 62812… */
 export function normalizeWhatsapp(raw: string): string {
@@ -22,6 +16,13 @@ export function normalizeInstagram(raw: string): string {
   const handle = raw.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
   return handle ? '@' + handle : '';
 }
+
+/**
+ * Tautan Google Drive (file, folder, atau `open?id=` / `uc?id=`) di domain drive.google.com saja. Aturan yang sama
+ * dipakai Code.gs; diuji tests/gas/parity.test.ts.
+ */
+export const DRIVE_LINK_RE = /^https:\/\/drive\.google\.com\/(?:[^\s?#]*\/(?:d|folders)\/[A-Za-z0-9_-]{10,}|(?:open|uc)\?(?:[^\s#]*&)?id=[A-Za-z0-9_-]{10,})\S*$/;
+export const VIDEO_URL_MAX = 300;
 
 const text = (label: string, min = 2, max = 120) =>
   z
@@ -50,14 +51,14 @@ export const registrationSchema = z.object({
   orgName: text('Nama organisasi', 2, 100),
   orgPosition: z.enum(POSITIONS, { error: 'Pilih jabatan' }),
   orgTerm: text('Masa jabatan', 4, 30),
-  essay: z
-    .string({ error: 'Esai wajib diisi' })
+  videoUrl: z
+    .string({ error: 'Tautan video wajib diisi' })
     .trim()
-    .refine((v) => countWords(v) >= ESSAY_MIN_WORDS, `Esai minimal ${ESSAY_MIN_WORDS} kata`)
-    .refine((v) => countWords(v) <= ESSAY_MAX_WORDS, `Esai maksimal ${ESSAY_MAX_WORDS} kata`)
-    .refine((v) => v.length <= 9000, 'Esai terlalu panjang'),
+    .min(1, 'Tautan video wajib diisi')
+    .max(VIDEO_URL_MAX, 'Tautan video terlalu panjang')
+    .regex(DRIVE_LINK_RE, 'Gunakan tautan Google Drive (drive.google.com) ke video Anda'),
   consent: z.literal(true, { error: 'Anda perlu menyetujui pernyataan ini' }),
 });
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;
-export type FieldErrors = Partial<Record<keyof RegistrationInput | 'cv' | 'twibbon' | 'form', string>>;
+export type FieldErrors = Partial<Record<keyof RegistrationInput | FileKind | 'form', string>>;

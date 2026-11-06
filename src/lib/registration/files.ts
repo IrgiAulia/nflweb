@@ -1,10 +1,27 @@
 /** Aturan berkas pendaftaran — dipakai klien (UX) dan server (penegakan). */
-export type FileKind = 'cv' | 'twibbon';
+export type FileKind = 'essay' | 'cv' | 'twibbon' | 'payment';
 
-export const FILE_RULES: Record<FileKind, { label: string; mimes: string[]; maxBytes: number; accept: string }> = {
-  cv: { label: 'CV', mimes: ['application/pdf'], maxBytes: 1.5 * 1024 * 1024, accept: 'application/pdf,.pdf' },
-  twibbon: { label: 'Bukti twibbon', mimes: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 2 * 1024 * 1024, accept: 'image/jpeg,image/png,image/webp' },
+/** Urutan berkas di formulir dan di portal panitia. */
+export const FILE_KINDS: FileKind[] = ['essay', 'cv', 'twibbon', 'payment'];
+
+const MB = 1024 * 1024;
+const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+
+export const FILE_RULES: Record<FileKind, { label: string; mimes: string[]; maxBytes: number; accept: string; typeMessage: string }> = {
+  essay: { label: 'Esai', mimes: ['application/pdf'], maxBytes: 2 * MB, accept: 'application/pdf,.pdf', typeMessage: 'Esai harus berupa file PDF' },
+  cv: { label: 'CV', mimes: ['application/pdf'], maxBytes: 1.5 * MB, accept: 'application/pdf,.pdf', typeMessage: 'CV harus berupa file PDF' },
+  twibbon: { label: 'Bukti twibbon', mimes: IMAGE_MIMES, maxBytes: 2 * MB, accept: 'image/jpeg,image/png,image/webp', typeMessage: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP' },
+  payment: {
+    label: 'Bukti pembayaran',
+    mimes: [...IMAGE_MIMES, 'application/pdf'],
+    maxBytes: 2 * MB,
+    accept: 'image/jpeg,image/png,image/webp,application/pdf,.pdf',
+    typeMessage: 'Bukti pembayaran harus berupa gambar JPG, PNG, WebP, atau file PDF',
+  },
 };
+
+/** Gambar yang boleh dikecilkan otomatis di browser sebelum diunggah. */
+export const COMPRESSIBLE_KINDS: FileKind[] = ['twibbon', 'payment'];
 
 /** Deteksi tipe sebenarnya dari byte awal — tidak mempercayai Content-Type kiriman klien. */
 export function sniffMime(bytes: Uint8Array): string | null {

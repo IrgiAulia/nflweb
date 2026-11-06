@@ -40,7 +40,7 @@ Token portal untuk mock: `panitia-token-0123456789abcdef`. Email yang "terkirim"
 
 ```text
 Browser ─► GitHub Pages (out/, HTTPS otomatis)
-   └────► Apps Script Web App ─► Spreadsheet · Drive · Docs · MailApp · reCAPTCHA
+   └────► Apps Script Web App ─► Spreadsheet · Drive · MailApp · reCAPTCHA
 ```
 
 Semua rahasia ada di *Script properties* Apps Script; situs statis hanya memuat nilai publik (`NEXT_PUBLIC_*`). Detail dan batasan (tanpa IP pengunjung, CSP lewat `<meta>`, dll.) ada di PRD bagian 7 dan 9.

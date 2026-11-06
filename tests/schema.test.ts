@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { countWords, normalizeInstagram, normalizeWhatsapp, registrationSchema } from '@/lib/registration/schema';
+import { DRIVE_LINK_RE, normalizeInstagram, normalizeWhatsapp, registrationSchema } from '@/lib/registration/schema';
 import { PROVINCES, regionOf } from '@/lib/regions';
 
-const essay = (n: number) => Array.from({ length: n }, (_, i) => `kata${i}`).join(' ');
 const valid = {
   fullName: 'Budi Santoso',
   email: ' Budi@Example.com ',
@@ -15,7 +14,7 @@ const valid = {
   orgName: 'OSIS SMAN 2',
   orgPosition: 'Ketua',
   orgTerm: '2025/2026',
-  essay: essay(500),
+  videoUrl: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrSt/view?usp=sharing',
   consent: true,
 };
 
@@ -31,10 +30,6 @@ describe('normalisasi', () => {
     expect(normalizeInstagram('nfl.ugm')).toBe('@nfl.ugm');
     expect(normalizeInstagram('')).toBe('');
   });
-  it('menghitung kata', () => {
-    expect(countWords('')).toBe(0);
-    expect(countWords('  satu   dua\ntiga ')).toBe(3);
-  });
 });
 
 describe('registrationSchema', () => {
@@ -44,11 +39,16 @@ describe('registrationSchema', () => {
     expect(r.whatsapp).toBe('6285711112222');
     expect(r.instagram).toBe('@budi.s');
   });
-  it('batas esai 450–800 kata (inklusif)', () => {
-    expect(registrationSchema.safeParse({ ...valid, essay: essay(449) }).success).toBe(false);
-    expect(registrationSchema.safeParse({ ...valid, essay: essay(450) }).success).toBe(true);
-    expect(registrationSchema.safeParse({ ...valid, essay: essay(800) }).success).toBe(true);
-    expect(registrationSchema.safeParse({ ...valid, essay: essay(801) }).success).toBe(false);
+  it('esai tidak lagi diketik di formulir (berkas PDF), field essay diabaikan', () => {
+    const r = registrationSchema.parse({ ...valid, essay: 'tidak dipakai' });
+    expect('essay' in r).toBe(false);
+  });
+  it('tautan video: hanya tautan Google Drive (https, drive.google.com) dengan ID', () => {
+    expect(registrationSchema.safeParse({ ...valid, videoUrl: ' https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrSt ' }).success).toBe(true);
+    for (const bad of ['', 'https://youtu.be/abcdefghijk', 'http://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrSt/view', 'https://drive.google.com.evil.example/file/d/1AbCdEfGhIjKlMnOpQrSt/view', 'https://drive.google.com/']) {
+      expect(registrationSchema.safeParse({ ...valid, videoUrl: bad }).success, bad).toBe(false);
+    }
+    expect(DRIVE_LINK_RE.test('https://drive.google.com/file/u/0/d/1AbCdEfGhIjKlMnOpQrSt/view')).toBe(true);
   });
   it('menolak persetujuan kosong, provinsi/kelas/jabatan di luar daftar, WA bukan Indonesia', () => {
     expect(registrationSchema.safeParse({ ...valid, consent: false }).success).toBe(false);

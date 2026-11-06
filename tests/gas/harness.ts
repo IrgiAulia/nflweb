@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Harness uji untuk apps-script/Code.gs: menjalankan source ASLI di sandbox `vm` dengan layanan Google
- * (Spreadsheet, Drive, Docs, Mail, Properties, Cache, Lock, Utilities, UrlFetch) diganti tiruan di memori.
+ * (Spreadsheet, Drive, Mail, Properties, Cache, Lock, Utilities, UrlFetch) diganti tiruan di memori.
  * Tiruan sengaja meniru perilaku penting layanan asli yang pernah menjebak:
  *  - byte hasil base64Decode/HMAC/digest BERTANDA (−128..127), seperti Java byte[]
  *  - sel berformat bukan teks mengubah "0812…" jadi angka dan "=…" jadi rumus; format '@' menjaganya sebagai teks
@@ -161,16 +161,14 @@ export function createGas(opts: GasOptions = {}) {
     lockHeld: false,
     fetchHandler: (_url: string, payload: any): any => ({ success: true, score: 0.9, action: 'register', hostname: 'nflugm.com', _payload: payload }),
     failCreateFolder: false,
-    failDocs: false,
   };
 
   const sheet = new MockSheet(props.get('SHEET_TAB') ?? 'Pendaftar');
   const sheets = new Map<string, MockSheet>([[sheet.name, sheet]]);
 
-  // Drive & Docs
+  // Drive
   const folders = new Map<string, { id: string; name: string; files: string[] }>();
   const files = new Map<string, { id: string; name: string; mime: string; bytes: Buffer; parent?: string }>();
-  const docs = new Map<string, { id: string; name: string; paras: { text: string; heading?: string }[] }>();
   folders.set('ROOTFOLDERID0000000001', { id: 'ROOTFOLDERID0000000001', name: 'root', files: [] });
   const newId = () => 'X' + rand(24);
   const folderObj = (f: { id: string; name: string; files: string[] }): any => ({
@@ -195,7 +193,13 @@ export function createGas(opts: GasOptions = {}) {
     getId: () => f.id,
     getName: () => f.name,
     getUrl: () => `https://drive.google.com/file/d/${f.id}/view`,
+    getMimeType: () => f.mime,
     getBlob: () => blobObj(signed(f.bytes), f.mime, f.name),
+    // Google Docs asli diekspor ke PDF; tiruan ini mengembalikan PDF kecil bertanda.
+    getAs(mime: string) {
+      if (mime !== 'application/pdf') throw new Error('tiruan hanya mendukung ekspor PDF');
+      return blobObj(signed(Buffer.from('%PDF-1.4\n% diekspor dari ' + f.name)), 'application/pdf', f.name + '.pdf');
+    },
     moveTo(folder: any) {
       f.parent = folder.getId();
       folders.get(folder.getId())!.files.push(f.id);
@@ -303,29 +307,7 @@ export function createGas(opts: GasOptions = {}) {
       getFileById(id: string) {
         const f = files.get(id);
         if (f) return fileObj(f);
-        const d = docs.get(id);
-        if (d) {
-          const stub = { id, name: d.name, mime: 'application/vnd.google-apps.document', bytes: Buffer.alloc(0) } as any;
-          files.set(id, stub);
-          return fileObj(stub);
-        }
         throw new Error(`Tidak dapat menemukan berkas: ${id}`);
-      },
-    },
-    DocumentApp: {
-      ParagraphHeading: { TITLE: 'TITLE', HEADING2: 'HEADING2' },
-      create(name: string) {
-        if (state.failDocs) throw new Error('Service error: Docs');
-        const id = newId();
-        const d = { id, name, paras: [{ text: '' }] as { text: string; heading?: string }[] };
-        docs.set(id, d);
-        return docObj(d);
-      },
-      openById(id: string) {
-        if (state.failDocs) throw new Error('Service error: Docs');
-        const d = docs.get(id);
-        if (!d) throw new Error(`Dokumen tidak ditemukan: ${id}`);
-        return docObj(d);
       },
     },
     MailApp: {
@@ -345,26 +327,6 @@ export function createGas(opts: GasOptions = {}) {
     },
     Session: { getActiveUser: () => ({ getEmail: () => 'editor@example.com' }) },
   };
-
-  const docObj = (d: { id: string; name: string; paras: { text: string; heading?: string }[] }): any => ({
-    getId: () => d.id,
-    getUrl: () => `https://docs.google.com/document/d/${d.id}/edit`,
-    saveAndClose: () => undefined,
-    getBody: () => ({
-      clear() {
-        d.paras = [{ text: '' }];
-        return this;
-      },
-      appendParagraph(text: string) {
-        const p = { text, heading: undefined as string | undefined };
-        // paragraf kosong awal ikut terhapus saat paragraf pertama ditambahkan (mirip Docs)
-        if (d.paras.length === 1 && d.paras[0].text === '') d.paras = [];
-        d.paras.push(p);
-        return { setHeading(h: string) { p.heading = h; return this; } };
-      },
-      getParagraphs: () => d.paras.map((p) => ({ getText: () => p.text })),
-    }),
-  });
 
   const ctx = vm.createContext(sandbox);
   new vm.Script(GAS_SOURCE, { filename: 'Code.gs' }).runInContext(ctx);
@@ -406,18 +368,26 @@ export function createGas(opts: GasOptions = {}) {
     return m[0];
   };
 
-  return { ctx, clock, props, cache, sheet, sheets, outbox, fetches, logs, state, folders, files, docs, call, raw, login, rows, advance, verifyLinkFrom };
+  return { ctx, clock, props, cache, sheet, sheets, outbox, fetches, logs, state, folders, files, call, raw, login, rows, advance, verifyLinkFrom };
 }
 
 export type Gas = ReturnType<typeof createGas>;
 
 // ───────────── Data uji ─────────────
-export const words = (n: number) => Array.from({ length: n }, (_, i) => `kata${i % 17}`).join(' ');
-
 /** Awal berkas dengan magic number asli; byte pertama PNG 0x89 > 127 → menguji penanganan byte bertanda. */
 export const PDF_B64 = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.from('x'.repeat(200))]).toString('base64');
 export const PNG_B64 = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(300, 7)]).toString('base64');
 export const JPG_B64 = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(300, 1)]).toString('base64');
+
+export const VIDEO_URL = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing';
+
+/** Keempat berkas wajib: esai (PDF), CV (PDF), twibbon (PNG), bukti pembayaran (JPG). */
+export const validFiles = (over: Record<string, string> = {}) => [
+  { kind: 'essay', base64: over.essay ?? PDF_B64 },
+  { kind: 'cv', base64: over.cv ?? PDF_B64 },
+  { kind: 'twibbon', base64: over.twibbon ?? PNG_B64 },
+  { kind: 'payment', base64: over.payment ?? JPG_B64 },
+];
 
 export function validPayload(gas: Gas, over: Record<string, unknown> = {}) {
   return {
@@ -432,15 +402,12 @@ export function validPayload(gas: Gas, over: Record<string, unknown> = {}) {
     orgName: 'OSIS',
     orgPosition: 'Ketua',
     orgTerm: '2025/2026',
-    essay: words(500),
+    videoUrl: VIDEO_URL,
     consent: true,
     website: '',
     startedAt: gas.clock.now - 60_000,
     recaptchaToken: 'token-ok',
-    files: [
-      { kind: 'cv', base64: PDF_B64 },
-      { kind: 'twibbon', base64: PNG_B64 },
-    ],
+    files: validFiles(),
     ...over,
   };
 }

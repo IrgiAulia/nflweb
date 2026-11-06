@@ -56,7 +56,7 @@ export const programFacts = {
   date: '19–23 Des 2026',
   dateNote: 'Sabtu–Rabu · 5 hari',
   format: 'Tatap muka',
-  venue: 'Akan diumumkan',
+  venue: 'Daerah Istimewa Yogyakarta',
   audience: 'Ketua organisasi pelajar',
   audienceNote: 'SMA/sederajat · 100 peserta',
 };
@@ -139,9 +139,9 @@ export const phases = [
 
 /** Tahapan seleksi. Tanggal yang belum ditetapkan dibiarkan "Akan diumumkan". */
 export const selectionSteps = [
-  { step: '01', title: 'Registrasi', date: 'Akan diumumkan', text: 'Isi formulir, tulis esai motivasi, dan unggah CV serta bukti twibbon.' },
+  { step: '01', title: 'Registrasi', date: 'Akan diumumkan', text: 'Isi formulir, unggah esai (PDF), CV, bukti twibbon, dan bukti pembayaran, lalu lampirkan tautan video Google Drive.' },
   { step: '02', title: 'Verifikasi Email', date: 'Maks. 48 jam setelah daftar', text: 'Konfirmasi alamat email lewat tautan yang kami kirim otomatis.' },
-  { step: '03', title: 'Screening', date: 'Akan diumumkan', text: 'Panitia meninjau esai, rekam jejak kepemimpinan, dan kelengkapan berkas.' },
+  { step: '03', title: 'Screening', date: 'Akan diumumkan', text: 'Panitia meninjau esai, video, rekam jejak kepemimpinan, dan kelengkapan berkas.' },
   { step: '04', title: 'Pengumuman', date: 'Akan diumumkan', text: 'Hasil seleksi dikirim lewat email terdaftar.' },
   { step: '05', title: 'NFL Camp', date: '19–23 Des 2026', text: 'Berkumpul, belajar, dan bergerak bersama 100 pemimpin muda.' },
 ];
@@ -154,9 +154,11 @@ export const requirements = [
 ];
 
 export const documents = [
-  { title: 'Esai motivasi', text: 'Ditulis langsung pada formulir, 450–800 kata: motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya.' },
+  { title: 'Esai motivasi', text: 'Format PDF, maksimal 2 MB, 450–800 kata: motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya.' },
   { title: 'CV', text: 'Format PDF, maksimal 1,5 MB, memuat pengalaman organisasi dan prestasi.' },
+  { title: 'Video', text: 'Unggah video Anda ke Google Drive lalu lampirkan tautannya. Atur akses ke “Siapa saja yang memiliki link” agar panitia dapat membukanya.' },
   { title: 'Bukti twibbon', text: 'Tangkapan layar unggahan twibbon NFL 2026 di akun Instagram Anda (JPG/PNG/WebP, maksimal 2 MB).' },
+  { title: 'Bukti pembayaran', text: 'Tangkapan layar atau PDF bukti transfer (JPG/PNG/WebP/PDF, maksimal 2 MB).' },
 ];
 
 export const faq = [
@@ -171,7 +173,7 @@ export const faq = [
   },
   {
     q: 'Kapan rangkaian kegiatan NFL berlangsung?',
-    a: 'Rangkaian NFL 2026 dimulai dengan Pre Camp pada November dan Desember 2026, dilanjutkan Camp pada 19–23 Desember 2026. Informasi pasca camp akan diumumkan kemudian.',
+    a: 'Rangkaian NFL 2026 dimulai dengan Pre Camp pada November dan Desember 2026, dilanjutkan Camp pada 19–23 Desember 2026 di Daerah Istimewa Yogyakarta. Informasi pasca camp akan diumumkan kemudian.',
   },
   {
     q: 'Apa saja kegiatan yang ada di NFL Camp?',
@@ -179,11 +181,11 @@ export const faq = [
   },
   {
     q: 'Bagaimana cara mendaftar NFL 2026?',
-    a: 'Isi formulir pada bagian Pendaftaran di halaman ini, tulis esai motivasi, lalu unggah CV dan bukti twibbon. Setelah mengirim, buka email Anda dan tekan tautan verifikasi agar pendaftaran dapat diproses.',
+    a: 'Isi formulir pada bagian Pendaftaran di halaman ini, unggah esai motivasi (PDF), CV, bukti twibbon, dan bukti pembayaran, serta lampirkan tautan video Google Drive. Setelah mengirim, buka email Anda dan tekan tautan verifikasi agar pendaftaran dapat diproses.',
   },
   {
     q: 'Berkas apa saja yang harus saya kumpulkan?',
-    a: 'Tiga berkas: esai motivasi (diketik pada formulir, 450–800 kata), CV dalam format PDF, dan tangkapan layar twibbon yang sudah diunggah di Instagram.',
+    a: 'Empat berkas dan satu tautan: esai motivasi (PDF, 450–800 kata), CV (PDF), tangkapan layar twibbon yang sudah diunggah di Instagram, dan bukti pembayaran, ditambah tautan video yang Anda unggah ke Google Drive.',
   },
   {
     q: 'Email verifikasi tidak masuk, apa yang harus dilakukan?',

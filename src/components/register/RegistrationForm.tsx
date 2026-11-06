@@ -1,20 +1,28 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { compressImage } from '@/components/register/image';
 import { SuccessDialog } from '@/components/register/SuccessDialog';
 import { ApiFailure, registerApplicant } from '@/lib/client/api';
 import { loadRecaptcha, recaptchaToken } from '@/lib/client/recaptcha';
-import { FILE_RULES, formatBytes, type FileKind } from '@/lib/registration/files';
-import { ESSAY_MAX_WORDS, ESSAY_MIN_WORDS, GRADES, POSITIONS, countWords, registrationSchema, type FieldErrors } from '@/lib/registration/schema';
+import { COMPRESSIBLE_KINDS, FILE_KINDS, FILE_RULES, formatBytes, type FileKind } from '@/lib/registration/files';
+import { GRADES, POSITIONS, registrationSchema, type FieldErrors } from '@/lib/registration/schema';
 import { PROVINCES } from '@/lib/regions';
 
 const DRAFT_KEY = 'nfl-2026-draft-v1';
-const TEXT_FIELDS = ['fullName', 'email', 'whatsapp', 'instagram', 'schoolName', 'city', 'province', 'grade', 'orgName', 'orgPosition', 'orgTerm', 'essay'] as const;
+const TEXT_FIELDS = ['fullName', 'email', 'whatsapp', 'instagram', 'schoolName', 'city', 'province', 'grade', 'orgName', 'orgPosition', 'orgTerm', 'videoUrl'] as const;
 type TextField = (typeof TEXT_FIELDS)[number];
 type Values = Record<TextField, string>;
-const EMPTY: Values = { fullName: '', email: '', whatsapp: '', instagram: '', schoolName: '', city: '', province: '', grade: '', orgName: '', orgPosition: '', orgTerm: '', essay: '' };
+const EMPTY: Values = { fullName: '', email: '', whatsapp: '', instagram: '', schoolName: '', city: '', province: '', grade: '', orgName: '', orgPosition: '', orgTerm: '', videoUrl: '' };
+
+/** Teks tampilan tiap berkas di formulir (aturan tipe/ukuran ada di FILE_RULES). */
+const FILE_UI: Record<FileKind, { title: string; note: string; empty: string }> = {
+  essay: { title: 'Esai motivasi (PDF)', note: 'motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya (450–800 kata)', empty: 'Format PDF' },
+  cv: { title: 'CV (PDF)', note: '', empty: 'Format PDF' },
+  twibbon: { title: 'Bukti twibbon (tangkapan layar unggahan Instagram)', note: '', empty: 'Format JPG, PNG, atau WebP — otomatis dikecilkan bila terlalu besar' },
+  payment: { title: 'Bukti pembayaran (tangkapan layar atau PDF bukti transfer)', note: '', empty: 'Format JPG, PNG, WebP, atau PDF — gambar otomatis dikecilkan bila terlalu besar' },
+};
 
 interface SuccessData {
   id: string;
@@ -53,7 +61,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
   const startedAt = useRef<number>(0);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // Pulihkan draf teks (bukan berkas) agar esai panjang tidak hilang bila tab tertutup.
+  // Pulihkan draf teks (bukan berkas) agar isian tidak hilang bila tab tertutup.
   useEffect(() => {
     startedAt.current = Date.now();
     loadRecaptcha().catch(() => undefined); // dimuat lebih awal agar token cepat tersedia; gagal dimuat ditangani saat kirim
@@ -64,7 +72,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
         if (raw) {
           const saved = JSON.parse(raw) as Partial<Values>;
           setValues((v) => ({ ...v, ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, typeof saved[k] === 'string' ? saved[k] : v[k]])) }));
-          if (saved.essay || saved.fullName) setDraftRestored(true);
+          if (saved.fullName || saved.videoUrl) setDraftRestored(true);
         }
       } catch {
         /* penyimpanan tidak tersedia */
@@ -83,11 +91,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
     return () => window.clearTimeout(t);
   }, [values]);
 
-  const words = useMemo(() => countWords(values.essay), [values.essay]);
-  const essayState = words === 0 ? '' : words < ESSAY_MIN_WORDS || words > ESSAY_MAX_WORDS ? 'is-bad' : 'is-ok';
-  const progress = Math.min(100, Math.round((words / ESSAY_MIN_WORDS) * 100));
-
-  const set = (k: TextField) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const set = (k: TextField) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
     if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }));
   };
@@ -96,9 +100,9 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
     if (!file) return;
     const rule = FILE_RULES[kind];
     let next = file;
-    if (kind === 'twibbon') next = await compressImage(file, rule.maxBytes);
+    if (COMPRESSIBLE_KINDS.includes(kind)) next = await compressImage(file, rule.maxBytes);
     let message: string | undefined;
-    if (!rule.mimes.includes(next.type)) message = kind === 'cv' ? 'CV harus berupa file PDF' : 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP';
+    if (!rule.mimes.includes(next.type)) message = rule.typeMessage;
     else if (next.size > rule.maxBytes) message = `${rule.label} melebihi ${(rule.maxBytes / 1024 / 1024).toFixed(1)} MB (${formatBytes(next.size)})`;
     setErrors((er) => ({ ...er, [kind]: message }));
     setFiles((f) => ({ ...f, [kind]: message ? undefined : next }));
@@ -114,7 +118,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
       const flat = z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined>;
       for (const [k, v] of Object.entries(flat)) if (v?.[0]) next[k as keyof FieldErrors] = v[0];
     }
-    (['cv', 'twibbon'] as FileKind[]).forEach((k) => {
+    FILE_KINDS.forEach((k) => {
       if (!files[k]) next[k] = `${FILE_RULES[k].label} wajib diunggah`;
     });
     if (Object.keys(next).length) {
@@ -127,17 +131,14 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
     setSubmitting(true);
     setErrors({});
     try {
-      const [cv, twibbon, token] = await Promise.all([toBase64(files.cv!), toBase64(files.twibbon!), recaptchaToken('register')]);
+      const [encoded, token] = await Promise.all([Promise.all(FILE_KINDS.map(async (kind) => ({ kind, base64: await toBase64(files[kind]!) }))), recaptchaToken('register')]);
       const data = await registerApplicant({
         ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, values[k]])),
         consent: true,
         website: (formRef.current?.elements.namedItem('website') as HTMLInputElement | null)?.value ?? '', // honeypot: diisi bot, tidak terlihat manusia
         startedAt: startedAt.current,
         recaptchaToken: token,
-        files: [
-          { kind: 'cv', base64: cv },
-          { kind: 'twibbon', base64: twibbon },
-        ],
+        files: encoded,
       });
       try {
         localStorage.removeItem(DRAFT_KEY);
@@ -163,6 +164,33 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
 
   const err = (k: keyof FieldErrors) => errors[k];
   const fieldProps = (k: TextField) => ({ id: k, name: k, value: values[k], onChange: set(k), 'aria-invalid': err(k) ? true : undefined, 'aria-describedby': err(k) ? `${k}-err` : undefined });
+
+  const renderFile = (kind: FileKind) => {
+    const rule = FILE_RULES[kind];
+    const ui = FILE_UI[kind];
+    const file = files[kind];
+    return (
+      <div className="field full" key={kind}>
+        <span className="label" id={`${kind}-label`}>
+          {ui.title}{' '}
+          <small>
+            — {ui.note ? `${ui.note} · ` : ''}maks. {(rule.maxBytes / 1024 / 1024).toFixed(1)} MB
+          </small>
+        </span>
+        <label className="file-drop" style={{ position: 'relative' }}>
+          <input type="file" name={kind} accept={rule.accept} aria-labelledby={`${kind}-label`} aria-invalid={err(kind) ? true : undefined} onChange={(e) => void pickFile(kind, e.target.files?.[0])} />
+          <span className="file-icon" aria-hidden="true">
+            {file ? '✓' : '↑'}
+          </span>
+          <span className="file-text">
+            <strong>{file ? file.name : 'Pilih berkas'}</strong>
+            {file ? formatBytes(file.size) : ui.empty}
+          </span>
+        </label>
+        <FieldError name={kind} message={errors[kind]} />
+      </div>
+    );
+  };
 
   return (
     <>
@@ -283,59 +311,32 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
 
         <fieldset className="form-fieldset">
           <legend>
-            <span>04</span> Berkas
+            <span>04</span> Berkas &amp; Video
           </legend>
           <div className="form-grid">
+            {(['essay', 'cv'] as FileKind[]).map((kind) => renderFile(kind))}
             <div className="field full">
-              <label htmlFor="essay">
-                Esai motivasi{' '}
-                <small>
-                  — motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya ({ESSAY_MIN_WORDS}–{ESSAY_MAX_WORDS} kata)
-                </small>
+              <label htmlFor="videoUrl">
+                Tautan video <small>— unggah video ke Google Drive lalu tempel tautannya</small>
               </label>
-              <textarea {...fieldProps('essay')} spellCheck lang="id" />
-              <div className={`essay-meter ${essayState}`} aria-live="polite">
-                <span>
-                  <b>{words}</b> kata
-                </span>
-                <span className="meter-bar" aria-hidden="true">
-                  <i style={{ width: `${progress}%` }}></i>
-                </span>
-                <span>
-                  min. {ESSAY_MIN_WORDS} · maks. {ESSAY_MAX_WORDS}
-                </span>
-              </div>
-              <FieldError name="essay" message={errors.essay} />
+              <input type="text" inputMode="url" autoCapitalize="none" autoComplete="off" placeholder="https://drive.google.com/file/d/…" {...fieldProps('videoUrl')} />
+              <span className="field-hint">Atur akses video ke &ldquo;Siapa saja yang memiliki link&rdquo; agar panitia dapat membukanya.</span>
+              <FieldError name="videoUrl" message={errors.videoUrl} />
             </div>
-            {(['cv', 'twibbon'] as FileKind[]).map((kind) => {
-              const rule = FILE_RULES[kind];
-              const file = files[kind];
-              return (
-                <div className="field full" key={kind}>
-                  <span className="label" id={`${kind}-label`}>
-                    {kind === 'cv' ? 'CV (PDF)' : 'Bukti twibbon (tangkapan layar unggahan Instagram)'}{' '}
-                    <small>— maks. {(rule.maxBytes / 1024 / 1024).toFixed(1)} MB</small>
-                  </span>
-                  <label className="file-drop" style={{ position: 'relative' }}>
-                    <input type="file" name={kind} accept={rule.accept} aria-labelledby={`${kind}-label`} aria-invalid={err(kind) ? true : undefined} onChange={(e) => void pickFile(kind, e.target.files?.[0])} />
-                    <span className="file-icon" aria-hidden="true">
-                      {file ? '✓' : '↑'}
-                    </span>
-                    <span className="file-text">
-                      <strong>{file ? file.name : 'Pilih berkas'}</strong>
-                      {file ? formatBytes(file.size) : kind === 'cv' ? 'Format PDF' : 'Format JPG, PNG, atau WebP — otomatis dikecilkan bila terlalu besar'}
-                    </span>
-                  </label>
-                  <FieldError name={kind} message={errors[kind]} />
-                </div>
-              );
-            })}
+            {renderFile('twibbon')}
           </div>
         </fieldset>
 
         <fieldset className="form-fieldset">
           <legend>
-            <span>05</span> Persetujuan
+            <span>05</span> Pembayaran
+          </legend>
+          <div className="form-grid">{renderFile('payment')}</div>
+        </fieldset>
+
+        <fieldset className="form-fieldset">
+          <legend>
+            <span>06</span> Persetujuan
           </legend>
           <label className="consent">
             <input type="checkbox" name="consent" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErrors((er) => ({ ...er, consent: undefined })); }} aria-invalid={err('consent') ? true : undefined} />

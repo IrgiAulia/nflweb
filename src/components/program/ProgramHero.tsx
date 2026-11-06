@@ -18,7 +18,7 @@ export function ProgramHero() {
   const cards = [
     { label: 'Tanggal', value: programFacts.date, note: programFacts.dateNote },
     { label: 'Format', value: programFacts.format, note: 'Rangkaian Pre Camp, Camp, Pasca Camp' },
-    { label: 'Tempat', value: programFacts.venue, note: 'Lokasi camp diumumkan panitia' },
+    { label: 'Tempat', value: programFacts.venue, note: 'Lokasi pelaksanaan NFL Camp' },
     { label: 'Sasaran Peserta', value: programFacts.audience, note: programFacts.audienceNote },
   ];
   return (

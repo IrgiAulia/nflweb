@@ -22,38 +22,49 @@
  *   SHEET_TAB               nama tab (bawaan "Pendaftar")
  *   RECAPTCHA_MIN_SCORE     ambang skor (bawaan 0.5)
  *   ALLOWED_HOSTNAMES       daftar hostname yang diterima reCAPTCHA, dipisah koma (bawaan: host SITE_URL + www)
- *   MAX_TOTAL_UPLOAD_MB     batas total unggahan (bawaan 3.5)
+ *   MAX_TOTAL_UPLOAD_MB     batas total unggahan empat berkas (bawaan 7.5)
  *   DAILY_REGISTRATION_LIMIT  batas pendaftaran per hari (bawaan 300)
  *
  * Fungsi yang bisa dijalankan dari editor / menu Spreadsheet: setupSheet, generateSecrets, checkSetup.
  */
 
 // ───────────── Konstanta (sinkron dengan src/lib/registration/*, diuji tests/gas/parity.test.ts) ─────────────
-var DOC_MARKERS = { essay: 'ESAI MOTIVASI', notes: 'CATATAN REVIEWER' };
 var STATUSES = ['Menunggu Verifikasi Email', 'Menunggu Review', 'Sedang Direview', 'Lolos', 'Cadangan', 'Tidak Lolos'];
 var FINAL = ['Lolos', 'Cadangan', 'Tidak Lolos'];
 var COLUMNS = [
   ['id', 'ID'], ['createdAt', 'Waktu Daftar'], ['fullName', 'Nama Lengkap'], ['email', 'Email'],
   ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['schoolName', 'Sekolah'], ['city', 'Kota/Kabupaten'],
   ['province', 'Provinsi'], ['region', 'Wilayah'], ['grade', 'Kelas'], ['orgName', 'Organisasi'],
-  ['orgPosition', 'Jabatan'], ['orgTerm', 'Masa Jabatan'], ['folderUrl', 'Link Folder'], ['essayUrl', 'Link Esai (Docs)'],
+  ['orgPosition', 'Jabatan'], ['orgTerm', 'Masa Jabatan'], ['folderUrl', 'Link Folder'], ['essayUrl', 'Link Esai (PDF)'],
   ['cvUrl', 'Link CV'], ['twibbonUrl', 'Link Twibbon'], ['emailVerified', 'Email Terverifikasi'],
   ['verifiedAt', 'Waktu Verifikasi'], ['emailStatus', 'Status Email Verifikasi'], ['scoreEssay', 'Skor Esai'],
   ['scoreLeadership', 'Skor Kepemimpinan'], ['scoreContribution', 'Skor Kontribusi'], ['totalScore', 'Total Skor'],
   ['status', 'Status Seleksi'], ['notes', 'Catatan Reviewer'], ['reviewedBy', 'Direview Oleh'],
-  ['updatedAt', 'Diperbarui Pada'], ['decisionEmailSentAt', 'Email Hasil Terkirim']
+  ['updatedAt', 'Diperbarui Pada'], ['decisionEmailSentAt', 'Email Hasil Terkirim'],
+  // Kolom baru hanya boleh di paling kanan (sheet yang sudah berisi data tidak boleh bergeser).
+  ['videoUrl', 'Link Video (GDrive)'], ['paymentUrl', 'Link Bukti Pembayaran']
 ];
 var NUMERIC_KEYS = ['scoreEssay', 'scoreLeadership', 'scoreContribution', 'totalScore'];
 
 var GRADES = ['X', 'XI', 'XII'];
 var POSITIONS = ['Ketua', 'Wakil Ketua', 'Pengurus Inti Lainnya'];
-var ESSAY_MIN_WORDS = 450;
-var ESSAY_MAX_WORDS = 800;
-var MAX_TOTAL_SCORE = 15;
+var MIN_SCORE = 1;
+var MAX_SCORE = 10;
+var MAX_TOTAL_SCORE = 30; // tiga kriteria × MAX_SCORE
+var VIDEO_URL_MAX = 300;
+// Tautan Google Drive (file, folder, open?id=, uc?id=) di drive.google.com saja — cermin DRIVE_LINK_RE di src/lib/registration/schema.ts.
+var DRIVE_LINK_RE = /^https:\/\/drive\.google\.com\/(?:[^\s?#]*\/(?:d|folders)\/[A-Za-z0-9_-]{10,}|(?:open|uc)\?(?:[^\s#]*&)?id=[A-Za-z0-9_-]{10,})\S*$/;
+var MB = 1024 * 1024;
+var IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+var FILE_KINDS = ['essay', 'cv', 'twibbon', 'payment'];
+// label = nama di pesan galat; fileLabel = nama berkas di Drive.
 var FILE_RULES = {
-  cv: { label: 'CV', mimes: ['application/pdf'], maxBytes: 1.5 * 1024 * 1024 },
-  twibbon: { label: 'Bukti twibbon', mimes: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 2 * 1024 * 1024 }
+  essay: { label: 'Esai', fileLabel: 'Esai', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai harus berupa file PDF' },
+  cv: { label: 'CV', fileLabel: 'CV', mimes: ['application/pdf'], maxBytes: 1.5 * MB, typeMessage: 'CV harus berupa file PDF' },
+  twibbon: { label: 'Bukti twibbon', fileLabel: 'Twibbon', mimes: IMAGE_MIMES, maxBytes: 2 * MB, typeMessage: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP' },
+  payment: { label: 'Bukti pembayaran', fileLabel: 'Bukti Pembayaran', mimes: IMAGE_MIMES.concat(['application/pdf']), maxBytes: 2 * MB, typeMessage: 'Bukti pembayaran harus berupa gambar JPG, PNG, WebP, atau file PDF' }
 };
+var GOOGLE_DOC_MIME = 'application/vnd.google-apps.document'; // esai pendaftar lama (sebelum esai berupa PDF)
 var EXT_BY_MIME = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
 var VERIFY_TTL_SECONDS = 48 * 3600;
@@ -204,7 +215,7 @@ var PANITIA_ACTIONS = {
 function doPost(e) {
   try {
     var raw = e && e.postData && e.postData.contents ? String(e.postData.contents) : '';
-    if (raw.length > 9 * 1024 * 1024) throw fail_('too_large', 'Data terlalu besar.');
+    if (raw.length > maxRequestBytes_()) throw fail_('too_large', 'Data terlalu besar.');
     var req;
     try { req = JSON.parse(raw); } catch (err) { throw fail_('bad_request', 'Permintaan tidak valid.'); }
     if (!req || typeof req !== 'object' || Array.isArray(req)) throw fail_('bad_request', 'Permintaan tidak valid.');
@@ -249,11 +260,6 @@ function getConfig_() {
 
 // ───────────── Validasi pendaftaran (cermin src/lib/registration/schema.ts) ─────────────
 var EMAIL_RE = /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
-
-function countWords_(text) {
-  var t = String(text).trim();
-  return t ? t.split(/\s+/).length : 0;
-}
 
 function normalizeWhatsapp_(raw) {
   var digits = String(raw).replace(/[^\d+]/g, '').replace(/^\+/, '');
@@ -310,14 +316,13 @@ function validateRegistration_(raw) {
   else v.orgPosition = raw.orgPosition;
   text('orgTerm', 'Masa jabatan', 4, 30);
 
-  if (!isStr(raw.essay)) errors.essay = 'Esai wajib diisi';
+  if (!isStr(raw.videoUrl)) errors.videoUrl = 'Tautan video wajib diisi';
   else {
-    var essay = raw.essay.trim();
-    v.essay = essay;
-    var words = countWords_(essay);
-    if (words < ESSAY_MIN_WORDS) errors.essay = 'Esai minimal ' + ESSAY_MIN_WORDS + ' kata';
-    else if (words > ESSAY_MAX_WORDS) errors.essay = 'Esai maksimal ' + ESSAY_MAX_WORDS + ' kata';
-    else if (essay.length > 9000) errors.essay = 'Esai terlalu panjang';
+    var videoUrl = raw.videoUrl.trim();
+    v.videoUrl = videoUrl;
+    if (!videoUrl) errors.videoUrl = 'Tautan video wajib diisi';
+    else if (videoUrl.length > VIDEO_URL_MAX) errors.videoUrl = 'Tautan video terlalu panjang';
+    else if (!DRIVE_LINK_RE.test(videoUrl)) errors.videoUrl = 'Gunakan tautan Google Drive (drive.google.com) ke video Anda';
   }
 
   if (raw.consent !== true) errors.consent = 'Anda perlu menyetujui pernyataan ini';
@@ -344,12 +349,22 @@ function base64ByteLength_(b64) {
   return Math.floor(len * 3 / 4) - pad;
 }
 
+/** Batas total unggahan (byte mentah, sebelum base64). */
+function maxTotalUploadBytes_() {
+  return Math.max(0.5, Number(prop_('MAX_TOTAL_UPLOAD_MB', '7.5')) || 7.5) * MB;
+}
+
+/** Batas ukuran badan permintaan: total berkas dalam base64 (×4/3) + ruang untuk isian teks. */
+function maxRequestBytes_() {
+  return Math.ceil(maxTotalUploadBytes_() * 4 / 3) + 512 * 1024;
+}
+
 function validateFiles_(rawFiles, errors) {
   var out = [];
   var total = 0;
-  var maxTotal = Math.max(0.5, Number(prop_('MAX_TOTAL_UPLOAD_MB', '3.5')) || 3.5) * 1024 * 1024;
+  var maxTotal = maxTotalUploadBytes_();
   var list = Array.isArray(rawFiles) ? rawFiles : [];
-  ['cv', 'twibbon'].forEach(function (kind) {
+  FILE_KINDS.forEach(function (kind) {
     var rule = FILE_RULES[kind];
     var entry = null;
     for (var i = 0; i < list.length; i++) if (list[i] && list[i].kind === kind) { entry = list[i]; break; }
@@ -359,7 +374,7 @@ function validateFiles_(rawFiles, errors) {
     var bytes = Utilities.base64Decode(entry.base64);
     var mime = sniffMime_(bytes);
     if (!mime || rule.mimes.indexOf(mime) < 0) {
-      errors[kind] = kind === 'cv' ? 'CV harus berupa file PDF' : 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP';
+      errors[kind] = rule.typeMessage;
       return;
     }
     total += bytes.length;
@@ -422,7 +437,8 @@ function blankRegistration_(id, v, nowIso) {
     schoolName: v.schoolName, city: v.city, province: v.province, region: PROVINCE_REGION[v.province] || '', grade: v.grade,
     orgName: v.orgName, orgPosition: v.orgPosition, orgTerm: v.orgTerm, folderUrl: '', essayUrl: '', cvUrl: '', twibbonUrl: '',
     emailVerified: false, verifiedAt: '', emailStatus: '', scoreEssay: null, scoreLeadership: null, scoreContribution: null,
-    totalScore: null, status: 'Menunggu Verifikasi Email', notes: '', reviewedBy: '', updatedAt: nowIso, decisionEmailSentAt: ''
+    totalScore: null, status: 'Menunggu Verifikasi Email', notes: '', reviewedBy: '', updatedAt: nowIso, decisionEmailSentAt: '',
+    videoUrl: v.videoUrl, paymentUrl: ''
   };
 }
 
@@ -455,7 +471,7 @@ function regFromRow_(row) {
     totalScore: computeTotal_(s1, s2, s3),
     status: STATUSES.indexOf(statusRaw) >= 0 ? statusRaw : 'Menunggu Review',
     notes: str_(o.notes), reviewedBy: str_(o.reviewedBy), updatedAt: str_(o.updatedAt) || str_(o.createdAt),
-    decisionEmailSentAt: str_(o.decisionEmailSentAt)
+    decisionEmailSentAt: str_(o.decisionEmailSentAt), videoUrl: str_(o.videoUrl), paymentUrl: str_(o.paymentUrl)
   };
 }
 
@@ -607,7 +623,7 @@ function register_(p) {
   if (Object.keys(errors).length > 0) throw fail_('validation', 'Periksa kembali isian yang ditandai.', { fieldErrors: errors });
   var v = checked.values;
 
-  // 1) Cek email ganda + pesan baris awal (di bawah lock) sebelum pembuatan folder/Docs yang lambat.
+  // 1) Cek email ganda + pesan baris awal (di bawah lock) sebelum pembuatan folder/berkas yang lambat.
   var reg;
   var rowNumber;
   lockedRun_(function () {
@@ -630,10 +646,10 @@ function register_(p) {
     bumpRev_();
   });
 
-  // 2) Folder Drive + Docs esai + berkas (lambat, di luar lock).
+  // 2) Folder Drive + berkas (lambat, di luar lock).
   var assets;
   try {
-    assets = createAssets_(reg, v.essay, files);
+    assets = createAssets_(reg, files);
   } catch (err) {
     console.error('Gagal menyimpan berkas: ' + (err && err.stack ? err.stack : err));
     lockedRun_(function () {
@@ -665,6 +681,7 @@ function register_(p) {
     next.essayUrl = assets.essayUrl;
     next.cvUrl = assets.cvUrl;
     next.twibbonUrl = assets.twibbonUrl;
+    next.paymentUrl = assets.paymentUrl;
     next.emailStatus = emailStatus;
     writeRow_(sh, found.row, next);
     bumpRev_();
@@ -672,34 +689,14 @@ function register_(p) {
   return { id: reg.id, email: reg.email, whatsappGroupUrl: prop_('WHATSAPP_GROUP_URL').trim(), emailSent: emailSent };
 }
 
-function createAssets_(reg, essay, files) {
+function createAssets_(reg, files) {
   var root = DriveApp.getFolderById(prop_('ROOT_FOLDER_ID'));
   var safeName = String(reg.fullName || '').replace(/[\\\/:*?"<>|]/g, ' ').slice(0, 60);
   var folder = root.createFolder(reg.id + ' - ' + safeName);
-
-  // Dokumen esai: ringkasan pendaftar + ESAI MOTIVASI + CATATAN REVIEWER.
-  var doc = DocumentApp.create('Esai Motivasi - ' + safeName + ' (' + reg.id + ')');
-  var body = doc.getBody();
-  body.clear();
-  body.appendParagraph('Nusantara Future Leaders 2026').setHeading(DocumentApp.ParagraphHeading.TITLE);
-  body.appendParagraph(
-    'ID: ' + reg.id + '\nNama: ' + reg.fullName + '\nSekolah: ' + reg.schoolName + ', ' + reg.city + ' (' + reg.province + ' · ' + reg.region + ')\n' +
-    'Organisasi: ' + reg.orgName + ' — ' + reg.orgPosition + '\nDaftar: ' + reg.createdAt
-  );
-  body.appendParagraph(DOC_MARKERS.essay).setHeading(DocumentApp.ParagraphHeading.HEADING2);
-  String(essay || '').split(/\n+/).forEach(function (line) { if (line.trim()) body.appendParagraph(line.trim()); });
-  body.appendParagraph(DOC_MARKERS.notes).setHeading(DocumentApp.ParagraphHeading.HEADING2);
-  var docId = doc.getId();
-  var docUrl = doc.getUrl();
-  doc.saveAndClose();
-  DriveApp.getFileById(docId).moveTo(folder);
-
-  var out = { folderUrl: folder.getUrl(), essayUrl: docUrl, cvUrl: '', twibbonUrl: '' };
+  var out = { folderUrl: folder.getUrl(), essayUrl: '', cvUrl: '', twibbonUrl: '', paymentUrl: '' };
   files.forEach(function (f) {
-    var label = f.kind === 'cv' ? 'CV' : 'Twibbon';
-    var blob = Utilities.newBlob(f.bytes, f.mime, reg.id + ' - ' + label + ' - ' + safeName + '.' + (EXT_BY_MIME[f.mime] || 'bin'));
-    var file = folder.createFile(blob);
-    if (f.kind === 'cv') out.cvUrl = file.getUrl(); else out.twibbonUrl = file.getUrl();
+    var name = reg.id + ' - ' + FILE_RULES[f.kind].fileLabel + ' - ' + safeName + '.' + (EXT_BY_MIME[f.mime] || 'bin');
+    out[f.kind + 'Url'] = folder.createFile(Utilities.newBlob(f.bytes, f.mime, name)).getUrl();
   });
   return out;
 }
@@ -783,47 +780,17 @@ function requireId_(p) {
 
 function getRegistration_(p) {
   var id = requireId_(p);
-  var wantEssay = p.essay === true;
   var rev = getRev_();
-  if (!wantEssay && typeof p.rev === 'string' && p.rev === rev) return { rev: rev, changed: false };
+  if (typeof p.rev === 'string' && p.rev === rev) return { rev: rev, changed: false };
   var found = findRow_(sheet_(), id);
   if (!found) throw fail_('not_found', 'Pendaftar tidak ditemukan');
-  var out = { rev: rev, changed: true, registration: found.reg };
-  if (wantEssay) {
-    try { out.essay = readEssay_(found.reg.essayUrl); } catch (err) { console.error('Esai: ' + err); out.essay = null; out.essayError = true; }
-  }
-  return out;
-}
-
-function extractEssay_(paragraphs) {
-  var start = -1;
-  for (var i = 0; i < paragraphs.length; i++) if (paragraphs[i].trim() === DOC_MARKERS.essay) { start = i; break; }
-  if (start < 0) return paragraphs.join('\n').trim();
-  var end = -1;
-  for (var j = start + 1; j < paragraphs.length; j++) if (paragraphs[j].trim() === DOC_MARKERS.notes) { end = j; break; }
-  if (end < 0) end = paragraphs.length;
-  return paragraphs.slice(start + 1, end).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { rev: rev, changed: true, registration: found.reg };
 }
 
 function googleIdFromUrl_(url) {
   var u = String(url || '');
   var m = u.match(/\/d\/([A-Za-z0-9_-]{15,})/) || u.match(/[?&]id=([A-Za-z0-9_-]{15,})/) || u.match(/folders\/([A-Za-z0-9_-]{15,})/);
   return m ? m[1] : null;
-}
-
-function readEssay_(docUrl) {
-  var id = googleIdFromUrl_(docUrl);
-  if (!id) return '';
-  var paragraphs = DocumentApp.openById(id).getBody().getParagraphs().map(function (para) { return para.getText(); });
-  return extractEssay_(paragraphs);
-}
-
-function appendReviewerNote_(docUrl, entry) {
-  var id = googleIdFromUrl_(docUrl);
-  if (!id) return;
-  var doc = DocumentApp.openById(id);
-  doc.getBody().appendParagraph(entry);
-  doc.saveAndClose();
 }
 
 function validatePatch_(patch) {
@@ -833,7 +800,7 @@ function validatePatch_(patch) {
   ['scoreEssay', 'scoreLeadership', 'scoreContribution'].forEach(function (k) {
     if (!(k in patch) || patch[k] === null) return;
     var n = patch[k];
-    if (typeof n !== 'number' || n % 1 !== 0 || n < 1 || n > 5) throw fail_('validation', 'Data penilaian tidak valid');
+    if (typeof n !== 'number' || n % 1 !== 0 || n < MIN_SCORE || n > MAX_SCORE) throw fail_('validation', 'Data penilaian tidak valid');
   });
   if ('status' in patch && STATUSES.indexOf(patch.status) < 0) throw fail_('validation', 'Data penilaian tidak valid');
   if ('notes' in patch && (typeof patch.notes !== 'string' || patch.notes.length > 4000)) throw fail_('validation', 'Data penilaian tidak valid');
@@ -882,29 +849,19 @@ function review_(p, session) {
     return { current: current, next: next };
   });
 
-  // Jejak di dokumen esai (best-effort: kegagalan Docs tidak menggagalkan penyimpanan nilai).
-  var cur = result.current, nx = result.next;
-  var changed = cur.scoreEssay !== nx.scoreEssay || cur.scoreLeadership !== nx.scoreLeadership || cur.scoreContribution !== nx.scoreContribution || cur.status !== nx.status || cur.notes !== nx.notes;
-  if (changed && cur.essayUrl.indexOf('http') === 0) {
-    try {
-      var stamp = Utilities.formatDate(new Date(), TZ, 'd MMM yyyy HH:mm');
-      appendReviewerNote_(cur.essayUrl, '[' + stamp + ' WIB] ' + session.name + ' — Skor ' + (nx.scoreEssay == null ? '-' : nx.scoreEssay) + '/' + (nx.scoreLeadership == null ? '-' : nx.scoreLeadership) + '/' + (nx.scoreContribution == null ? '-' : nx.scoreContribution) + ' (' + (nx.totalScore == null ? '-' : nx.totalScore) + '/' + MAX_TOTAL_SCORE + ') — Status: ' + nx.status + (nx.notes ? '\n' + nx.notes : ''));
-    } catch (err) {
-      console.error('Gagal menambah catatan reviewer: ' + err);
-    }
-  }
-  return { registration: nx };
+  return { registration: result.next };
 }
 
 function getFile_(p) {
   var id = requireId_(p);
-  if (p.kind !== 'cv' && p.kind !== 'twibbon') throw fail_('validation', 'Permintaan tidak valid');
+  if (FILE_KINDS.indexOf(p.kind) < 0) throw fail_('validation', 'Permintaan tidak valid');
   var found = findRow_(sheet_(), id);
   if (!found) throw fail_('not_found', 'Berkas tidak ditemukan');
-  var url = p.kind === 'cv' ? found.reg.cvUrl : found.reg.twibbonUrl;
-  var fileId = googleIdFromUrl_(url);
+  var fileId = googleIdFromUrl_(found.reg[p.kind + 'Url']);
   if (!fileId) throw fail_('not_found', 'Berkas tidak ditemukan');
-  var blob = DriveApp.getFileById(fileId).getBlob();
+  var file = DriveApp.getFileById(fileId);
+  // Esai pendaftar lama berupa Google Docs: tampilkan sebagai PDF.
+  var blob = file.getMimeType() === GOOGLE_DOC_MIME ? file.getAs('application/pdf') : file.getBlob();
   var bytes = blob.getBytes();
   if (bytes.length > 6 * 1024 * 1024) throw fail_('too_large', 'Berkas terlalu besar untuk ditampilkan.');
   var mime = blob.getContentType();
@@ -1024,7 +981,7 @@ function setupSheet() {
   var status = sh.getRange(2, colIndex_('status'), max, 1);
   status.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATUSES, true).setAllowInvalid(false).build());
   var scores = sh.getRange(2, colIndex_('scoreEssay'), max, 3);
-  scores.setDataValidation(SpreadsheetApp.newDataValidation().requireNumberBetween(1, 5).setAllowInvalid(false).setHelpText('Skor 1–5').build());
+  scores.setDataValidation(SpreadsheetApp.newDataValidation().requireNumberBetween(MIN_SCORE, MAX_SCORE).setAllowInvalid(false).setHelpText('Skor ' + MIN_SCORE + '–' + MAX_SCORE).build());
 
   var rules = [
     ['Lolos', '#d9ead3'], ['Cadangan', '#fff2cc'], ['Tidak Lolos', '#f4cccc'], ['Sedang Direview', '#d9e8f5']
@@ -1033,9 +990,13 @@ function setupSheet() {
   });
   sh.setConditionalFormatRules(rules);
 
-  // Kolom identitas/berkas dilindungi (peringatan saja) agar tidak tertimpa tanpa sengaja.
-  var prot = sh.getRange(2, 1, max, colIndex_('emailStatus')).protect().setDescription('Diisi otomatis oleh website');
-  prot.setWarningOnly(true);
+  // Kolom identitas/berkas dilindungi (peringatan saja) agar tidak tertimpa tanpa sengaja. Hapus perlindungan lama
+  // dulu supaya menjalankan setupSheet berulang tidak menumpuk duplikat.
+  sh.getProtections(SpreadsheetApp.ProtectionType.RANGE).forEach(function (pr) {
+    if (pr.getDescription() === 'Diisi otomatis oleh website') pr.remove();
+  });
+  sh.getRange(2, 1, max, colIndex_('emailStatus')).protect().setDescription('Diisi otomatis oleh website').setWarningOnly(true);
+  sh.getRange(2, colIndex_('videoUrl'), max, 2).protect().setDescription('Diisi otomatis oleh website').setWarningOnly(true);
 
   sh.setColumnWidths(1, headers.length, 150);
   sh.setColumnWidth(colIndex_('notes'), 360);

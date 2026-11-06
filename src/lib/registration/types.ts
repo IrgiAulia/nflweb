@@ -33,6 +33,8 @@ export interface Registration {
   reviewedBy: string;
   updatedAt: string;
   decisionEmailSentAt: string;
+  videoUrl: string;
+  paymentUrl: string;
 }
 
 export interface ReviewPatch {
@@ -53,4 +55,8 @@ export const SCORE_CRITERIA = [
   { key: 'scoreLeadership', label: 'Rekam jejak kepemimpinan', hint: 'Peran, capaian, dan konsistensi di organisasi (CV)' },
   { key: 'scoreContribution', label: 'Rencana kontribusi', hint: 'Dampak nyata yang akan dibawa untuk daerah/sekolah' },
 ] as const;
-export const MAX_TOTAL_SCORE = 15;
+/** Skor tiap kriteria 1–10 (bilangan bulat); total = jumlah tiga kriteria. */
+export const MIN_SCORE = 1;
+export const MAX_SCORE = 10;
+export const SCORE_VALUES = Array.from({ length: MAX_SCORE - MIN_SCORE + 1 }, (_, i) => MIN_SCORE + i);
+export const MAX_TOTAL_SCORE = MAX_SCORE * SCORE_CRITERIA.length;

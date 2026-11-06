@@ -19,19 +19,11 @@
 .field > label small, .field > .label small { color: var(--muted); font-weight: 400; }
 .field input[type='text'], .field input[type='email'], .field input[type='tel'], .field select, .field textarea, .input { width: 100%; min-height: 48px; padding: 11px 16px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.93rem; transition: border-color 0.2s, box-shadow 0.2s; }
 .field input::placeholder, .field textarea::placeholder, .input::placeholder { color: #9aa59d; }
-.field textarea { min-height: 280px; resize: vertical; line-height: 1.65; }
 .field input:hover, .field select:hover, .field textarea:hover, .input:hover { border-color: var(--line-strong); }
 .field input:focus, .field select:focus, .field textarea:focus, .input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(7, 84, 59, 0.12); }
 .field [aria-invalid='true'] { border-color: #d0604a; }
 .field-hint { color: var(--muted); font-size: 0.76rem; }
 .field-error { color: var(--danger); font-size: 0.78rem; font-weight: 500; }
-.essay-meter { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.78rem; }
-.essay-meter b { font-weight: 600; }
-.essay-meter.is-ok b { color: var(--brand); }
-.essay-meter.is-bad b { color: var(--danger); }
-.meter-bar { flex: 1; height: 4px; overflow: hidden; border-radius: 4px; background: var(--line-soft); }
-.meter-bar i { display: block; height: 100%; border-radius: 4px; background: var(--gold); transition: width 0.25s var(--ease); }
-.is-ok .meter-bar i { background: var(--brand); }
 .file-drop { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-md); background: var(--bg); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
 .file-drop:hover, .file-drop:focus-within { border-color: var(--brand); background: var(--surface); }
 .file-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
