@@ -62,7 +62,7 @@ Mengikuti pola iflhub.web.id: **beranda ringkas** yang mengarahkan ke **subhalam
 | Tentang Organisasi | "Apa itu NFL?" + statistik | `/#tentang` |
 | Lima Lensa Eksplorasi | Isu yang Diangkat (5 kartu) | `/#isu` |
 | Featured Program (NSLC 2026) | Featured Program: **NFL Camp 2026** + status pendaftaran + tautan detail | `/#program` |
-| (dokumentasi/testimoni NFL, sudah ada di situs lama) | Cerita Perjalanan | `/#cerita` |
+| (dokumentasi NFL, sudah ada di situs lama) | Cerita Perjalanan (galeri; testimoni dihapus atas permintaan panitia) | `/#cerita` |
 | Subhalaman `/nslc-2026`: hero program + 4 info utama | Hero program + Tanggal, Rangkaian, Sasaran, Format | `/nfl-2026` |
 | Empat Dimensi Kegiatan | Kegiatan NFL Camp (kartu bertumpuk) | `/nfl-2026#kegiatan` |
 | Paket/Fasilitas Peserta | Benefit Eksklusif | `/nfl-2026#benefit` |
@@ -79,7 +79,7 @@ Konten yang belum ada di situs lama (mis. tanggal registrasi/seleksi, lokasi cam
 ## 6. Persyaratan fungsional
 
 ### 6.1 Situs publik
-- **F-1** Semua section lama dipertahankan dengan markup/kelas CSS yang sama (hero, tentang, isu, benefit, rangkaian acara, galeri, testimoni, CTA, FAQ, footer).
+- **F-1** Semua section lama dipertahankan dengan markup/kelas CSS yang sama (hero, tentang, isu, benefit, rangkaian acara, galeri, CTA, FAQ, footer; testimoni dihapus atas permintaan panitia).
 - **F-2** Navigasi header: Tentang · Isu · Program · FAQ · Daftar↗. Menu mobile identik dengan sekarang.
 - **F-3** Metadata SEO/OG per halaman, `sitemap.xml`, `robots.txt` (portal `noindex`).
 - **F-4** Status pendaftaran dikendalikan konfigurasi (`REGISTRATION_OPEN`, `REGISTRATION_DEADLINE`): Buka → form; Tutup → kartu "Pendaftaran Ditutup".
@@ -159,9 +159,9 @@ Animasi komponen memakai pustaka Motion (motion.dev, MIT) lewat `LazyMotion` aga
 | Smooth scrolling berinersia | Seluruh situs publik; anchor menggulir halus dengan offset header |
 | Judul muncul per kata dari balik mask | Judul hero (NUSANTARA / FUTURE / LEADER) dan semua judul section |
 | Hero bereaksi terhadap scroll | Judul mengecil dan naik, pohon/gunungan/ring bergerak dengan kecepatan berbeda (parallax) |
-| Kartu terbuka dengan *clip-path* + stagger | Kartu isu, benefit, testimoni |
+| Kartu terbuka dengan *clip-path* + stagger | Kartu isu dan benefit |
 | Kartu menumpuk (sticky stacking) dengan skala turun | Kegiatan NFL Camp pada `/nfl-2026` |
-| Sorotan mengikuti kursor + tilt halus pada kartu | Kartu isu dan testimoni (desktop, pointer halus) |
+| Sorotan mengikuti kursor + tilt halus pada kartu | Kartu isu (desktop, pointer halus) |
 | Angka menghitung naik | Statistik "Tentang" |
 | Gambar parallax di dalam bingkai | Featured Program |
 | Akordeon dengan transisi tinggi | FAQ dan detail acara |
@@ -209,8 +209,7 @@ Sisi situs (publik, saat build): `NEXT_PUBLIC_APPS_SCRIPT_URL`, `NEXT_PUBLIC_REC
 | Kuota waktu eksekusi Apps Script | Polling ringan, berhenti saat tab tersembunyi; pantau di dashboard Apps Script |
 | Pelajar menunda sampai menit akhir (lonjakan) | Halaman statis; penulisan diserialkan lock (±1–3 dtk/pendaftar), batas harian dapat diatur |
 | `gambar-4.jpeg` dirujuk skrip lama tetapi tidak ada di repo | Galeri memakai 4 foto yang ada; tambah berkas lalu daftarkan di `src/content/site.ts` |
-| Foto/testimoni masih placeholder | Tetap diberi label placeholder sampai diganti panitia |
-| `site.websiteUrl` di footer masih `https://www.nflugm.id` (warisan situs lama) | Konfirmasi alamat final; ubah di `src/content/site.ts` |
+| Foto galeri masih foto ilustrasi | Tetap diberi label ilustrasi sampai diganti panitia |
 
 ## 14. Pertanyaan terbuka (butuh keputusan/data dari Irgi)
 
@@ -218,4 +217,3 @@ Sisi situs (publik, saat build): `NEXT_PUBLIC_APPS_SCRIPT_URL`, `NEXT_PUBLIC_REC
 2. Siapa saja yang menerima `PANITIA_TOKEN` dan lewat kanal apa.
 3. Tanggal registrasi, screening, pengumuman, dan lokasi camp; tautan grup WhatsApp resmi.
 4. Berkas wajib kini esai motivasi (PDF, 450–800 kata), esai inovasi (PDF, 1000–1500 kata), CV, twibbon, bukti pembayaran, dan tautan video; rentang kata esai hanya panduan di formulir (tidak dihitung otomatis). Rekening pembayaran (Bank Mandiri 1370016308617 a.n. WELLA APRILLIANA PUTRI) tampil di formulir dan FAQ; nominal biaya pendaftaran belum dicantumkan di situs.
-5. Alamat final situs untuk footer (`nflugm.com` atau `www.nflugm.id`).

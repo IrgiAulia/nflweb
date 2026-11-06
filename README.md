@@ -75,6 +75,5 @@ Gaya komponen terinspirasi dari design system skydive.com (kartu berpinggir halu
 
 ## Catatan
 
-- Font di-host sendiri (tanpa Google Fonts); foto testimoni placeholder dari Unsplash. Ganti dengan foto asli di `src/content/site.ts`.
-- Footer masih menautkan `https://www.nflugm.id` (warisan situs lama); konfirmasi alamat final.
-- Testimoni dan sebagian FAQ masih contoh awal.
+- Font di-host sendiri (tanpa Google Fonts).
+- Bagian testimoni dan tautan website di footer sudah dihapus atas permintaan panitia; sebagian FAQ masih contoh awal.

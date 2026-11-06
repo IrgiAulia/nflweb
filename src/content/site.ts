@@ -12,11 +12,10 @@ export const site = {
   tagline: 'Berakar pada daerah, bergerak untuk Indonesia.',
   description: 'Nusantara Future Leaders 2026 — ruang tumbuh bagi pemimpin muda yang berakar pada daerahnya dan bergerak untuk bangsa.',
   organizer: 'Serikat Mahasiswa UGM',
-  websiteUrl: 'https://www.nflugm.id',
   instagramUrl: 'https://www.instagram.com/nfl.ugm?utm_source=ig_web_button_share_sheet&obrf=ZDNlZDc0MzIxNw==',
   email: 'nusantarafutureleader@gmail.com',
-  phone: '+6285150669452',
-  phoneDisplay: '085150669452',
+  phone: '+6285717303948',
+  phoneDisplay: '085717303948',
 };
 
 /** Rekening pembayaran pendaftaran (tampil di formulir dan FAQ). */
@@ -215,27 +214,5 @@ export const gallery = [
   { src: '/gambar-2.jpeg', alt: 'Mahasiswa berkolaborasi dalam kegiatan kelompok — foto ilustrasi', caption: 'Ruang belajar yang membuka perspektif baru' },
   { src: '/gambar-3.jpeg', alt: 'Suasana kegiatan pelajar di ruang acara — foto ilustrasi', caption: 'Merayakan ide dan keberagaman' },
   { src: '/gambar-5.jpeg', alt: 'Suasana pembelajaran di dalam kelas — foto ilustrasi', caption: 'Membawa pulang pengalaman dan inspirasi' },
-];
-
-/** Nama dan kutipan sengaja berupa placeholder, bukan testimoni asli. */
-export const testimonials = [
-  {
-    name: 'Nama Peserta 01',
-    role: 'Peserta NFL 2025',
-    photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=220&h=220&q=85',
-    quote: '“NFL menjadi ruang untuk bertemu teman-teman dengan cerita dan perspektif yang beragam. Saya belajar bahwa kepemimpinan tumbuh dari kemauan untuk mendengar dan bergerak bersama.”',
-  },
-  {
-    name: 'Nama Peserta 02',
-    role: 'Peserta NFL 2025',
-    photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=220&h=220&q=85',
-    quote: '“Banyak pengalaman baru yang saya dapatkan, mulai dari diskusi isu hingga membangun jejaring. NFL membuat saya lebih berani menyuarakan gagasan untuk daerah saya.”',
-  },
-  {
-    name: 'Nama Peserta 03',
-    role: 'Peserta NFL 2025',
-    photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=220&h=220&q=85',
-    quote: '“Bagi saya, NFL bukan hanya rangkaian kegiatan, tetapi awal dari pertemanan dan kolaborasi. Pengalaman ini memberi semangat untuk terus belajar dan memberi dampak.”',
-  },
 ];
 

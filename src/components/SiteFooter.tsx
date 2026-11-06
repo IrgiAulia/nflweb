@@ -35,9 +35,6 @@ export function SiteFooter() {
         </div>
         <div className="footer-links footer-contact">
           <h3>Terhubung</h3>
-          <a href={site.websiteUrl} target="_blank" rel="noopener noreferrer">
-            Website · www.nflugm.id <span>↗</span>
-          </a>
           <a href={site.instagramUrl} target="_blank" rel="noopener noreferrer">
             Instagram · @nfl.ugm <span>↗</span>
           </a>
