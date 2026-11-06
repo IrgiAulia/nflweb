@@ -25,9 +25,9 @@ const fmtFull = (iso: string) => {
 };
 const isHttp = (u: string) => u.startsWith('http');
 
-const FILE_TAB_LABEL: Record<FileKind, string> = { essay: 'Esai', cv: 'CV', twibbon: 'Twibbon', payment: 'Bukti Bayar' };
-const FILE_TITLE: Record<FileKind, string> = { essay: 'Esai', cv: 'CV', twibbon: 'Bukti twibbon', payment: 'Bukti pembayaran' };
-const fileUrlOf = (r: Registration, kind: FileKind) => ({ essay: r.essayUrl, cv: r.cvUrl, twibbon: r.twibbonUrl, payment: r.paymentUrl })[kind];
+const FILE_TAB_LABEL: Record<FileKind, string> = { essay: 'Esai Motivasi', innovation: 'Esai Inovasi', cv: 'CV', twibbon: 'Twibbon', payment: 'Bukti Bayar' };
+const FILE_TITLE: Record<FileKind, string> = { essay: 'Esai motivasi', innovation: 'Esai inovasi', cv: 'CV', twibbon: 'Bukti twibbon', payment: 'Bukti pembayaran' };
+const fileUrlOf = (r: Registration, kind: FileKind) => ({ essay: r.essayUrl, innovation: r.innovationUrl, cv: r.cvUrl, twibbon: r.twibbonUrl, payment: r.paymentUrl })[kind];
 
 interface FileState {
   status: 'idle' | 'loading' | 'ready' | 'error';
@@ -36,7 +36,7 @@ interface FileState {
   filename?: string;
   error?: string;
 }
-const IDLE_FILES: Record<FileKind, FileState> = { essay: { status: 'idle' }, cv: { status: 'idle' }, twibbon: { status: 'idle' }, payment: { status: 'idle' } };
+const IDLE_FILES: Record<FileKind, FileState> = { essay: { status: 'idle' }, innovation: { status: 'idle' }, cv: { status: 'idle' }, twibbon: { status: 'idle' }, payment: { status: 'idle' } };
 
 function base64ToBlobUrl(base64: string, mime: string): string {
   const bin = atob(base64);

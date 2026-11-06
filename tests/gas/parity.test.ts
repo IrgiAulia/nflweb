@@ -18,15 +18,15 @@ const REGISTRATION_KEYS: Record<keyof Registration, true> = {
   id: true, createdAt: true, fullName: true, email: true, whatsapp: true, instagram: true, schoolName: true, city: true, province: true,
   region: true, grade: true, orgName: true, orgPosition: true, orgTerm: true, folderUrl: true, essayUrl: true, cvUrl: true, twibbonUrl: true,
   emailVerified: true, verifiedAt: true, emailStatus: true, scoreEssay: true, scoreLeadership: true, scoreContribution: true, totalScore: true,
-  status: true, notes: true, reviewedBy: true, updatedAt: true, decisionEmailSentAt: true, videoUrl: true, paymentUrl: true,
+  status: true, notes: true, reviewedBy: true, updatedAt: true, decisionEmailSentAt: true, videoUrl: true, paymentUrl: true, innovationUrl: true,
 };
 
 /** URUTAN & JUDUL KOLOM adalah kontrak dengan sheet yang sudah berisi data (docs/SETUP-GOOGLE.md). Tambah kolom baru hanya di AKHIR. */
 const HEADERS = [
   'ID', 'Waktu Daftar', 'Nama Lengkap', 'Email', 'WhatsApp', 'Instagram', 'Sekolah', 'Kota/Kabupaten', 'Provinsi', 'Wilayah', 'Kelas', 'Organisasi',
-  'Jabatan', 'Masa Jabatan', 'Link Folder', 'Link Esai (PDF)', 'Link CV', 'Link Twibbon', 'Email Terverifikasi', 'Waktu Verifikasi',
+  'Jabatan', 'Masa Jabatan', 'Link Folder', 'Link Esai Motivasi (PDF)', 'Link CV', 'Link Twibbon', 'Email Terverifikasi', 'Waktu Verifikasi',
   'Status Email Verifikasi', 'Skor Esai', 'Skor Kepemimpinan', 'Skor Kontribusi', 'Total Skor', 'Status Seleksi', 'Catatan Reviewer', 'Direview Oleh',
-  'Diperbarui Pada', 'Email Hasil Terkirim', 'Link Video (GDrive)', 'Link Bukti Pembayaran',
+  'Diperbarui Pada', 'Email Hasil Terkirim', 'Link Video (GDrive)', 'Link Bukti Pembayaran', 'Link Esai Inovasi (PDF)',
 ];
 
 describe('konstanta', () => {

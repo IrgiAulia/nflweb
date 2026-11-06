@@ -9,6 +9,7 @@ import { loadRecaptcha, recaptchaToken } from '@/lib/client/recaptcha';
 import { COMPRESSIBLE_KINDS, FILE_KINDS, FILE_RULES, formatBytes, type FileKind } from '@/lib/registration/files';
 import { GRADES, POSITIONS, registrationSchema, type FieldErrors } from '@/lib/registration/schema';
 import { PROVINCES } from '@/lib/regions';
+import { paymentInfo } from '@/content/site';
 
 const DRAFT_KEY = 'nfl-2026-draft-v1';
 const TEXT_FIELDS = ['fullName', 'email', 'whatsapp', 'instagram', 'schoolName', 'city', 'province', 'grade', 'orgName', 'orgPosition', 'orgTerm', 'videoUrl'] as const;
@@ -19,6 +20,7 @@ const EMPTY: Values = { fullName: '', email: '', whatsapp: '', instagram: '', sc
 /** Teks tampilan tiap berkas di formulir (aturan tipe/ukuran ada di FILE_RULES). */
 const FILE_UI: Record<FileKind, { title: string; note: string; empty: string }> = {
   essay: { title: 'Esai motivasi (PDF)', note: 'motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya (450–800 kata)', empty: 'Format PDF' },
+  innovation: { title: 'Esai inovasi (PDF)', note: '1000–1500 kata', empty: 'Format PDF' },
   cv: { title: 'CV (PDF)', note: '', empty: 'Format PDF' },
   twibbon: { title: 'Bukti twibbon (tangkapan layar unggahan Instagram)', note: '', empty: 'Format JPG, PNG, atau WebP — otomatis dikecilkan bila terlalu besar' },
   payment: { title: 'Bukti pembayaran (tangkapan layar atau PDF bukti transfer)', note: '', empty: 'Format JPG, PNG, WebP, atau PDF — gambar otomatis dikecilkan bila terlalu besar' },
@@ -57,6 +59,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<SuccessData | null>(null);
+  const [copied, setCopied] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const startedAt = useRef<number>(0);
   const formRef = useRef<HTMLFormElement>(null);
@@ -159,6 +162,16 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
       }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function copyAccount() {
+    try {
+      await navigator.clipboard.writeText(paymentInfo.accountNumber);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard tidak tersedia (mis. konteks tak aman): nomor tetap tampil dan bisa disalin manual.
     }
   }
 
@@ -314,7 +327,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
             <span>04</span> Berkas &amp; Video
           </legend>
           <div className="form-grid">
-            {(['essay', 'cv'] as FileKind[]).map((kind) => renderFile(kind))}
+            {(['essay', 'innovation', 'cv'] as FileKind[]).map((kind) => renderFile(kind))}
             <div className="field full">
               <label htmlFor="videoUrl">
                 Tautan video <small>— unggah video ke Google Drive lalu tempel tautannya</small>
@@ -331,7 +344,36 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
           <legend>
             <span>05</span> Pembayaran
           </legend>
-          <div className="form-grid">{renderFile('payment')}</div>
+          <div className="form-grid">
+            <div className="field full">
+              <div className="pay-box" role="group" aria-label="Rekening pembayaran pendaftaran">
+                <p className="pay-title">
+                  <span aria-hidden="true">🏦</span> Transfer ke:
+                </p>
+                <dl className="pay-detail">
+                  <div>
+                    <dt>Bank</dt>
+                    <dd>{paymentInfo.bank}</dd>
+                  </div>
+                  <div>
+                    <dt>No. Rek</dt>
+                    <dd>
+                      <span className="pay-number">{paymentInfo.accountNumber}</span>
+                      <button type="button" className="pay-copy" onClick={() => void copyAccount()}>
+                        {copied ? 'Tersalin' : 'Salin'}
+                      </button>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>a.n.</dt>
+                    <dd>{paymentInfo.accountName}</dd>
+                  </div>
+                </dl>
+                <p className="pay-note">Untuk pembayaran pendaftaran. Unggah bukti transfer di bawah.</p>
+              </div>
+            </div>
+            {renderFile('payment')}
+          </div>
         </fieldset>
 
         <fieldset className="form-fieldset">

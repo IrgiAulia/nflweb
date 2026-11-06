@@ -381,9 +381,10 @@ export const JPG_B64 = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buf
 
 export const VIDEO_URL = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing';
 
-/** Keempat berkas wajib: esai (PDF), CV (PDF), twibbon (PNG), bukti pembayaran (JPG). */
+/** Kelima berkas wajib: esai motivasi (PDF), esai inovasi (PDF), CV (PDF), twibbon (PNG), bukti pembayaran (JPG). */
 export const validFiles = (over: Record<string, string> = {}) => [
   { kind: 'essay', base64: over.essay ?? PDF_B64 },
+  { kind: 'innovation', base64: over.innovation ?? PDF_B64 },
   { kind: 'cv', base64: over.cv ?? PDF_B64 },
   { kind: 'twibbon', base64: over.twibbon ?? PNG_B64 },
   { kind: 'payment', base64: over.payment ?? JPG_B64 },

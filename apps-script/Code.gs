@@ -22,7 +22,7 @@
  *   SHEET_TAB               nama tab (bawaan "Pendaftar")
  *   RECAPTCHA_MIN_SCORE     ambang skor (bawaan 0.5)
  *   ALLOWED_HOSTNAMES       daftar hostname yang diterima reCAPTCHA, dipisah koma (bawaan: host SITE_URL + www)
- *   MAX_TOTAL_UPLOAD_MB     batas total unggahan empat berkas (bawaan 7.5)
+ *   MAX_TOTAL_UPLOAD_MB     batas total unggahan lima berkas (bawaan 9.5)
  *   DAILY_REGISTRATION_LIMIT  batas pendaftaran per hari (bawaan 300)
  *
  * Fungsi yang bisa dijalankan dari editor / menu Spreadsheet: setupSheet, generateSecrets, checkSetup.
@@ -35,14 +35,14 @@ var COLUMNS = [
   ['id', 'ID'], ['createdAt', 'Waktu Daftar'], ['fullName', 'Nama Lengkap'], ['email', 'Email'],
   ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['schoolName', 'Sekolah'], ['city', 'Kota/Kabupaten'],
   ['province', 'Provinsi'], ['region', 'Wilayah'], ['grade', 'Kelas'], ['orgName', 'Organisasi'],
-  ['orgPosition', 'Jabatan'], ['orgTerm', 'Masa Jabatan'], ['folderUrl', 'Link Folder'], ['essayUrl', 'Link Esai (PDF)'],
+  ['orgPosition', 'Jabatan'], ['orgTerm', 'Masa Jabatan'], ['folderUrl', 'Link Folder'], ['essayUrl', 'Link Esai Motivasi (PDF)'],
   ['cvUrl', 'Link CV'], ['twibbonUrl', 'Link Twibbon'], ['emailVerified', 'Email Terverifikasi'],
   ['verifiedAt', 'Waktu Verifikasi'], ['emailStatus', 'Status Email Verifikasi'], ['scoreEssay', 'Skor Esai'],
   ['scoreLeadership', 'Skor Kepemimpinan'], ['scoreContribution', 'Skor Kontribusi'], ['totalScore', 'Total Skor'],
   ['status', 'Status Seleksi'], ['notes', 'Catatan Reviewer'], ['reviewedBy', 'Direview Oleh'],
   ['updatedAt', 'Diperbarui Pada'], ['decisionEmailSentAt', 'Email Hasil Terkirim'],
   // Kolom baru hanya boleh di paling kanan (sheet yang sudah berisi data tidak boleh bergeser).
-  ['videoUrl', 'Link Video (GDrive)'], ['paymentUrl', 'Link Bukti Pembayaran']
+  ['videoUrl', 'Link Video (GDrive)'], ['paymentUrl', 'Link Bukti Pembayaran'], ['innovationUrl', 'Link Esai Inovasi (PDF)']
 ];
 var NUMERIC_KEYS = ['scoreEssay', 'scoreLeadership', 'scoreContribution', 'totalScore'];
 
@@ -56,10 +56,11 @@ var VIDEO_URL_MAX = 300;
 var DRIVE_LINK_RE = /^https:\/\/drive\.google\.com\/(?:[^\s?#]*\/(?:d|folders)\/[A-Za-z0-9_-]{10,}|(?:open|uc)\?(?:[^\s#]*&)?id=[A-Za-z0-9_-]{10,})\S*$/;
 var MB = 1024 * 1024;
 var IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
-var FILE_KINDS = ['essay', 'cv', 'twibbon', 'payment'];
+var FILE_KINDS = ['essay', 'innovation', 'cv', 'twibbon', 'payment'];
 // label = nama di pesan galat; fileLabel = nama berkas di Drive.
 var FILE_RULES = {
-  essay: { label: 'Esai', fileLabel: 'Esai', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai harus berupa file PDF' },
+  essay: { label: 'Esai motivasi', fileLabel: 'Esai Motivasi', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai motivasi harus berupa file PDF' },
+  innovation: { label: 'Esai inovasi', fileLabel: 'Esai Inovasi', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai inovasi harus berupa file PDF' },
   cv: { label: 'CV', fileLabel: 'CV', mimes: ['application/pdf'], maxBytes: 1.5 * MB, typeMessage: 'CV harus berupa file PDF' },
   twibbon: { label: 'Bukti twibbon', fileLabel: 'Twibbon', mimes: IMAGE_MIMES, maxBytes: 2 * MB, typeMessage: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP' },
   payment: { label: 'Bukti pembayaran', fileLabel: 'Bukti Pembayaran', mimes: IMAGE_MIMES.concat(['application/pdf']), maxBytes: 2 * MB, typeMessage: 'Bukti pembayaran harus berupa gambar JPG, PNG, WebP, atau file PDF' }
@@ -351,7 +352,7 @@ function base64ByteLength_(b64) {
 
 /** Batas total unggahan (byte mentah, sebelum base64). */
 function maxTotalUploadBytes_() {
-  return Math.max(0.5, Number(prop_('MAX_TOTAL_UPLOAD_MB', '7.5')) || 7.5) * MB;
+  return Math.max(0.5, Number(prop_('MAX_TOTAL_UPLOAD_MB', '9.5')) || 9.5) * MB;
 }
 
 /** Batas ukuran badan permintaan: total berkas dalam base64 (×4/3) + ruang untuk isian teks. */
@@ -438,7 +439,7 @@ function blankRegistration_(id, v, nowIso) {
     orgName: v.orgName, orgPosition: v.orgPosition, orgTerm: v.orgTerm, folderUrl: '', essayUrl: '', cvUrl: '', twibbonUrl: '',
     emailVerified: false, verifiedAt: '', emailStatus: '', scoreEssay: null, scoreLeadership: null, scoreContribution: null,
     totalScore: null, status: 'Menunggu Verifikasi Email', notes: '', reviewedBy: '', updatedAt: nowIso, decisionEmailSentAt: '',
-    videoUrl: v.videoUrl, paymentUrl: ''
+    videoUrl: v.videoUrl, paymentUrl: '', innovationUrl: ''
   };
 }
 
@@ -471,7 +472,7 @@ function regFromRow_(row) {
     totalScore: computeTotal_(s1, s2, s3),
     status: STATUSES.indexOf(statusRaw) >= 0 ? statusRaw : 'Menunggu Review',
     notes: str_(o.notes), reviewedBy: str_(o.reviewedBy), updatedAt: str_(o.updatedAt) || str_(o.createdAt),
-    decisionEmailSentAt: str_(o.decisionEmailSentAt), videoUrl: str_(o.videoUrl), paymentUrl: str_(o.paymentUrl)
+    decisionEmailSentAt: str_(o.decisionEmailSentAt), videoUrl: str_(o.videoUrl), paymentUrl: str_(o.paymentUrl), innovationUrl: str_(o.innovationUrl)
   };
 }
 
@@ -682,6 +683,7 @@ function register_(p) {
     next.cvUrl = assets.cvUrl;
     next.twibbonUrl = assets.twibbonUrl;
     next.paymentUrl = assets.paymentUrl;
+    next.innovationUrl = assets.innovationUrl;
     next.emailStatus = emailStatus;
     writeRow_(sh, found.row, next);
     bumpRev_();
@@ -693,7 +695,7 @@ function createAssets_(reg, files) {
   var root = DriveApp.getFolderById(prop_('ROOT_FOLDER_ID'));
   var safeName = String(reg.fullName || '').replace(/[\\\/:*?"<>|]/g, ' ').slice(0, 60);
   var folder = root.createFolder(reg.id + ' - ' + safeName);
-  var out = { folderUrl: folder.getUrl(), essayUrl: '', cvUrl: '', twibbonUrl: '', paymentUrl: '' };
+  var out = { folderUrl: folder.getUrl(), essayUrl: '', cvUrl: '', twibbonUrl: '', paymentUrl: '', innovationUrl: '' };
   files.forEach(function (f) {
     var name = reg.id + ' - ' + FILE_RULES[f.kind].fileLabel + ' - ' + safeName + '.' + (EXT_BY_MIME[f.mime] || 'bin');
     out[f.kind + 'Url'] = folder.createFile(Utilities.newBlob(f.bytes, f.mime, name)).getUrl();

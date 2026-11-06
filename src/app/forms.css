@@ -30,6 +30,16 @@
 .file-drop .file-icon { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
 .file-drop .file-text { min-width: 0; color: var(--muted); font-size: 0.84rem; }
 .file-drop .file-text strong { display: block; overflow: hidden; color: var(--ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.pay-box { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--brand-soft); color: var(--ink); }
+.pay-title { margin: 0 0 10px; font-size: 0.92rem; font-weight: 600; }
+.pay-detail { display: grid; gap: 6px; margin: 0; }
+.pay-detail > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.pay-detail dt { flex: 0 0 64px; color: var(--muted); font-size: 0.82rem; }
+.pay-detail dd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 0.95rem; font-weight: 600; }
+.pay-number { letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.pay-copy { min-height: 30px; padding: 0 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--surface); color: var(--brand); font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+.pay-copy:hover { background: var(--brand); color: #fff; }
+.pay-note { margin: 10px 0 0; color: var(--muted); font-size: 0.78rem; }
 .consent { display: flex; gap: 12px; align-items: flex-start; color: var(--ink-soft); font-size: 0.85rem; }
 .consent input { flex: 0 0 20px; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); }
 .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

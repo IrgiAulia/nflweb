@@ -20,13 +20,15 @@ describe('sniffMime (tidak percaya Content-Type klien)', () => {
 describe('aturan berkas', () => {
   it('batas ukuran sesuai PRD', () => {
     expect(FILE_RULES.essay.maxBytes).toBe(2 * 1024 * 1024);
+    expect(FILE_RULES.innovation.maxBytes).toBe(2 * 1024 * 1024);
     expect(FILE_RULES.cv.maxBytes).toBe(1.5 * 1024 * 1024);
     expect(FILE_RULES.twibbon.maxBytes).toBe(2 * 1024 * 1024);
     expect(FILE_RULES.payment.maxBytes).toBe(2 * 1024 * 1024);
   });
-  it('empat berkas wajib; esai & CV hanya PDF, twibbon hanya gambar, bukti pembayaran gambar atau PDF', () => {
-    expect(FILE_KINDS).toEqual(['essay', 'cv', 'twibbon', 'payment']);
+  it('lima berkas wajib; kedua esai & CV hanya PDF, twibbon hanya gambar, bukti pembayaran gambar atau PDF', () => {
+    expect(FILE_KINDS).toEqual(['essay', 'innovation', 'cv', 'twibbon', 'payment']);
     expect(FILE_RULES.essay.mimes).toEqual(['application/pdf']);
+    expect(FILE_RULES.innovation.mimes).toEqual(['application/pdf']);
     expect(FILE_RULES.cv.mimes).toEqual(['application/pdf']);
     expect(FILE_RULES.twibbon.mimes).toEqual(['image/jpeg', 'image/png', 'image/webp']);
     expect([...FILE_RULES.payment.mimes].sort()).toEqual(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);

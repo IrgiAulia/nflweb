@@ -13,7 +13,7 @@ Website NFL sebelumnya adalah satu halaman statis (HTML/CSS/JS) dengan tombol **
 
 1. **Struktur halaman dan arsitektur informasi mengikuti iflhub.web.id**: beranda ringkas + subhalaman program lengkap dengan registrasi.
 2. **Identitas NFL dipertahankan, tampilan diperbarui**: palet hijau hutan + emas + krem dari desain awal (header/footer hijau tua berlogo putih, hero hijau polos), dengan gaya komponen terinspirasi skydive.com (kartu putih, tombol pil), Poppins untuk teks isi dan Pilar Typeface untuk judul hero.
-3. **Pendaftaran langsung di website** (bukan Google Forms), tersimpan **realtime** ke Google Spreadsheet, dengan berkas (esai PDF, CV, twibbon, bukti pembayaran) disimpan di Google Drive dan video dilampirkan sebagai tautan Google Drive, plus **email verifikasi otomatis** lewat Google Apps Script.
+3. **Pendaftaran langsung di website** (bukan Google Forms), tersimpan **realtime** ke Google Spreadsheet, dengan berkas (esai motivasi PDF, esai inovasi PDF, CV, twibbon, bukti pembayaran) disimpan di Google Drive dan video dilampirkan sebagai tautan Google Drive, plus **email verifikasi otomatis** lewat Google Apps Script.
 4. **Portal panitia privat** untuk mereview berkas pendaftar langsung di website; setiap penilaian ter-update ke Spreadsheet dalam hitungan detik, dan sebaliknya.
 5. **Animasi scroll dan kartu** terinspirasi dari eduardbodak.com (implementasi sendiri, tanpa menyalin aset atau kode).
 
@@ -22,7 +22,7 @@ Website NFL sebelumnya adalah satu halaman statis (HTML/CSS/JS) dengan tombol **
 | Masalah sekarang | Dampak |
 |---|---|
 | Pendaftaran lewat Google Forms eksternal | Pengalaman terputus dari brand; tidak ada verifikasi email; data berkas tersebar |
-| Berkas (esai, CV, twibbon, bukti pembayaran) dikumpulkan lewat tautan Drive buatan pendaftar | Akses sering tertutup, format tidak seragam, panitia harus membuka satu per satu |
+| Berkas (esai motivasi, esai inovasi, CV, twibbon, bukti pembayaran) dikumpulkan lewat tautan Drive buatan pendaftar | Akses sering tertutup, format tidak seragam, panitia harus membuka satu per satu |
 | Review dilakukan manual di Sheets/Drive | Lambat, rawan dobel kerja antar reviewer, tidak ada jejak penilaian terpusat |
 | Situs satu halaman, konten tersusun di satu scroll panjang | Sulit menampilkan detail program dan status pendaftaran seperti iflhub |
 | Animasi hanya fade-in sederhana | Kurang terasa premium dibanding referensi |
@@ -124,7 +124,7 @@ Browser ──► GitHub Pages (situs statis hasil `next build` → out/, sertif
    │
    └──► Apps Script Web App  (satu-satunya backend; POST text/plain JSON; "Execute as: Me")
           ├─ SpreadsheetApp  ── tabel "Pendaftar" (sumber kebenaran)
-          ├─ DriveApp ── folder pendaftar: esai (PDF), CV, twibbon, bukti pembayaran
+          ├─ DriveApp ── folder pendaftar: esai motivasi (PDF), esai inovasi (PDF), CV, twibbon, bukti pembayaran
           ├─ MailApp ── email verifikasi / hasil
           ├─ UrlFetchApp ── verifikasi reCAPTCHA v3
           ├─ LockService · CacheService · PropertiesService ── antrean tulis, batas laju, rahasia & penanda revisi
@@ -138,7 +138,7 @@ publik: `getConfig`, `register`, `verifyEmail`, `resendVerification`, `panitiaLo
 
 **Skema Sheet `Pendaftar`** (baris 1 = header, dibuat `setupSheet()`)
 
-`ID · Waktu Daftar · Nama · Email · WhatsApp · Instagram · Sekolah · Kota/Kab · Provinsi · Wilayah · Kelas · Organisasi · Jabatan · Masa Jabatan · Link Folder · Link Esai (PDF) · Link CV · Link Twibbon · Email Terverifikasi · Waktu Verifikasi · Status Email Verifikasi · Skor Esai · Skor Kepemimpinan · Skor Kontribusi · Total Skor · Status Seleksi · Catatan Reviewer · Direview Oleh · Diperbarui Pada · Email Hasil Terkirim · Link Video (GDrive) · Link Bukti Pembayaran`
+`ID · Waktu Daftar · Nama · Email · WhatsApp · Instagram · Sekolah · Kota/Kab · Provinsi · Wilayah · Kelas · Organisasi · Jabatan · Masa Jabatan · Link Folder · Link Esai Motivasi (PDF) · Link CV · Link Twibbon · Email Terverifikasi · Waktu Verifikasi · Status Email Verifikasi · Skor Esai · Skor Kepemimpinan · Skor Kontribusi · Total Skor · Status Seleksi · Catatan Reviewer · Direview Oleh · Diperbarui Pada · Email Hasil Terkirim · Link Video (GDrive) · Link Bukti Pembayaran · Link Esai Inovasi (PDF)`
 
 Kolom baru hanya ditambah di paling kanan agar sheet berisi data tidak bergeser. Esai pendaftar lama (sebelum 2026-11-06) berupa Google Docs dan tetap ditampilkan portal sebagai PDF.
 
@@ -146,7 +146,7 @@ Kolom baru hanya ditambah di paling kanan agar sheet berisi data tidak bergeser.
 
 **Batasan yang harus diketahui**
 - `MailApp` Gmail biasa **100 penerima/hari** (Workspace 1.500/hari). Bila pendaftar > 100/hari, gunakan akun Workspace UGM; kegagalan terkirim dicatat di `Status Email Verifikasi` dan dapat dikirim ulang dari portal.
-- Total berkas per pendaftaran dibatasi 7,5 MB (esai ≤ 2 MB + CV ≤ 1,5 MB + twibbon ≤ 2 MB + bukti pembayaran ≤ 2 MB; atur lewat `MAX_TOTAL_UPLOAD_MB`), dikirim sebagai base64 dalam JSON (±10 MB per permintaan; batas permintaan mengikuti pengaturan itu). Batas ini diambil dari praktik umum; ukuran maksimum badan POST Web App tidak terdokumentasi resmi, jadi uji unggahan terbesar di deploy asli.
+- Total berkas per pendaftaran dibatasi 9,5 MB (esai motivasi ≤ 2 MB + esai inovasi ≤ 2 MB + CV ≤ 1,5 MB + twibbon ≤ 2 MB + bukti pembayaran ≤ 2 MB; atur lewat `MAX_TOTAL_UPLOAD_MB`), dikirim sebagai base64 dalam JSON (±13 MB per permintaan; batas permintaan mengikuti pengaturan itu). Batas ini diambil dari praktik umum; ukuran maksimum badan POST Web App tidak terdokumentasi resmi, jadi uji unggahan terbesar di deploy asli.
 - Apps Script tidak menampilkan IP pengunjung dan tidak dapat mengirim header/cookie kustom → pembatasan laju bersifat global dan sesi memakai token di `sessionStorage` (bukan cookie `HttpOnly`).
 - Kuota waktu eksekusi harian Apps Script (akun Gmail biasa ±6 jam) cukup untuk polling ringan beberapa panitia; lihat `docs/SETUP-GOOGLE.md`.
 
@@ -217,5 +217,5 @@ Sisi situs (publik, saat build): `NEXT_PUBLIC_APPS_SCRIPT_URL`, `NEXT_PUBLIC_REC
 1. Pembuatan Spreadsheet/folder/Apps Script + reCAPTCHA oleh akun panitia (langkah di `docs/SETUP-GOOGLE.md`), serta akun pengirim email (Gmail biasa vs Workspace).
 2. Siapa saja yang menerima `PANITIA_TOKEN` dan lewat kanal apa.
 3. Tanggal registrasi, screening, pengumuman, dan lokasi camp; tautan grup WhatsApp resmi.
-4. Berkas wajib kini esai (PDF), CV, twibbon, bukti pembayaran, dan tautan video; rentang kata esai 450–800 hanya panduan di formulir (tidak dihitung otomatis). Nominal dan rekening tujuan pembayaran belum dicantumkan di situs.
+4. Berkas wajib kini esai motivasi (PDF, 450–800 kata), esai inovasi (PDF, 1000–1500 kata), CV, twibbon, bukti pembayaran, dan tautan video; rentang kata esai hanya panduan di formulir (tidak dihitung otomatis). Rekening pembayaran (Bank Mandiri 1370016308617 a.n. WELLA APRILLIANA PUTRI) tampil di formulir dan FAQ; nominal biaya pendaftaran belum dicantumkan di situs.
 5. Alamat final situs untuk footer (`nflugm.com` atau `www.nflugm.id`).

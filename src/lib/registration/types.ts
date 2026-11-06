@@ -35,6 +35,7 @@ export interface Registration {
   decisionEmailSentAt: string;
   videoUrl: string;
   paymentUrl: string;
+  innovationUrl: string;
 }
 
 export interface ReviewPatch {
@@ -51,7 +52,7 @@ export function computeTotal(a: number | null, b: number | null, c: number | nul
 }
 
 export const SCORE_CRITERIA = [
-  { key: 'scoreEssay', label: 'Esai & motivasi', hint: 'Kejelasan gagasan, kedalaman refleksi, kaidah penulisan' },
+  { key: 'scoreEssay', label: 'Esai motivasi & inovasi', hint: 'Kejelasan gagasan, kedalaman refleksi, kualitas inovasi, kaidah penulisan' },
   { key: 'scoreLeadership', label: 'Rekam jejak kepemimpinan', hint: 'Peran, capaian, dan konsistensi di organisasi (CV)' },
   { key: 'scoreContribution', label: 'Rencana kontribusi', hint: 'Dampak nyata yang akan dibawa untuk daerah/sekolah' },
 ] as const;

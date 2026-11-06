@@ -19,6 +19,13 @@ export const site = {
   phoneDisplay: '085150669452',
 };
 
+/** Rekening pembayaran pendaftaran (tampil di formulir dan FAQ). */
+export const paymentInfo = {
+  bank: 'Bank Mandiri',
+  accountNumber: '1370016308617',
+  accountName: 'WELLA APRILLIANA PUTRI',
+};
+
 export const programPath = '/nfl-2026';
 export const registerHref = `${programPath}#register`;
 
@@ -139,7 +146,7 @@ export const phases = [
 
 /** Tahapan seleksi. Tanggal yang belum ditetapkan dibiarkan "Akan diumumkan". */
 export const selectionSteps = [
-  { step: '01', title: 'Registrasi', date: 'Akan diumumkan', text: 'Isi formulir, unggah esai (PDF), CV, bukti twibbon, dan bukti pembayaran, lalu lampirkan tautan video Google Drive.' },
+  { step: '01', title: 'Registrasi', date: 'Akan diumumkan', text: 'Isi formulir, unggah esai motivasi dan esai inovasi (PDF), CV, bukti twibbon, dan bukti pembayaran, lalu lampirkan tautan video Google Drive.' },
   { step: '02', title: 'Verifikasi Email', date: 'Maks. 48 jam setelah daftar', text: 'Konfirmasi alamat email lewat tautan yang kami kirim otomatis.' },
   { step: '03', title: 'Screening', date: 'Akan diumumkan', text: 'Panitia meninjau esai, video, rekam jejak kepemimpinan, dan kelengkapan berkas.' },
   { step: '04', title: 'Pengumuman', date: 'Akan diumumkan', text: 'Hasil seleksi dikirim lewat email terdaftar.' },
@@ -155,10 +162,11 @@ export const requirements = [
 
 export const documents = [
   { title: 'Esai motivasi', text: 'Format PDF, maksimal 2 MB, 450–800 kata: motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya.' },
+  { title: 'Esai inovasi', text: 'Format PDF, maksimal 2 MB, 1000–1500 kata.' },
   { title: 'CV', text: 'Format PDF, maksimal 1,5 MB, memuat pengalaman organisasi dan prestasi.' },
   { title: 'Video', text: 'Unggah video Anda ke Google Drive lalu lampirkan tautannya. Atur akses ke “Siapa saja yang memiliki link” agar panitia dapat membukanya.' },
   { title: 'Bukti twibbon', text: 'Tangkapan layar unggahan twibbon NFL 2026 di akun Instagram Anda (JPG/PNG/WebP, maksimal 2 MB).' },
-  { title: 'Bukti pembayaran', text: 'Tangkapan layar atau PDF bukti transfer (JPG/PNG/WebP/PDF, maksimal 2 MB).' },
+  { title: 'Bukti pembayaran', text: `Transfer ke ${paymentInfo.bank} ${paymentInfo.accountNumber} a.n. ${paymentInfo.accountName}, lalu unggah tangkapan layar atau PDF bukti transfer (JPG/PNG/WebP/PDF, maksimal 2 MB).` },
 ];
 
 export const faq = [
@@ -181,11 +189,15 @@ export const faq = [
   },
   {
     q: 'Bagaimana cara mendaftar NFL 2026?',
-    a: 'Isi formulir pada bagian Pendaftaran di halaman ini, unggah esai motivasi (PDF), CV, bukti twibbon, dan bukti pembayaran, serta lampirkan tautan video Google Drive. Setelah mengirim, buka email Anda dan tekan tautan verifikasi agar pendaftaran dapat diproses.',
+    a: 'Isi formulir pada bagian Pendaftaran di halaman ini, unggah esai motivasi dan esai inovasi (PDF), CV, bukti twibbon, dan bukti pembayaran, serta lampirkan tautan video Google Drive. Setelah mengirim, buka email Anda dan tekan tautan verifikasi agar pendaftaran dapat diproses.',
   },
   {
     q: 'Berkas apa saja yang harus saya kumpulkan?',
-    a: 'Empat berkas dan satu tautan: esai motivasi (PDF, 450–800 kata), CV (PDF), tangkapan layar twibbon yang sudah diunggah di Instagram, dan bukti pembayaran, ditambah tautan video yang Anda unggah ke Google Drive.',
+    a: 'Lima berkas dan satu tautan: esai motivasi (PDF, 450–800 kata), esai inovasi (PDF, 1000–1500 kata), CV (PDF), tangkapan layar twibbon yang sudah diunggah di Instagram, dan bukti pembayaran, ditambah tautan video yang Anda unggah ke Google Drive.',
+  },
+  {
+    q: 'Ke mana pembayaran pendaftaran dikirim?',
+    a: `Transfer ke ${paymentInfo.bank}, nomor rekening ${paymentInfo.accountNumber} a.n. ${paymentInfo.accountName}. Simpan bukti transfer lalu unggah pada formulir pendaftaran.`,
   },
   {
     q: 'Email verifikasi tidak masuk, apa yang harus dilakukan?',

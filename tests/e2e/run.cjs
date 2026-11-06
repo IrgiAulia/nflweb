@@ -57,11 +57,13 @@ async function main() {
   if (!fs.existsSync(path.join(OUT, 'index.html'))) throw new Error('out/ belum ada — jalankan npm run build lebih dulu');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nfl-e2e-'));
   const essayPath = path.join(tmp, 'esai-budi.pdf');
+  const innoPath = path.join(tmp, 'esai-inovasi-budi.pdf');
   const cvPath = path.join(tmp, 'cv-budi.pdf');
   const twPath = path.join(tmp, 'twibbon.png');
   const payPath = path.join(tmp, 'bukti-transfer.png');
   const wrongPath = path.join(tmp, 'bukan-pdf.png');
   fs.writeFileSync(essayPath, pdfBytes('esai'));
+  fs.writeFileSync(innoPath, pdfBytes('inovasi'));
   fs.writeFileSync(cvPath, pdfBytes('cv'));
   fs.writeFileSync(twPath, PNG);
   fs.writeFileSync(payPath, PNG);
@@ -140,16 +142,20 @@ async function main() {
     await f('orgName', 'OSIS');
     await page.selectOption('#orgPosition', 'Ketua');
     await f('orgTerm', '2025/2026');
-    check('formulir tidak lagi punya kolom ketik esai; ada esai PDF, CV, twibbon, bukti pembayaran, dan tautan video',
-      await page.locator('textarea').count() === 0 && await page.locator('input[type="file"]').count() === 4 && await page.locator('#videoUrl').count() === 1);
+    check('formulir tidak punya kolom ketik esai; ada esai motivasi PDF, esai inovasi PDF, CV, twibbon, bukti pembayaran, dan tautan video',
+      await page.locator('textarea').count() === 0 && await page.locator('input[type="file"]').count() === 5 && await page.locator('#videoUrl').count() === 1);
+    check('formulir memuat rekening pembayaran (Bank Mandiri, 1370016308617, a.n. WELLA APRILLIANA PUTRI) dan label esai inovasi 1000–1500 kata',
+      /Bank Mandiri/.test(await page.textContent('.pay-box')) && /1370016308617/.test(await page.textContent('.pay-box')) && /WELLA APRILLIANA PUTRI/.test(await page.textContent('.pay-box'))
+      && /Esai inovasi/.test(await page.textContent('#innovation-label')) && /1000–1500 kata/.test(await page.textContent('#innovation-label')));
     check('esai (PDF) hanya menerima PDF; bukti pembayaran menerima gambar atau PDF',
       /pdf/.test(await page.getAttribute('input[name="essay"]', 'accept')) && !/image/.test(await page.getAttribute('input[name="essay"]', 'accept'))
       && /image\/png/.test(await page.getAttribute('input[name="payment"]', 'accept')) && /pdf/.test(await page.getAttribute('input[name="payment"]', 'accept')));
     await shot(page, 'formulir-berkas');
     await page.setInputFiles('input[name="essay"]', wrongPath);
     await page.waitForSelector('#essay-err');
-    check('validasi klien: PNG dipilih sebagai esai ditolak ("Esai harus berupa file PDF")', /Esai harus berupa file PDF/.test(await page.textContent('#essay-err')));
+    check('validasi klien: PNG dipilih sebagai esai ditolak ("Esai motivasi harus berupa file PDF")', /Esai motivasi harus berupa file PDF/.test(await page.textContent('#essay-err')));
     await page.setInputFiles('input[name="essay"]', essayPath);
+    await page.setInputFiles('input[name="innovation"]', innoPath);
     await page.setInputFiles('input[name="cv"]', cvPath);
     await page.setInputFiles('input[name="twibbon"]', twPath);
     await f('videoUrl', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
@@ -169,7 +175,7 @@ async function main() {
     let st = await state();
     check('baris tersimpan di sheet dengan status "Menunggu Verifikasi Email"', st.rows.length === 1 && st.rows[0].status === 'Menunggu Verifikasi Email' && st.rows[0].whatsapp === '6281234567890', JSON.stringify(st.rows[0]));
     check('email verifikasi terkirim ke pendaftar dengan tautan https://nflugm.com/verifikasi/', st.outbox.length === 1 && st.outbox[0].to === 'budi@example.com' && /https:\/\/nflugm\.com\/verifikasi\/\?token=/.test(st.outbox[0].body));
-    check('empat berkas tersimpan (tautan Drive tercatat) dan tautan video disimpan', ['essayUrl', 'cvUrl', 'twibbonUrl', 'paymentUrl'].every((k) => /drive\.google\.com/.test(st.rows[0][k])) && st.rows[0].videoUrl === VIDEO, JSON.stringify(st.rows[0]));
+    check('lima berkas tersimpan (tautan Drive tercatat) dan tautan video disimpan', ['essayUrl', 'innovationUrl', 'cvUrl', 'twibbonUrl', 'paymentUrl'].every((k) => /drive\.google\.com/.test(st.rows[0][k])) && st.rows[0].videoUrl === VIDEO, JSON.stringify(st.rows[0]));
     check('draf lokal dibersihkan setelah sukses', await page.evaluate(() => !localStorage.getItem('nfl-2026-draft-v1')));
     await page.click('dialog button:has-text("Tutup")');
 
@@ -226,6 +232,9 @@ async function main() {
     check('review: esai (PDF) terbuka lebih dulu sebagai blob lokal di iframe', /Esai/.test(await page.textContent('.pt-tabs [aria-selected="true"]')));
     const videoHref = await page.getAttribute('a:has-text("Buka video di Google Drive")', 'href');
     check('review: tautan video Google Drive tampil dan dibuka di tab baru', videoHref === VIDEO && (await page.getAttribute('a:has-text("Buka video di Google Drive")', 'target')) === '_blank');
+    await page.click('.pt-tabs button:has-text("Esai Inovasi")');
+    await page.waitForFunction(() => /Esai inovasi/.test(document.querySelector('iframe.pt-viewer')?.getAttribute('title') || ''));
+    check('review: esai inovasi (PDF) dimuat sebagai blob lokal di iframe', true);
     await page.click('.pt-tabs button:has-text("CV")');
     await page.waitForFunction(() => /CV/.test(document.querySelector('iframe.pt-viewer')?.getAttribute('title') || ''));
     check('review: CV dimuat sebagai blob lokal di iframe', true);

@@ -51,15 +51,15 @@ describe('Pendaftaran', () => {
     });
     expect(typeof row.whatsapp).toBe('string');
     expect(row.folderUrl).toContain('drive.google.com/drive/folders/');
-    for (const key of ['essayUrl', 'cvUrl', 'twibbonUrl', 'paymentUrl']) expect(row[key], key).toContain('drive.google.com/file/d/');
+    for (const key of ['essayUrl', 'innovationUrl', 'cvUrl', 'twibbonUrl', 'paymentUrl']) expect(row[key], key).toContain('drive.google.com/file/d/');
     expect(row.videoUrl).toBe(VIDEO_URL); // tautan video disimpan apa adanya (tanpa diunduh)
     expect(row.emailStatus).toMatch(/^Terkirim /);
 
     // Berkas masuk folder pendaftar dengan MIME hasil sniff dan nama yang jelas
     const stored = [...gas.files.values()];
-    expect(stored.map((f) => f.mime).sort()).toEqual(['application/pdf', 'application/pdf', 'image/jpeg', 'image/png']);
+    expect(stored.map((f) => f.mime).sort()).toEqual(['application/pdf', 'application/pdf', 'application/pdf', 'image/jpeg', 'image/png']);
     expect(stored.find((f) => f.mime === 'image/png')!.bytes[0]).toBe(0x89);
-    expect(stored.map((f) => f.name.split(' - ')[1]).sort()).toEqual(['Bukti Pembayaran', 'CV', 'Esai', 'Twibbon']);
+    expect(stored.map((f) => f.name.split(' - ')[1]).sort()).toEqual(['Bukti Pembayaran', 'CV', 'Esai Inovasi', 'Esai Motivasi', 'Twibbon']);
     expect(stored.every((f) => f.parent && gas.folders.get(f.parent)!.name.startsWith(res.data.id))).toBe(true);
 
     expect(gas.outbox).toHaveLength(1);
@@ -123,21 +123,24 @@ describe('Pendaftaran', () => {
 
   it('berkas: tipe asli dicek dari magic bytes, bukan nama/klaim klien; ukuran dibatasi', () => {
     // PNG dikirim sebagai esai/CV → ditolak; PDF dikirim sebagai twibbon → ditolak
-    const swapped = register({ files: validFiles({ essay: PNG_B64, cv: PNG_B64, twibbon: PDF_B64 }) });
+    const swapped = register({ files: validFiles({ essay: PNG_B64, innovation: PNG_B64, cv: PNG_B64, twibbon: PDF_B64 }) });
     expect(swapped.fieldErrors).toEqual({
-      essay: 'Esai harus berupa file PDF',
+      essay: 'Esai motivasi harus berupa file PDF',
+      innovation: 'Esai inovasi harus berupa file PDF',
       cv: 'CV harus berupa file PDF',
       twibbon: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP',
     });
-    // hilang: semua empat berkas wajib
+    // hilang: semua lima berkas wajib
     expect(register({ files: [] }).fieldErrors).toEqual({
-      essay: 'Esai wajib diunggah', cv: 'CV wajib diunggah', twibbon: 'Bukti twibbon wajib diunggah', payment: 'Bukti pembayaran wajib diunggah',
+      essay: 'Esai motivasi wajib diunggah', innovation: 'Esai inovasi wajib diunggah', cv: 'CV wajib diunggah', twibbon: 'Bukti twibbon wajib diunggah', payment: 'Bukti pembayaran wajib diunggah',
     });
     expect(register({ files: validFiles().filter((f) => f.kind !== 'payment') }).fieldErrors).toEqual({ payment: 'Bukti pembayaran wajib diunggah' });
     // terlalu besar: CV > 1,5 MB, esai > 2 MB
     const big = (mb: number) => Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(mb * 1024 * 1024, 1)]).toString('base64');
     expect(register({ files: validFiles({ cv: big(1.6) }) }).fieldErrors).toEqual({ cv: expect.stringMatching(/melebihi 1\.5 MB/) });
     expect(register({ files: validFiles({ essay: big(2.1) }) }).fieldErrors).toEqual({ essay: expect.stringMatching(/melebihi 2\.0 MB/) });
+    expect(register({ files: validFiles({ innovation: big(2.1) }) }).fieldErrors).toEqual({ innovation: expect.stringMatching(/melebihi 2\.0 MB/) });
+    expect(register({ files: validFiles().filter((f) => f.kind !== 'innovation') }).fieldErrors).toEqual({ innovation: 'Esai inovasi wajib diunggah' });
     // base64 tak valid
     expect(register({ files: validFiles({ cv: '%%%' }) }).fieldErrors.cv).toBe('CV tidak terbaca');
     // JPEG sah sebagai twibbon
@@ -154,15 +157,15 @@ describe('Pendaftaran', () => {
     });
   });
 
-  it('total unggahan dibatasi MAX_TOTAL_UPLOAD_MB (bawaan 7,5 MB) walau tiap berkas di bawah batasnya', () => {
+  it('total unggahan dibatasi MAX_TOTAL_UPLOAD_MB (bawaan 9,5 MB) walau tiap berkas di bawah batasnya', () => {
     const pdf = (mb: number) => Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(mb * 1024 * 1024, 1)]).toString('base64');
-    // Keempat berkas tepat di bawah batas masing-masing: esai 2 + CV 1,5 + twibbon 2 + bayar 2 ≈ 7,5 MB → diterima
+    // Kelima berkas tepat di bawah batas masing-masing: esai 2 + inovasi 2 + CV 1,5 + twibbon 2 + bayar 2 ≈ 9,5 MB → diterima
     const png2 = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(2 * 1024 * 1024 - 8, 7)]).toString('base64');
-    const full = validFiles({ essay: pdf(2 - 0.001), cv: pdf(1.5 - 0.001), twibbon: png2, payment: pdf(2 - 0.001) });
+    const full = validFiles({ essay: pdf(2 - 0.001), innovation: pdf(2 - 0.001), cv: pdf(1.5 - 0.001), twibbon: png2, payment: pdf(2 - 0.001) });
     expect(register({ files: full }).ok).toBe(true);
     // Batas sedikit di bawah total berkas: badan permintaan masih muat, tetapi total berkas melebihi batas.
-    gas.props.set('MAX_TOTAL_UPLOAD_MB', '7.4');
-    expect(register({ email: 'lain@example.com', files: full }).fieldErrors).toEqual({ form: 'Total ukuran berkas melebihi 7.4 MB' });
+    gas.props.set('MAX_TOTAL_UPLOAD_MB', '9.4');
+    expect(register({ email: 'lain@example.com', files: full }).fieldErrors).toEqual({ form: 'Total ukuran berkas melebihi 9.4 MB' });
     // Batas jauh lebih kecil: badan permintaan sudah ditolak lebih dulu.
     gas.props.set('MAX_TOTAL_UPLOAD_MB', '5');
     expect(register({ email: 'lain2@example.com', files: full })).toMatchObject({ ok: false, code: 'too_large' });
@@ -211,11 +214,11 @@ describe('Pendaftaran', () => {
     expect(register({ email: 'c@example.com', startedAt: gas.clock.now - 60_000 }).ok).toBe(true);
   });
 
-  it('sheet baru (26 kolom, 1000 baris) diperlebar otomatis', () => {
+  it('sheet baru (33 kolom, 1000 baris) diperlebar otomatis', () => {
     expect(gas.sheet.maxCols).toBe(26);
     register();
     expect(gas.sheet.maxCols).toBeGreaterThanOrEqual(gas.ctx.COLUMNS.length);
-    expect(gas.ctx.COLUMNS.length).toBe(32);
+    expect(gas.ctx.COLUMNS.length).toBe(33);
     gas.sheet.maxRows = 3; // hampir penuh: baris ke-2 ada, ke-3 ada, ke-4 harus menambah kapasitas
     register({ email: 'b@example.com' });
     register({ email: 'c@example.com' });
@@ -371,7 +374,7 @@ describe('Portal: poll / get / review', () => {
     const got = gas.call('get', { id }, s).data;
     expect(got.changed).toBe(true);
     expect(got.registration).toMatchObject({ id, videoUrl: VIDEO_URL });
-    for (const key of ['essayUrl', 'cvUrl', 'twibbonUrl', 'paymentUrl']) expect(got.registration[key], key).toContain('drive.google.com/file/d/');
+    for (const key of ['essayUrl', 'innovationUrl', 'cvUrl', 'twibbonUrl', 'paymentUrl']) expect(got.registration[key], key).toContain('drive.google.com/file/d/');
     expect(gas.call('get', { id, rev: got.rev }, s).data).toEqual({ rev: got.rev, changed: false });
     expect(gas.call('get', { id: 'NFL26-ZZZZZZ' }, s)).toMatchObject({ ok: false, code: 'not_found' });
     expect(gas.call('get', { id: '../etc' }, s)).toMatchObject({ ok: false, code: 'validation' });
@@ -462,15 +465,15 @@ describe('Edit manual di Spreadsheet', () => {
 });
 
 describe('Berkas pendaftar (getFile)', () => {
-  it('mengembalikan base64 + MIME sebenarnya untuk keempat berkas; kind tak sah ditolak', () => {
+  it('mengembalikan base64 + MIME sebenarnya untuk kelima berkas; kind tak sah ditolak', () => {
     const id = register().data.id;
     const s = sessionOf();
     const get = (kind: string) => gas.call('getFile', { id, kind }, s);
-    for (const kind of ['essay', 'cv']) {
+    for (const [kind, label] of [['essay', 'Esai Motivasi'], ['innovation', 'Esai Inovasi'], ['cv', 'CV']]) {
       const f = get(kind).data;
       expect(f.mime, kind).toBe('application/pdf');
       expect(Buffer.from(f.base64, 'base64').subarray(0, 5).toString()).toBe('%PDF-');
-      expect(f.filename).toContain(kind === 'essay' ? 'Esai' : 'CV');
+      expect(f.filename).toContain(label);
     }
     const tw = get('twibbon').data;
     expect(tw.mime).toBe('image/png');
@@ -584,9 +587,9 @@ describe('Konfigurasi & keamanan tambahan', () => {
     expect(res.data.emailSent).toBe(false);
     expect(gas.outbox).toHaveLength(0);
   });
-  it('permintaan di atas batas (total unggahan ×4/3 + 0,5 MB ≈ 10,5 MB) ditolak sebelum diproses', () => {
-    expect(gas.raw(JSON.stringify({ action: 'getConfig', pad: 'x'.repeat(10 * 1024 * 1024) })).ok).toBe(true);
-    expect(gas.raw(JSON.stringify({ action: 'getConfig', pad: 'x'.repeat(11 * 1024 * 1024) }))).toMatchObject({ ok: false, code: 'too_large' });
+  it('permintaan di atas batas (total unggahan ×4/3 + 0,5 MB ≈ 13,2 MB) ditolak sebelum diproses', () => {
+    expect(gas.raw(JSON.stringify({ action: 'getConfig', pad: 'x'.repeat(12 * 1024 * 1024) })).ok).toBe(true);
+    expect(gas.raw(JSON.stringify({ action: 'getConfig', pad: 'x'.repeat(14 * 1024 * 1024) }))).toMatchObject({ ok: false, code: 'too_large' });
     gas.props.set('MAX_TOTAL_UPLOAD_MB', '3.5'); // batas mengikuti pengaturan: 3,5 × 4/3 + 0,5 ≈ 5,2 MB
     expect(gas.raw(JSON.stringify({ action: 'getConfig', pad: 'x'.repeat(6 * 1024 * 1024) }))).toMatchObject({ ok: false, code: 'too_large' });
   });
