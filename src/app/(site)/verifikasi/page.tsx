@@ -1,16 +1,20 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { VerifyClient } from '@/components/register/VerifyClient';
 
 export const metadata: Metadata = {
   title: 'Verifikasi Email',
   robots: { index: false, follow: false },
+  // Token ada di query string: jangan bocorkan lewat header Referer ke situs lain.
+  referrer: 'no-referrer',
 };
 
-export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
-  const { token } = await searchParams;
+export default function VerifyPage() {
   return (
     <div className="verify-wrap">
-      <VerifyClient token={typeof token === 'string' ? token : ''} />
+      <Suspense fallback={null}>
+        <VerifyClient />
+      </Suspense>
     </div>
   );
 }

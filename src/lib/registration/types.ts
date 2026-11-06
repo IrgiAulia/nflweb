@@ -35,38 +35,12 @@ export interface Registration {
   decisionEmailSentAt: string;
 }
 
-export type NewRegistration = Omit<
-  Registration,
-  | 'id' | 'createdAt' | 'region' | 'folderUrl' | 'essayUrl' | 'cvUrl' | 'twibbonUrl' | 'emailVerified' | 'verifiedAt' | 'emailStatus'
-  | 'scoreEssay' | 'scoreLeadership' | 'scoreContribution' | 'totalScore' | 'status' | 'notes' | 'reviewedBy' | 'updatedAt' | 'decisionEmailSentAt'
-> & { essay: string };
-
-export interface UploadedFile {
-  kind: 'cv' | 'twibbon';
-  name: string;
-  mime: string;
-  bytes: Uint8Array;
-}
-
 export interface ReviewPatch {
   scoreEssay?: number | null;
   scoreLeadership?: number | null;
   scoreContribution?: number | null;
   status?: SelectionStatus;
   notes?: string;
-}
-
-export class ConflictError extends Error {
-  constructor(public latest: Registration) {
-    super('Data telah diubah oleh pengguna lain');
-    this.name = 'ConflictError';
-  }
-}
-export class DuplicateEmailError extends Error {
-  constructor() {
-    super('Email sudah terdaftar');
-    this.name = 'DuplicateEmailError';
-  }
 }
 
 export function computeTotal(a: number | null, b: number | null, c: number | null): number | null {

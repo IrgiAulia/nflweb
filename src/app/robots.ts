@@ -1,9 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/client/config';
+
+export const dynamic = 'force-static';
 
 export default function robots(): MetadataRoute.Robots {
-  const base = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/+$/, '');
   return {
-    rules: [{ userAgent: '*', allow: '/', disallow: ['/panitia', '/api/', '/verifikasi'] }],
-    sitemap: `${base}/sitemap.xml`,
+    rules: [{ userAgent: '*', allow: '/', disallow: ['/panitia/', '/verifikasi/'] }],
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

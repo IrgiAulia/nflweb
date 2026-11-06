@@ -2,17 +2,11 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import './extras.css';
 import { site } from '@/content/site';
-
-function metadataBase(): URL {
-  try {
-    return new URL(process.env.SITE_URL || 'http://localhost:3000');
-  } catch {
-    return new URL('http://localhost:3000');
-  }
-}
+import { CSP } from '@/lib/csp';
+import { SITE_URL } from '@/lib/client/config';
 
 export const metadata: Metadata = {
-  metadataBase: metadataBase(),
+  metadataBase: new URL(SITE_URL),
   title: { default: `${site.name} ${site.year}`, template: `%s · NFL ${site.year}` },
   description: site.description,
   applicationName: site.name,
@@ -37,6 +31,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="id">
       <head>
+        {/* GitHub Pages tidak bisa mengirim header HTTP, jadi CSP dipasang lewat <meta> (frame-ancestors tidak berlaku di meta). Dilewati saat `next dev`. */}
+        {CSP && <meta httpEquiv="Content-Security-Policy" content={CSP} />}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link

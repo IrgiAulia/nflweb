@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { compressImage } from '@/components/register/image';
 import { SuccessDialog } from '@/components/register/SuccessDialog';
+import { ApiFailure, registerApplicant } from '@/lib/client/api';
+import { loadRecaptcha, recaptchaToken } from '@/lib/client/recaptcha';
 import { FILE_RULES, formatBytes, type FileKind } from '@/lib/registration/files';
 import { ESSAY_MAX_WORDS, ESSAY_MIN_WORDS, GRADES, POSITIONS, countWords, registrationSchema, type FieldErrors } from '@/lib/registration/schema';
 import { PROVINCES } from '@/lib/regions';
@@ -30,6 +32,16 @@ function FieldError({ name, message }: { name: string; message?: string }) {
   );
 }
 
+/** File → base64 polos (tanpa awalan data:), dikirim ke Apps Script dalam JSON. */
+function toBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ''));
+    r.onerror = () => reject(new Error('Berkas tidak dapat dibaca'));
+    r.readAsDataURL(file);
+  });
+}
+
 export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: string }) {
   const [values, setValues] = useState<Values>(EMPTY);
   const [consent, setConsent] = useState(false);
@@ -44,6 +56,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
   // Pulihkan draf teks (bukan berkas) agar esai panjang tidak hilang bila tab tertutup.
   useEffect(() => {
     startedAt.current = Date.now();
+    loadRecaptcha().catch(() => undefined); // dimuat lebih awal agar token cepat tersedia; gagal dimuat ditangani saat kirim
     // Dipanggil setelah mount (bukan saat render) agar HTML server & klien tetap sama — tidak ada hydration mismatch.
     const t = window.setTimeout(() => {
       try {
@@ -114,32 +127,35 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
     setSubmitting(true);
     setErrors({});
     try {
-      const body = new FormData();
-      TEXT_FIELDS.forEach((k) => body.append(k, values[k]));
-      body.append('consent', 'true');
-      body.append('website', ''); // honeypot
-      body.append('startedAt', String(startedAt.current));
-      body.append('cv', files.cv!);
-      body.append('twibbon', files.twibbon!);
-      const res = await fetch('/api/register', { method: 'POST', body });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 201) {
-        try {
-          localStorage.removeItem(DRAFT_KEY);
-        } catch {
-          /* abaikan */
-        }
-        setSuccess({ id: data.id, email: values.email.trim().toLowerCase(), emailSent: Boolean(data.emailSent), whatsappGroupUrl: data.whatsappGroupUrl || whatsappGroupUrl });
-        setValues(EMPTY);
-        setFiles({});
-        setConsent(false);
-        formRef.current?.reset();
-      } else {
-        setErrors({ ...(data.fieldErrors ?? {}), form: data.error || 'Terjadi kesalahan. Coba lagi.' });
-        formRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      const [cv, twibbon, token] = await Promise.all([toBase64(files.cv!), toBase64(files.twibbon!), recaptchaToken('register')]);
+      const data = await registerApplicant({
+        ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, values[k]])),
+        consent: true,
+        website: (formRef.current?.elements.namedItem('website') as HTMLInputElement | null)?.value ?? '', // honeypot: diisi bot, tidak terlihat manusia
+        startedAt: startedAt.current,
+        recaptchaToken: token,
+        files: [
+          { kind: 'cv', base64: cv },
+          { kind: 'twibbon', base64: twibbon },
+        ],
+      });
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        /* abaikan */
       }
-    } catch {
-      setErrors({ form: 'Koneksi terputus. Periksa internet Anda lalu coba lagi — isian Anda tidak hilang.' });
+      setSuccess({ id: data.id, email: values.email.trim().toLowerCase(), emailSent: Boolean(data.emailSent), whatsappGroupUrl: data.whatsappGroupUrl || whatsappGroupUrl });
+      setValues(EMPTY);
+      setFiles({});
+      setConsent(false);
+      formRef.current?.reset();
+    } catch (e) {
+      if (e instanceof ApiFailure) {
+        setErrors({ ...(e.fieldErrors as FieldErrors), form: e.message });
+        formRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      } else {
+        setErrors({ form: 'Pendaftaran belum terkirim (verifikasi keamanan atau pembacaan berkas gagal). Muat ulang halaman lalu coba lagi — isian teks Anda tersimpan.' });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -150,7 +166,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
 
   return (
     <>
-      <form className="form-card reveal" ref={formRef} onSubmit={onSubmit} noValidate aria-label="Formulir pendaftaran NFL 2026">
+      <form className="form-card" ref={formRef} onSubmit={onSubmit} noValidate aria-label="Formulir pendaftaran NFL 2026">
         {errors.form && (
           <p className="form-alert" role="alert">
             {errors.form}

@@ -1,100 +1,76 @@
 # Website Nusantara Future Leaders 2026
 
-Website resmi NFL 2026 berbasis **Next.js 16 (App Router) + TypeScript**. Pendaftaran dilakukan langsung di website dan tersimpan **realtime** ke Google Spreadsheet; panitia mereview berkas lewat **portal privat** `/panitia`.
+Website resmi NFL 2026: **Next.js 16 + TypeScript** yang di-*export* menjadi **situs statis** untuk **GitHub Pages** (`nflugm.com`), tanpa server Node.js. Pendaftaran, verifikasi email, dan portal panitia dilayani satu skrip **Google Apps Script** yang terikat ke Google Spreadsheet.
 
-- Rencana produk lengkap: [`docs/PRD.md`](docs/PRD.md)
-- Setup Google (Sheets, Docs, Drive, Apps Script): [`docs/SETUP-GOOGLE.md`](docs/SETUP-GOOGLE.md)
+- Rencana produk: [`docs/PRD.md`](docs/PRD.md)
+- Setup Google (Spreadsheet, Apps Script, reCAPTCHA): [`docs/SETUP-GOOGLE.md`](docs/SETUP-GOOGLE.md)
+- Deploy, cutover, domain, HTTPS: [`docs/DEPLOY-GITHUB-PAGES.md`](docs/DEPLOY-GITHUB-PAGES.md)
 
 ## Halaman
 
 | Rute | Isi |
 |---|---|
 | `/` | Beranda: hero, Apa itu NFL, Isu, Featured Program, Cerita Perjalanan, testimoni, CTA |
-| `/nfl-2026` | Program: kegiatan, benefit, rangkaian acara, tahapan seleksi, persyaratan, **form pendaftaran**, FAQ |
-| `/verifikasi` | Konfirmasi email pendaftar (dari tautan email) |
-| `/panitia` | Portal panitia (masuk dengan token universal): antrean pendaftar, detail, penilaian — privat, `noindex` |
+| `/nfl-2026/` | Program lengkap + **form pendaftaran** + FAQ (status buka/tutup dibaca dari Apps Script) |
+| `/verifikasi/?token=…` | Konfirmasi email pendaftar (dari tautan email) |
+| `/panitia/` | Portal panitia (token universal): antrean, `/panitia/pendaftar/?id=…` detail dan penilaian — privat, `noindex` |
 
 ## Menjalankan
 
-Butuh Node.js ≥ 20.9.
+Butuh Node.js ≥ 20.9 (hanya di laptop/CI untuk *build*; server produksi tidak memakai Node).
 
 ```bash
 npm install
-cp .env.example .env.local     # isi AUTH_SECRET dan PANITIA_TOKEN (lihat di bawah)
-npm run dev                    # http://localhost:3000
+node tests/e2e/mock-apps-script.mjs &       # Apps Script palsu (menjalankan Code.gs asli di sandbox), butuh Node ≥ 22.18
+cp .env.example .env.local                  # isi NEXT_PUBLIC_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec
+npm run dev                                 # http://localhost:3000
 ```
 
-Tanpa kredensial Google, website berjalan dengan `STORAGE_DRIVER=local` (bawaan): data di `.data/` (tidak ikut git), email verifikasi **tidak dikirim** melainkan ditulis ke `.data/outbox/*.json` (berisi tautan verifikasi) agar alur bisa dicoba penuh di laptop.
-
-### Akses portal panitia
-
-Tidak ada akun per orang: seluruh panitia memasukkan **satu token universal** di `/panitia` (opsional mengisi nama untuk kolom *Direview Oleh*).
-
-```bash
-npm run generate-token        # cetak token acak 32 karakter
-```
-
-Isi di `.env.local` (dan di environment Hostinger untuk produksi):
-
-```
-AUTH_SECRET=<npm run generate-token>
-PANITIA_TOKEN=<npm run generate-token>     # minimal 20 karakter; kosong = portal tertutup
-```
-
-Semua panitia punya hak yang sama (skor, catatan, semua status, email hasil). Mengganti `PANITIA_TOKEN` dan restart langsung mengeluarkan semua sesi.
-
-### Perintah
+Token portal untuk mock: `panitia-token-0123456789abcdef`. Email yang "terkirim" dapat dilihat di `http://127.0.0.1:8787/__state`.
 
 | Perintah | Fungsi |
 |---|---|
 | `npm run dev` | Server pengembangan |
-| `npm run build && npm start` | Build dan jalankan produksi |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript (strict) |
-| `npm test` | Uji unit (Vitest) |
+| `npm run build` | Build statis → folder `out/` |
+| `npm run lint` · `npm run typecheck` | ESLint · TypeScript (strict) |
+| `npm test` | Uji unit + uji `Code.gs` asli di sandbox (`tests/gas`) |
+| `npm run e2e` | Uji browser Chromium terhadap `out/` + mock Apps Script (build dengan `NEXT_PUBLIC_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec NEXT_PUBLIC_RECAPTCHA_SITE_KEY=e2e-site-key`; butuh paket `playwright`) |
+
+## Arsitektur singkat
+
+```text
+Browser ─► GitHub Pages (out/, HTTPS otomatis)
+   └────► Apps Script Web App ─► Spreadsheet · Drive · Docs · MailApp · reCAPTCHA
+```
+
+Semua rahasia ada di *Script properties* Apps Script; situs statis hanya memuat nilai publik (`NEXT_PUBLIC_*`). Detail dan batasan (tanpa IP pengunjung, CSP lewat `<meta>`, dll.) ada di PRD bagian 7 dan 9.
 
 ## Mengubah konten
 
-Semua teks, tanggal, tautan, galeri, testimoni, FAQ, dan mitra ada di **satu berkas**: [`src/content/site.ts`](src/content/site.ts). Tanggal yang belum ditetapkan tertulis "Akan diumumkan". Status pendaftaran diatur lewat env `REGISTRATION_OPEN` dan `REGISTRATION_DEADLINE` tanpa mengubah kode.
-
-## Desain dan animasi
-
-- Desain asli dipertahankan: [`src/app/globals.css`](src/app/globals.css) adalah `style.css` lama dengan nama kelas dan markup yang sama. Tambahan baru ada di [`src/app/extras.css`](src/app/extras.css); portal panitia memakai `src/app/panitia/panitia.css`.
-- Animasi scroll dan kartu (smooth scroll, judul muncul per kata, parallax hero, kartu terbuka dengan clip-path, kartu bertumpuk, sorotan/tilt kursor, hitung naik) diimplementasikan sendiri di [`src/components/motion/MotionRoot.tsx`](src/components/motion/MotionRoot.tsx) dengan satu pustaka: `lenis`. Semuanya mati pada `prefers-reduced-motion`, dan konten tetap tampil tanpa JavaScript.
+Semua teks, tanggal, tautan, galeri, testimoni, FAQ, dan mitra ada di [`src/content/site.ts`](src/content/site.ts). Buka/tutup pendaftaran dan batas akhir diatur lewat Script properties `REGISTRATION_OPEN` / `REGISTRATION_DEADLINE` — **tanpa deploy ulang**.
 
 ## Struktur kode
 
 ```text
 src/
-├── app/
-│   ├── (site)/            Halaman publik: /, /nfl-2026, /verifikasi
-│   ├── panitia/           Portal privat (login, antrean, detail)
-│   ├── api/               register · verify · panitia/*
-│   ├── globals.css        CSS asli situs lama
-│   └── extras.css         CSS tambahan (animasi, form, program)
-├── components/            home · program · register · panitia · motion
-├── content/site.ts        Seluruh konten yang bisa diedit
-├── lib/
-│   ├── store/             Kontrak RegistrationStore: local.ts, google.ts
-│   ├── google/            Sheets/Docs/Drive client, kontrak kolom, Apps Script client
-│   ├── auth/              Token universal, sesi JWT, guard API
-│   └── registration/      Skema zod, aturan berkas, tipe
-├── proxy.ts               Gerbang /panitia dan /api/panitia (Next 16)
-apps-script/               Code.gs + appsscript.json (ditempel ke Spreadsheet)
-docs/                      PRD dan panduan setup
-tests/                     Uji unit
+├── app/            (site)/ halaman publik · panitia/ portal · robots/sitemap · CSS
+├── components/     home · program · register · panitia · motion
+├── content/site.ts Seluruh konten yang bisa diedit
+└── lib/
+    ├── client/     api.ts (satu-satunya pintu ke Apps Script), session, reCAPTCHA, status pendaftaran
+    ├── registration/  skema zod (validasi di browser), aturan berkas, tipe
+    └── csp.ts      Content-Security-Policy untuk <meta>
+apps-script/        Code.gs + appsscript.json (ditempel ke Spreadsheet)
+tests/              unit · gas/ (Code.gs di sandbox + paritas dengan TS) · e2e/ (Playwright + mock)
+.github/workflows/  ci · deploy (GitHub Pages) · cert-check (pantau sertifikat)
 ```
 
-## Keamanan (ringkas)
+## Desain dan animasi
 
-Validasi server (zod) dan pengecekan tipe berkas via magic bytes, honeypot + waktu isi minimum + rate limit, token verifikasi HMAC 48 jam dengan konfirmasi lewat tombol (bukan sekadar membuka tautan), portal panitia dengan token universal (perbandingan waktu-konstan, dibatasi per IP, tertutup bila belum dikonfigurasi) dan sesi JWT di cookie `HttpOnly`/`Secure`/`SameSite=Lax`, cek same-origin pada semua mutasi, berkas peserta hanya lewat proxy ber-autentikasi (tidak pernah publik), header keamanan dan CSP. Detail di PRD bagian 9.
-
-## Hosting
-
-Dihosting di **Hostinger Node.js** (website memakai API route dan runtime Node, jadi tidak dapat di GitHub Pages seperti versi statis sebelumnya). Langkah deploy, variabel environment, dan checklist uji: [`docs/SETUP-GOOGLE.md`](docs/SETUP-GOOGLE.md) bagian 6–7. `public/CNAME` dipertahankan hanya sebagai arsip domain lama.
+Desain asli dipertahankan: [`src/app/globals.css`](src/app/globals.css) adalah `style.css` lama; tambahan di [`extras.css`](src/app/extras.css) dan `panitia.css`. Animasi (smooth scroll, judul per kata, parallax, kartu clip-path/bertumpuk, hitung naik) ada di [`MotionRoot.tsx`](src/components/motion/MotionRoot.tsx) dengan satu pustaka (`lenis`); mati pada `prefers-reduced-motion` dan konten tetap tampil tanpa JavaScript.
 
 ## Catatan
 
-- Font judul dimuat dari Google Fonts; foto testimoni placeholder dari Unsplash (perlu internet). Ganti dengan foto asli di `src/content/site.ts`.
-- `gambar-4.jpeg` dirujuk skrip lama tetapi tidak ada di repo, jadi galeri memakai 4 foto yang tersedia.
-- Testimoni dan sebagian FAQ masih contoh awal dan perlu diperbarui panitia.
+- Font dari Google Fonts; foto testimoni placeholder dari Unsplash. Ganti dengan foto asli di `src/content/site.ts`.
+- Footer masih menautkan `https://www.nflugm.id` (warisan situs lama); konfirmasi alamat final.
+- Testimoni dan sebagian FAQ masih contoh awal.

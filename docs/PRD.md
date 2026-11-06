@@ -5,11 +5,11 @@
 | Status | Draft final, siap implementasi |
 | Pemilik | Irgi (NFL 2026 · Serikat Mahasiswa UGM) |
 | Repo | `nflugm/website` |
-| Terakhir diperbarui | 5 November 2026 |
+| Terakhir diperbarui | 6 November 2026 (arsitektur: situs statis GitHub Pages + Apps Script, tanpa Node.js) |
 
 ## 1. Ringkasan
 
-Website NFL saat ini adalah satu halaman statis (HTML/CSS/JS) dengan tombol **Daftar** yang mengarah ke Google Forms. Dokumen ini mendefinisikan pembangunan ulang website di atas **Next.js** dengan:
+Website NFL sebelumnya adalah satu halaman statis (HTML/CSS/JS) dengan tombol **Daftar** yang mengarah ke Google Forms. Dokumen ini mendefinisikan pembangunan ulang website di atas **Next.js** yang di-*export* menjadi situs **statis** (GitHub Pages, tanpa server Node.js) dengan:
 
 1. **Struktur halaman dan arsitektur informasi mengikuti iflhub.web.id**: beranda ringkas + subhalaman program lengkap dengan registrasi.
 2. **Desain visual NFL tidak berubah**: palet hijau-emas, motif ikat, tipografi Graduate/DM Sans, ilustrasi pohon dan gunungan, komponen kartu/timeline/FAQ yang sama.
@@ -93,57 +93,60 @@ Kolom form:
 | Data diri | Nama lengkap, email aktif, WhatsApp, akun Instagram | Email valid + unik; WA format Indonesia |
 | Sekolah | Nama sekolah, kota/kabupaten, **provinsi** (38 provinsi), kelas | Wajib; provinsi menentukan **wilayah sesi Get To Know** secara otomatis |
 | Organisasi | Nama organisasi, jabatan (harus ketua/wakil sesuai kriteria), masa jabatan | Wajib |
-| Berkas | **Esai motivasi** (diketik, 450–800 kata, penghitung kata langsung), **CV** (PDF ≤ 1,5 MB), **Bukti twibbon** (JPG/PNG/WebP ≤ 2 MB, dikompresi di sisi klien) | Cek tipe via magic bytes + ukuran di server |
+| Berkas | **Esai motivasi** (diketik, 450–800 kata, penghitung kata langsung), **CV** (PDF ≤ 1,5 MB), **Bukti twibbon** (JPG/PNG/WebP ≤ 2 MB, dikompresi di sisi klien) | Cek tipe via magic bytes + ukuran di Apps Script |
 | Persetujuan | Data benar; persetujuan pemrosesan data pribadi | Wajib dicentang |
 
 - **F-5** Satu email = satu pendaftaran (cek di Spreadsheet).
-- **F-6** Proteksi spam: honeypot, waktu isi minimum, rate limit per IP.
+- **F-6** Proteksi spam (diverifikasi di Apps Script): reCAPTCHA v3, honeypot, waktu isi minimum 10 dtk, satu pendaftaran per email, batas harian. Pembatasan per-IP tidak tersedia (Apps Script tidak melihat IP).
 - **F-7** Setelah submit: modal "Pendaftaran Berhasil" berisi ID pendaftaran, instruksi cek email, dan tautan grup WhatsApp (jika dikonfigurasi).
 - **F-8** Esai diketik langsung (bukan PDF) agar menjadi Google Docs yang dapat dikomentari panitia; keputusan ini berbeda dari iflhub (PDF) dan dapat diubah.
 
 ### 6.3 Verifikasi email
-1. Server membuat token bertanda tangan HMAC (berisi ID + kedaluwarsa 48 jam), lalu meminta Apps Script mengirim email bermerek NFL.
-2. Pendaftar membuka `/verifikasi?token=…` dan menekan **Konfirmasi Email** (POST, agar tidak terpicu pemindai tautan email).
-3. Server memverifikasi, mengubah baris di Sheet: `Email Terverifikasi = Ya`, status `Menunggu Review`. Tidak ada email konfirmasi kedua (menghemat kuota MailApp); halaman hasil verifikasi cukup sebagai konfirmasi.
-4. Token kedaluwarsa → halaman menyediakan **kirim ulang** (respons generik, tanpa membocorkan apakah email terdaftar).
+1. Apps Script membuat token bertanda tangan HMAC (berisi ID + kedaluwarsa 48 jam) dan mengirim email bermerek NFL dengan tautan `https://nflugm.com/verifikasi/?token=…` (hanya tautan berasal dari `SITE_URL` yang mau dikirim).
+2. Pendaftar membuka tautan dan menekan **Konfirmasi Email** (aksi dari tombol, agar tidak terpicu pemindai tautan email).
+3. Apps Script memverifikasi dan mengubah baris di Sheet: `Email Terverifikasi = Ya`, status `Menunggu Review`. Tidak ada email konfirmasi kedua (menghemat kuota MailApp).
+4. Token kedaluwarsa → halaman menyediakan **kirim ulang** (respons selalu sama, tanpa membocorkan apakah email terdaftar; jeda 2 menit per alamat).
 
 ### 6.4 Portal panitia (privat)
-- **F-9 Akses**: **satu token universal** (env `PANITIA_TOKEN`, minimal 20 karakter) tanpa akun per orang; panitia memasukkan token (dan opsional namanya) di halaman masuk. Token dibandingkan dengan waktu-konstan, sesi berupa cookie `HttpOnly`/`Secure`/`SameSite=Lax` bertanda tangan (JWT HS256, 8 jam) yang kuncinya diturunkan dari `AUTH_SECRET` + token, sehingga **mengganti token mengeluarkan semua sesi**. Tanpa `PANITIA_TOKEN` portal tertutup (fail closed). Semua rute `/panitia/*` dan `/api/panitia/*` dilindungi di lapisan proxy dan di setiap handler (defense in depth). Tanpa sesi → redirect ke halaman token / 401. Percobaan token dibatasi 10 per 15 menit per IP.
+- **F-9 Akses**: **satu token universal** (Script property `PANITIA_TOKEN`, minimal 20 karakter) tanpa akun per orang. Panitia memasukkan token (dan opsional nama) di `/panitia/login/`; Apps Script membandingkannya dengan waktu-konstan lalu mengembalikan **sesi bertanda tangan HMAC** (8 jam; kunci = `AUTH_SECRET` + token, sehingga **mengganti token mengeluarkan semua sesi**) yang disimpan di `sessionStorage` browser dan dikirim di setiap aksi panitia. Tanpa `PANITIA_TOKEN` portal tertutup (fail closed). Kegagalan login dibatasi secara global (10 per 15 menit) karena IP tidak terlihat. **Pemeriksaan sesi yang sebenarnya selalu di Apps Script**; gerbang di halaman hanya kenyamanan karena situs statis tidak memuat data pendaftar.
 - **F-10 Hak akses**: seluruh panitia setara (skor, catatan, semua status, kirim ulang verifikasi, kirim email hasil). Konsekuensi yang diterima: satu token berarti tidak ada pembatasan atau jejak audit per orang; kolom *Direview Oleh* berisi nama yang diketik sendiri (default "Panitia") dan hanya penanda. Bila token bocor atau panitia berganti, ganti `PANITIA_TOKEN`.
-- **F-11 Antrean**: tabel pendaftar dengan pencarian (nama/sekolah/email), filter status/wilayah/provinsi, urut skor/waktu, kartu rekap (total, terverifikasi, perlu review, lolos).
-- **F-12 Detail**: data diri + sekolah + organisasi, esai (dibaca dari Google Docs), pratinjau CV (PDF tertanam) dan twibbon (gambar), tombol buka di Drive/Docs.
-- **F-13 Penilaian**: rubrik skor 1–5 untuk *Esai & motivasi*, *Rekam jejak kepemimpinan (CV)*, *Kontribusi/dampak*, total otomatis; catatan reviewer; status; nama pengisi (dari halaman masuk) + waktu otomatis.
-- **F-14 Realtime dua arah**: portal polling tiap 5 detik; tulis dari portal langsung ke Sheet via Sheets API; edit manual di Sheet tampil di portal ≤ 10 dtk. Indikator "Live". Catatan reviewer ditambahkan juga ke Google Docs esai via Docs API.
-- **F-15 Konflik**: penyimpanan memakai *optimistic concurrency* (`Diperbarui Pada`); bila reviewer lain sudah mengubah baris, tampil peringatan dan data terbaru, bukan menimpa diam-diam.
-- **F-16 Email hasil**: panitia dapat mengirim email Lolos/Cadangan/Tidak Lolos lewat Apps Script (sekali per pendaftar; dicatat di Sheet).
+- **F-11 Antrean**: tabel pendaftar dengan pencarian (nama/sekolah/email), filter status/wilayah, urut skor/waktu, kartu rekap (total, terverifikasi, perlu review, lolos).
+- **F-12 Detail**: data diri + sekolah + organisasi, esai (dibaca dari Google Docs), pratinjau CV (PDF) dan twibbon (gambar) yang diambil sebagai base64 lewat Apps Script lalu ditampilkan dari `blob:` lokal, tombol buka di Drive/Docs.
+- **F-13 Penilaian**: rubrik skor 1–5 untuk *Esai & motivasi*, *Rekam jejak kepemimpinan (CV)*, *Kontribusi/dampak*, total otomatis; catatan reviewer; status; nama pengisi + waktu otomatis.
+- **F-14 Realtime dua arah**: portal memanggil `poll` tiap 8 detik (hanya saat tab terlihat); Apps Script menjawab ringan (`changed:false`) selama penanda revisi `REV` tidak berubah. Tulis dari portal langsung ke Sheet; edit manual di Sheet menaikkan `REV` lewat trigger `onSheetEdit` sehingga tampil di portal ≤ ~10 dtk. Indikator "Live". Catatan reviewer juga ditambahkan ke Google Docs esai.
+- **F-15 Konflik**: penyimpanan memakai *optimistic concurrency* (`Diperbarui Pada`, selalu naik); bila reviewer lain sudah mengubah baris, tampil peringatan dan data terbaru, bukan menimpa diam-diam. Penulisan diserialkan dengan `LockService`.
+- **F-16 Email hasil**: panitia dapat mengirim email Lolos/Cadangan/Tidak Lolos (sekali per pendaftar kecuali "kirim lagi"; dicatat di Sheet).
 
-## 7. Integrasi Google
+## 7. Arsitektur
 
 ```
-Browser ──► Next.js (Node runtime)
-              ├─ Sheets API  (service account) ── baca/tulis tabel "Pendaftar"      ┐
-              ├─ Docs API    (service account) ── baca esai, tambah catatan reviewer ├─ Google Spreadsheet + folder Drive
-              ├─ Drive API   (service account) ── stream CV/twibbon ke portal        ┘
-              └─ Apps Script Web App (secret) ─ buat folder+Docs+berkas di Drive (milik akun panitia),
-                                               kirim email verifikasi / hasil
-Google Sheet ◄── Apps Script (menu "NFL", setup sheet, kirim email hasil massal)
+Browser ──► GitHub Pages (situs statis hasil `next build` → out/, sertifikat HTTPS otomatis)
+   │
+   └──► Apps Script Web App  (satu-satunya backend; POST text/plain JSON; "Execute as: Me")
+          ├─ SpreadsheetApp  ── tabel "Pendaftar" (sumber kebenaran)
+          ├─ DriveApp / DocumentApp ── folder pendaftar, CV, twibbon, Docs esai + catatan reviewer
+          ├─ MailApp ── email verifikasi / hasil
+          ├─ UrlFetchApp ── verifikasi reCAPTCHA v3
+          ├─ LockService · CacheService · PropertiesService ── antrean tulis, batas laju, rahasia & penanda revisi
+          └─ trigger onEdit ── menjaga total skor + penanda revisi saat Sheet diedit manual
 ```
 
-**Pembagian peran dan alasannya**
-- **Apps Script menulis berkas ke Drive dan mengirim email**, karena berjalan sebagai akun panitia: kuota Drive milik akun tersebut (service account tidak punya kuota penyimpanan untuk Gmail biasa) dan email keluar dari alamat resmi NFL.
-- **Sheets API** untuk baca/tulis cepat dan terstruktur; **Docs API** untuk membaca isi esai dan menambah catatan reviewer ke dokumen; **Drive API** untuk menayangkan berkas ke portal secara aman (tidak ada tautan publik).
-- Sheet adalah **sumber kebenaran**; website tidak punya database sendiri.
+**Mengapa Apps Script saja**: berjalan sebagai akun panitia (kuota Drive & alamat email resmi milik akun tersebut), tanpa service account, kunci JSON, proyek Cloud, maupun server. Rahasia hanya ada di Script properties; situs statis tidak memuat rahasia apa pun (variabel `NEXT_PUBLIC_*` bersifat publik).
 
-**Skema Sheet `Pendaftar`** (baris 1 = header, dibuat otomatis)
+**Kontrak API** (`POST` ke URL `/exec`, `Content-Type: text/plain`, body `{action, payload, session}`; selalu HTTP 200 dengan `{ok:true,data}` atau `{ok:false,code,error,…}`):
+publik: `getConfig`, `register`, `verifyEmail`, `resendVerification`, `panitiaLogin`; panitia (butuh `session`): `poll`, `get`, `review`, `getFile`, `resendToRegistrant`, `sendDecision`. Klien: `src/lib/client/api.ts`. Server: `apps-script/Code.gs`. Konstanta dan validasi dijaga identik oleh `tests/gas/parity.test.ts`.
+
+**Skema Sheet `Pendaftar`** (baris 1 = header, dibuat `setupSheet()`)
 
 `ID · Waktu Daftar · Nama · Email · WhatsApp · Instagram · Sekolah · Kota/Kab · Provinsi · Wilayah · Kelas · Organisasi · Jabatan · Masa Jabatan · Link Folder · Link Esai (Docs) · Link CV · Link Twibbon · Email Terverifikasi · Waktu Verifikasi · Status Email Verifikasi · Skor Esai · Skor Kepemimpinan · Skor Kontribusi · Total Skor · Status Seleksi · Catatan Reviewer · Direview Oleh · Diperbarui Pada · Email Hasil Terkirim`
 
 **Status Seleksi**: `Menunggu Verifikasi Email → Menunggu Review → Sedang Direview → Lolos | Cadangan | Tidak Lolos`.
 
 **Batasan yang harus diketahui**
-- Kuota Sheets API default 60 baca/menit/pengguna → server menyatukan pembacaan dengan cache 4 detik sehingga banyak reviewer tetap aman.
 - `MailApp` Gmail biasa **100 penerima/hari** (Workspace 1.500/hari). Bila pendaftar > 100/hari, gunakan akun Workspace UGM; kegagalan terkirim dicatat di `Status Email Verifikasi` dan dapat dikirim ulang dari portal.
-- Total berkas per pendaftaran dibatasi 3,5 MB secara bawaan (`MAX_TOTAL_UPLOAD_MB`; CV ≤ 1,5 MB + twibbon ≤ 2 MB). Batas body di Hostinger belum diuji; naikkan hanya setelah dicoba di produksi.
+- Total berkas per pendaftaran dibatasi 3,5 MB (CV ≤ 1,5 MB + twibbon ≤ 2 MB), dikirim sebagai base64 dalam JSON.
+- Apps Script tidak menampilkan IP pengunjung dan tidak dapat mengirim header/cookie kustom → pembatasan laju bersifat global dan sesi memakai token di `sessionStorage` (bukan cookie `HttpOnly`).
+- Kuota waktu eksekusi harian Apps Script (akun Gmail biasa ±6 jam) cukup untuk polling ringan beberapa panitia; lihat `docs/SETUP-GOOGLE.md`.
 
 ## 8. Animasi dan interaksi (terinspirasi eduardbodak.com)
 
@@ -165,22 +168,23 @@ Aturan: semua animasi dimatikan pada `prefers-reduced-motion`; konten tetap terl
 
 ## 9. Keamanan dan privasi
 
-- Data peserta di bawah umur: kumpulkan seperlunya, persetujuan eksplisit, kebijakan privasi singkat di form, akses hanya panitia pemegang token (selaras UU PDP No. 27/2022).
-- Berkas tidak pernah dibuat publik; portal menayangkan lewat proxy ber-autentikasi dengan `Cache-Control: private, no-store`.
-- Secret (`AUTH_SECRET`, `APPS_SCRIPT_SECRET`, kunci service account) hanya di env server, tidak pernah dikirim ke klien atau di-commit.
-- Validasi server-side (zod), pembatasan tipe berkas via magic bytes, sanitasi output (React escape; esai dirender sebagai teks), proteksi formula-injection di Sheet (semua tulisan memakai `valueInputOption: RAW`, sehingga isi yang diawali `= + - @` tidak pernah dievaluasi sebagai rumus), header keamanan (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors`), rate limit login dan registrasi, perbandingan secret *timing-safe*.
-- Masuk portal: token acak panjang (≥ 20 karakter) dibandingkan lewat hash dengan waktu-konstan, jeda 400 ms tiap kegagalan, pembatasan 10 percobaan/15 menit per IP, portal tertutup bila token belum dikonfigurasi, mengganti token mencabut semua sesi.
+- Data peserta di bawah umur: kumpulkan seperlunya, persetujuan eksplisit, akses hanya panitia pemegang token (selaras UU PDP No. 27/2022).
+- Berkas tidak pernah dibuat publik; hanya terbaca lewat aksi `getFile` yang butuh sesi panitia, ditampilkan dari `blob:` lokal.
+- Rahasia (`AUTH_SECRET`, `PANITIA_TOKEN`, `RECAPTCHA_SECRET`, `ROOT_FOLDER_ID`) hanya di Script properties; repo dan situs tidak memuat rahasia.
+- Validasi di Apps Script (cermin skema zod di klien), tipe berkas via magic bytes (byte `base64Decode` bertanda diperhitungkan), kolom Sheet berformat teks `@` sebelum menulis (isi berawalan `= + - @` tidak pernah dievaluasi sebagai rumus), React meng-escape semua teks, HTML email di-escape, perbandingan token/secret waktu-konstan (via hash), token verifikasi dan sesi dipisah tujuannya (`verify.` vs `session.`), reCAPTCHA v3 (skor, aksi, hostname), honeypot, jeda isi minimum, satu pendaftaran per email, batas harian, tautan email hanya dari `SITE_URL`.
+- Hosting statis: CSP lewat `<meta>` (tanpa `frame-ancestors`; portal menolak iframe lewat skrip), `Referrer-Policy: no-referrer` untuk halaman verifikasi, `script-src 'unsafe-inline'` diperlukan hidrasi Next.
+- Masuk portal: token acak panjang (≥ 20 karakter), jeda 400 ms tiap kegagalan, batas 10 gagal/15 menit global, portal tertutup bila token belum dikonfigurasi, mengganti token mencabut semua sesi.
 
 ## 10. Persyaratan non-fungsional
 
-- **Performa**: halaman publik di-prerender statis; gambar lewat `next/image`; JS animasi di-split dan hanya aktif di klien; `LCP < 2.5 dtk` pada 4G.
+- **Performa**: semua halaman publik statis; JS animasi hanya aktif di klien; `LCP < 2.5 dtk` pada 4G.
 - **Aksesibilitas**: WCAG 2.2 AA — fokus terlihat, label form, `aria-live` untuk error/sukses, modal dengan focus trap dan Esc, kontras mengikuti palet asli.
 - **Responsif**: breakpoint sama dengan CSS lama (1100px, 760px); form dan portal nyaman di ponsel.
-- **Operasional**: driver penyimpanan `google` (produksi) dan `local` (pengembangan/CI, tanpa kredensial); build lolos `lint`, `typecheck`, dan uji unit.
+- **Operasional**: tanpa server; build lolos `lint`, `typecheck`, uji unit (termasuk `Code.gs` asli di sandbox) dan uji browser; deploy lewat GitHub Actions.
 
-## 11. Konfigurasi (env)
+## 11. Konfigurasi
 
-Lihat `.env.example`. Ringkas: `STORAGE_DRIVER`, `SITE_URL`, `AUTH_SECRET`, `PANITIA_TOKEN`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SHEET_ID`, `GOOGLE_DRIVE_FOLDER_ID`, `APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRET`, `REGISTRATION_OPEN`, `REGISTRATION_DEADLINE`, `WHATSAPP_GROUP_URL`. Panduan langkah demi langkah: `docs/SETUP-GOOGLE.md`.
+Sisi situs (publik, saat build): `NEXT_PUBLIC_APPS_SCRIPT_URL`, `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`, `NEXT_PUBLIC_SITE_URL` (lihat `.env.example`). Sisi Apps Script (Script properties): `AUTH_SECRET`, `PANITIA_TOKEN`, `ROOT_FOLDER_ID`, `SITE_URL`, `RECAPTCHA_SECRET`, `REGISTRATION_OPEN`, `REGISTRATION_DEADLINE`, `WHATSAPP_GROUP_URL`, dll. Panduan: `docs/SETUP-GOOGLE.md` dan `docs/DEPLOY-GITHUB-PAGES.md`.
 
 ## 12. Rencana rilis
 
@@ -188,26 +192,28 @@ Lihat `.env.example`. Ringkas: `STORAGE_DRIVER`, `SITE_URL`, `AUTH_SECRET`, `PAN
 |---|---|---|
 | M1 | Port situs ke Next.js (kelas CSS sama), struktur beranda + `/nfl-2026` | Tampilan section lama identik pada 3 lebar layar |
 | M2 | Animasi scroll/kartu | Reduced-motion & no-JS terverifikasi |
-| M3 | Pendaftaran + verifikasi email + driver `local` | E2E lokal lulus |
-| M4 | Driver Google + Apps Script | Uji dengan kredensial asli (butuh input Irgi) |
+| M3 | Pendaftaran + verifikasi email | Uji browser lulus |
+| M4 | Backend Apps Script + export statis | Uji harness `Code.gs` + uji browser terhadap mock lulus; uji dengan kredensial asli (butuh akun panitia) |
 | M5 | Portal panitia | Masuk dengan token, review, simpan, realtime, konflik terverifikasi |
-| M6 | Hardening, dokumentasi, deploy | Checklist keamanan lulus |
+| M6 | Hardening, dokumentasi, deploy GitHub Pages | Checklist keamanan dan uji akhir lulus di nflugm.com |
 
 ## 13. Risiko dan asumsi
 
 | Risiko / asumsi | Mitigasi |
 |---|---|
-| Integrasi Google tidak bisa diuji penuh tanpa kredensial asli | Driver `local` yang berkontrak sama + panduan setup + skrip `setupSheet()`; uji integrasi dilakukan Irgi saat kredensial tersedia |
+| Layanan Google (Drive/Docs/Mail/reCAPTCHA) hanya dapat diuji penuh dengan akun asli | Code.gs diuji di sandbox dengan tiruan yang meniru perilaku penting (byte bertanda, format sel, batas grid, lock); uji akhir `SETUP-GOOGLE.md` bagian 5 dijalankan setelah deploy |
+| Perilaku CORS/redirect Web App sungguhan | Uji `curl` dengan header Origin (bagian 5 langkah 2) dan uji pendaftaran nyata sebelum diumumkan |
 | Kuota email Gmail 100/hari | Gunakan Workspace; status gagal tercatat; kirim ulang dari portal |
-| GitHub Pages tidak bisa menjalankan API route | Hosting di **Hostinger Node.js** (keputusan Irgi); DNS domain perlu diarahkan ke Hostinger saat go-live |
+| Kuota waktu eksekusi Apps Script | Polling ringan, berhenti saat tab tersembunyi; pantau di dashboard Apps Script |
+| Pelajar menunda sampai menit akhir (lonjakan) | Halaman statis; penulisan diserialkan lock (±1–3 dtk/pendaftar), batas harian dapat diatur |
 | `gambar-4.jpeg` dirujuk skrip lama tetapi tidak ada di repo | Galeri memakai 4 foto yang ada; tambah berkas lalu daftarkan di `src/content/site.ts` |
 | Foto/testimoni masih placeholder | Tetap diberi label placeholder sampai diganti panitia |
-| Pelajar menunda sampai menit akhir (lonjakan trafik) | Halaman statis + API ringan; Sheets append atomik |
+| `site.websiteUrl` di footer masih `https://www.nflugm.id` (warisan situs lama) | Konfirmasi alamat final; ubah di `src/content/site.ts` |
 
 ## 14. Pertanyaan terbuka (butuh keputusan/data dari Irgi)
 
-1. Kredensial Google: service account (Sheets/Docs/Drive API), Spreadsheet & folder Drive target, deployment Apps Script, serta akun pengirim email (Gmail biasa vs Workspace).
-2. Siapa saja yang menerima `PANITIA_TOKEN` dan lewat kanal apa (token dibuat dengan `npm run generate-token`).
+1. Pembuatan Spreadsheet/folder/Apps Script + reCAPTCHA oleh akun panitia (langkah di `docs/SETUP-GOOGLE.md`), serta akun pengirim email (Gmail biasa vs Workspace).
+2. Siapa saja yang menerima `PANITIA_TOKEN` dan lewat kanal apa.
 3. Tanggal registrasi, screening, pengumuman, dan lokasi camp; tautan grup WhatsApp resmi.
 4. Konfirmasi berkas wajib (esai, CV, twibbon) dan rentang kata esai (diasumsikan mengikuti iflhub: 450–800 kata).
-5. Domain produksi final di Hostinger (`nflugm.com` atau `www.nflugm.id`) untuk `SITE_URL`.
+5. Alamat final situs untuk footer (`nflugm.com` atau `www.nflugm.id`).

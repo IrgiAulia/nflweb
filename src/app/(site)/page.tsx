@@ -6,10 +6,6 @@ import { Issues } from '@/components/home/Issues';
 import { ProgramFeature } from '@/components/home/ProgramFeature';
 import { Stories } from '@/components/home/Stories';
 import { Partners } from '@/components/Partners';
-import { getRegistrationState } from '@/lib/status';
-
-// Status pendaftaran (buka/tutup + batas akhir) disegarkan tiap menit tanpa deploy ulang.
-export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: { absolute: 'Nusantara Future Leaders 2026' },
@@ -17,13 +13,12 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  const state = getRegistrationState();
   return (
     <>
       <Hero />
       <About />
       <Issues />
-      <ProgramFeature state={state} />
+      <ProgramFeature />
       <Stories />
       <CtaBand />
       <Partners />
