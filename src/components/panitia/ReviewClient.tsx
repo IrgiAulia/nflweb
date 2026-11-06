@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LiveBadge } from '@/components/panitia/LiveBadge';
+import { usePortal } from '@/components/panitia/PortalShell';
 import { useLive } from '@/components/panitia/useLive';
+import { ApiFailure, getEssay, getFile, pollRegistration, resendToRegistrant, reviewRegistration, sendDecision } from '@/lib/client/api';
 import { FINAL_STATUSES, MAX_TOTAL_SCORE, SCORE_CRITERIA, STATUSES, computeTotal, type Registration, type SelectionStatus } from '@/lib/registration/types';
 
 interface Draft {
@@ -22,9 +24,38 @@ const fmtFull = (iso: string) => {
 };
 const isHttp = (u: string) => u.startsWith('http');
 
-export function ReviewClient({ id }: { id: string }) {
-  const router = useRouter();
-  const { data, error, updatedAt } = useLive<{ registration: Registration }>(`/api/panitia/registrations/${id}?essay=0`, { intervalMs: 5000 });
+type FileKindKey = 'cv' | 'twibbon';
+interface FileState {
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  url?: string;
+  filename?: string;
+  error?: string;
+}
+
+function base64ToBlobUrl(base64: string, mime: string): string {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes], { type: mime }));
+}
+
+/** Situs statis: ID pendaftar dibaca dari query string (/panitia/pendaftar/?id=NFL26-XXXXXX). */
+export function ReviewClient() {
+  const id = useSearchParams().get('id') ?? '';
+  if (!/^NFL26-[A-Z2-9]{6}$/.test(id)) {
+    return (
+      <div className="pt-card">
+        <p>ID pendaftar tidak valid.</p>
+        <Link href="/panitia/" className="pt-btn">← Kembali ke antrean</Link>
+      </div>
+    );
+  }
+  return <Review key={id} id={id} />;
+}
+
+function Review({ id }: { id: string }) {
+  const { session, handleAuthError } = usePortal();
+  const { data, error, updatedAt, refresh } = useLive((rev, signal) => pollRegistration(session, id, rev, signal), { intervalMs: 8000, onError: handleAuthError });
   const [essay, setEssay] = useState<{ text: string | null; error: boolean; loading: boolean }>({ text: null, error: false, loading: true });
   const [base, setBase] = useState<Registration | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -32,7 +63,9 @@ export function ReviewClient({ id }: { id: string }) {
   const [conflict, setConflict] = useState<Registration | null>(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-  const [tab, setTab] = useState<'cv' | 'twibbon'>('cv');
+  const [tab, setTab] = useState<FileKindKey>('cv');
+  const [files, setFiles] = useState<Record<FileKindKey, FileState>>({ cv: { status: 'idle' }, twibbon: { status: 'idle' } });
+  const blobUrls = useRef<string[]>([]);
   const [busy, setBusy] = useState('');
   const baseRef = useRef<Registration | null>(null);
   const draftRef = useRef<Draft | null>(null);
@@ -48,18 +81,45 @@ export function ReviewClient({ id }: { id: string }) {
 
   const loadEssay = useCallback(async () => {
     try {
-      const res = await fetch(`/api/panitia/registrations/${id}`, { cache: 'no-store' });
-      if (res.status === 401) return void router.replace('/panitia/login');
-      const body = await res.json();
+      const body = await getEssay(session, id);
       setEssay({ text: body.essay ?? '', error: Boolean(body.essayError), loading: false });
-    } catch {
+    } catch (err) {
+      if (handleAuthError(err)) return;
       setEssay({ text: null, error: true, loading: false });
     }
-  }, [id, router]);
+  }, [session, id, handleAuthError]);
   useEffect(() => {
     const t = window.setTimeout(() => void loadEssay(), 0);
     return () => window.clearTimeout(t);
   }, [loadEssay]);
+
+  // Berkas diambil sebagai base64 lewat Apps Script lalu ditampilkan dari blob: lokal (Drive pendaftar tidak dibuka publik).
+  const loadFile = useCallback(
+    async (kind: FileKindKey) => {
+      setFiles((f) => ({ ...f, [kind]: { status: 'loading' } }));
+      try {
+        const file = await getFile(session, id, kind);
+        const url = base64ToBlobUrl(file.base64, file.mime);
+        blobUrls.current.push(url);
+        setFiles((f) => ({ ...f, [kind]: { status: 'ready', url, filename: file.filename } }));
+      } catch (err) {
+        if (handleAuthError(err)) return;
+        setFiles((f) => ({ ...f, [kind]: { status: 'error', error: err instanceof ApiFailure ? err.message : 'Berkas gagal dimuat' } }));
+      }
+    },
+    [session, id, handleAuthError],
+  );
+  useEffect(() => {
+    if (!base) return;
+    const hasFile = isHttp(tab === 'cv' ? base.cvUrl : base.twibbonUrl);
+    if (!hasFile || files[tab].status !== 'idle') return;
+    const t = window.setTimeout(() => void loadFile(tab), 0);
+    return () => window.clearTimeout(t);
+  }, [tab, base, files, loadFile]);
+  useEffect(() => {
+    const urls = blobUrls.current;
+    return () => urls.forEach((u) => URL.revokeObjectURL(u));
+  }, []);
 
   // Sinkronkan data live: otomatis diterapkan bila belum ada perubahan lokal; bila ada, tampilkan banner.
   useEffect(() => {
@@ -73,6 +133,8 @@ export function ReviewClient({ id }: { id: string }) {
       return;
     }
     if (incoming.updatedAt === b.updatedAt) {
+      // Penilaian sama; kolom lain (status email, email hasil terkirim) bisa berubah tanpa mengubah versi penilaian.
+      if (JSON.stringify(incoming) !== JSON.stringify(b)) setBase(incoming);
       setRemote(null);
       return;
     }
@@ -101,25 +163,16 @@ export function ReviewClient({ id }: { id: string }) {
     if (!draft) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/panitia/registrations/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...draft, expectedUpdatedAt: expected }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (res.ok) {
-        setBase(body.registration);
-        setDraft(toDraft(body.registration));
-        setRemote(null);
-        setConflict(null);
-        notify('ok', 'Tersimpan ke Spreadsheet');
-      } else if (res.status === 409 && body.conflict) {
-        setConflict(body.registration);
-      } else {
-        notify('err', body.error || 'Gagal menyimpan');
-      }
-    } catch {
-      notify('err', 'Koneksi terputus. Penilaian belum tersimpan.');
+      const { registration } = await reviewRegistration(session, id, draft, expected);
+      setBase(registration);
+      setDraft(toDraft(registration));
+      setRemote(null);
+      setConflict(null);
+      notify('ok', 'Tersimpan ke Spreadsheet');
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      if (err instanceof ApiFailure && err.code === 'conflict' && err.extra.registration) setConflict(err.extra.registration as Registration);
+      else notify('err', err instanceof ApiFailure ? err.message : 'Gagal menyimpan');
     } finally {
       setSaving(false);
     }
@@ -129,9 +182,12 @@ export function ReviewClient({ id }: { id: string }) {
     if (!window.confirm(type === 'verification' ? 'Kirim ulang email verifikasi ke pendaftar?' : 'Kirim email hasil seleksi ke pendaftar? Tindakan ini tidak dapat dibatalkan.')) return;
     setBusy(type);
     try {
-      const res = await fetch(`/api/panitia/registrations/${id}/email`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type }) });
-      const body = await res.json().catch(() => ({}));
-      notify(res.ok ? 'ok' : 'err', res.ok ? 'Email terkirim' : body.error || 'Email gagal dikirim');
+      if (type === 'verification') await resendToRegistrant(session, id);
+      else await sendDecision(session, id, Boolean(base?.decisionEmailSentAt));
+      notify('ok', 'Email terkirim');
+      void refresh();
+    } catch (err) {
+      if (!handleAuthError(err)) notify('err', err instanceof ApiFailure ? err.message : 'Email gagal dikirim');
     } finally {
       setBusy('');
     }
@@ -141,7 +197,7 @@ export function ReviewClient({ id }: { id: string }) {
     return (
       <div className="pt-card">
         <p>{error ? `Tidak dapat memuat pendaftar: ${error}` : 'Memuat data pendaftar…'}</p>
-        <Link href="/panitia" className="pt-btn">← Kembali ke antrean</Link>
+        <Link href="/panitia/" className="pt-btn">← Kembali ke antrean</Link>
       </div>
     );
   }
@@ -153,7 +209,7 @@ export function ReviewClient({ id }: { id: string }) {
     <>
       <div className="pt-head">
         <div>
-          <Link href="/panitia" className="pt-back">← Antrean</Link>
+          <Link href="/panitia/" className="pt-back">← Antrean</Link>
           <h1>{base.fullName}</h1>
           <p>{base.id} · mendaftar {fmtFull(base.createdAt)}</p>
         </div>
@@ -220,16 +276,26 @@ export function ReviewClient({ id }: { id: string }) {
                 <button role="tab" aria-selected={tab === 'twibbon'} onClick={() => setTab('twibbon')}>Twibbon</button>
               </div>
             </div>
-            {(tab === 'cv' ? base.cvUrl : base.twibbonUrl) ? (
+            {isHttp(tab === 'cv' ? base.cvUrl : base.twibbonUrl) ? (
               <>
-                {tab === 'cv' ? (
-                  <iframe className="pt-viewer" title={`CV ${base.fullName}`} src={`/api/panitia/files/${base.id}?kind=cv`} />
+                {files[tab].status === 'ready' && files[tab].url ? (
+                  tab === 'cv' ? (
+                    <iframe className="pt-viewer" title={`CV ${base.fullName}`} src={files[tab].url} />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="pt-image" alt={`Bukti twibbon ${base.fullName}`} src={files[tab].url} />
+                  )
+                ) : files[tab].status === 'error' ? (
+                  <p className="pt-muted">
+                    {files[tab].error} <button className="pt-link" type="button" onClick={() => void loadFile(tab)}>Coba lagi</button>
+                  </p>
                 ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="pt-image" alt={`Bukti twibbon ${base.fullName}`} src={`/api/panitia/files/${base.id}?kind=twibbon`} />
+                  <p className="pt-muted">Memuat berkas…</p>
                 )}
                 <div className="pt-file-links">
-                  <a className="pt-link" href={`/api/panitia/files/${base.id}?kind=${tab}`} target="_blank" rel="noopener noreferrer">Buka di tab baru ↗</a>
+                  {files[tab].url && (
+                    <a className="pt-link" href={files[tab].url} target="_blank" rel="noopener noreferrer" download={files[tab].filename}>Unduh / buka di tab baru ↗</a>
+                  )}
                   {isHttp(base.folderUrl) && <a className="pt-link" href={base.folderUrl} target="_blank" rel="noopener noreferrer">Folder Google Drive ↗</a>}
                 </div>
               </>

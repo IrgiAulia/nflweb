@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { ApiFailure, resendVerification, verifyEmail } from '@/lib/client/api';
 
 type State = 'ready' | 'working' | 'verified' | 'already' | 'expired' | 'invalid' | 'error';
 
@@ -9,7 +11,9 @@ type State = 'ready' | 'working' | 'verified' | 'already' | 'expired' | 'invalid
  * Verifikasi memakai tombol (POST), bukan efek otomatis saat halaman dibuka,
  * agar pemindai tautan di klien email tidak memverifikasi atas nama pendaftar.
  */
-export function VerifyClient({ token }: { token: string }) {
+export function VerifyClient() {
+  // Situs statis: token dibaca dari query string di browser (/verifikasi/?token=…), bukan di server.
+  const token = useSearchParams().get('token') ?? '';
   const [state, setState] = useState<State>(token ? 'ready' : 'invalid');
   const [name, setName] = useState('');
   const [resendMsg, setResendMsg] = useState('');
@@ -18,14 +22,12 @@ export function VerifyClient({ token }: { token: string }) {
   async function confirm() {
     setState('working');
     try {
-      const res = await fetch('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok) {
-        setName(data.name || '');
-        setState(data.status === 'already' ? 'already' : 'verified');
-      } else setState(data.status === 'expired' ? 'expired' : data.status === 'error' ? 'error' : 'invalid');
-    } catch {
-      setState('error');
+      const data = await verifyEmail(token);
+      setName(data.name || '');
+      setState(data.status === 'already' ? 'already' : 'verified');
+    } catch (err) {
+      if (err instanceof ApiFailure && (err.code === 'expired' || err.code === 'invalid')) setState(err.code);
+      else setState('error');
     }
   }
 
@@ -35,11 +37,10 @@ export function VerifyClient({ token }: { token: string }) {
     setResending(true);
     setResendMsg('');
     try {
-      const res = await fetch('/api/register/resend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
-      const data = await res.json().catch(() => ({}));
-      setResendMsg(data.message || data.error || 'Permintaan diproses.');
-    } catch {
-      setResendMsg('Koneksi terputus. Coba lagi.');
+      const data = await resendVerification(email);
+      setResendMsg(data.message || 'Permintaan diproses.');
+    } catch (err) {
+      setResendMsg(err instanceof ApiFailure ? err.message : 'Koneksi terputus. Coba lagi.');
     } finally {
       setResending(false);
     }

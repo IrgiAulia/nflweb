@@ -1,0 +1,60 @@
+name: Deploy ke GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Satu deploy dalam satu waktu; deploy yang sedang berjalan tidak dibatalkan agar situs tidak setengah terbarui.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_APPS_SCRIPT_URL: ${{ vars.NEXT_PUBLIC_APPS_SCRIPT_URL }}
+      NEXT_PUBLIC_RECAPTCHA_SITE_KEY: ${{ vars.NEXT_PUBLIC_RECAPTCHA_SITE_KEY }}
+      NEXT_PUBLIC_SITE_URL: https://nflugm.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pastikan konfigurasi publik terisi (jangan deploy situs tanpa backend)
+        run: |
+          case "$NEXT_PUBLIC_APPS_SCRIPT_URL" in
+            https://script.google.com/macros/s/*/exec|https://script.google.com/a/macros/*/s/*/exec) ;;
+            *) echo "::error::Variabel repo NEXT_PUBLIC_APPS_SCRIPT_URL kosong atau bukan URL Web App Apps Script (…/exec)"; exit 1 ;;
+          esac
+          [ -n "$NEXT_PUBLIC_RECAPTCHA_SITE_KEY" ] || { echo "::error::Variabel repo NEXT_PUBLIC_RECAPTCHA_SITE_KEY belum diisi"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Periksa keluaran
+        run: |
+          test -f out/index.html && test -f out/.nojekyll && test "$(cat out/CNAME)" = "nflugm.com"
+          grep -rqF "$NEXT_PUBLIC_APPS_SCRIPT_URL" out/_next || { echo "::error::URL Apps Script tidak tertanam di build"; exit 1; }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

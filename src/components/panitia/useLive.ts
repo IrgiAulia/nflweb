@@ -1,85 +1,92 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { LiveResult } from '@/lib/client/api';
 
 interface Options {
   intervalMs?: number;
   enabled?: boolean;
+  /** Dipanggil bila server menolak sesi (kedaluwarsa / token panitia diganti). */
+  onError?: (err: unknown) => void;
 }
 
 /**
- * Polling "realtime": ambil ulang tiap `intervalMs`, hemat bandwidth lewat ETag, berhenti saat tab tersembunyi,
- * langsung menyegarkan saat tab kembali aktif, dan mundur (backoff) bila server/penyimpanan bermasalah.
+ * Polling "realtime" ke Apps Script. Server hanya menjawab ringan ({changed:false}) selama penanda revisi (`rev`)
+ * tidak berubah; polling berhenti saat tab tersembunyi, segera menyegarkan saat tab kembali aktif, dan melambat
+ * (backoff) bila server bermasalah. `load` selalu memakai versi terbaru tanpa mengulang langganan.
  */
-export function useLive<T>(url: string, { intervalMs = 5000, enabled = true }: Options = {}) {
-  const router = useRouter();
+export function useLive<T>(load: (rev: string | null, signal: AbortSignal) => Promise<LiveResult<T>>, { intervalMs = 8000, enabled = true, onError }: Options = {}) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState('');
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
-  const etag = useRef<string | null>(null);
+  const rev = useRef<string | null>(null);
   const failures = useRef(0);
-  const timer = useRef<number | null>(null);
   const inflight = useRef(false);
+  const loadRef = useRef(load);
+  const onErrorRef = useRef(onError);
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => {
+    loadRef.current = load;
+    onErrorRef.current = onError;
+  });
 
-  const load = useCallback(async () => {
+  const refresh = useCallback(async () => {
     if (inflight.current) return;
     inflight.current = true;
+    const ctrl = new AbortController();
+    abort.current = ctrl;
     try {
-      const res = await fetch(url, { cache: 'no-store', headers: etag.current ? { 'If-None-Match': etag.current } : undefined });
-      if (res.status === 401) {
-        router.replace('/panitia/login');
-        return;
+      const res = await loadRef.current(rev.current, ctrl.signal);
+      if (ctrl.signal.aborted) return;
+      rev.current = res.rev;
+      if (res.changed) {
+        const { rev: _rev, changed: _changed, ...rest } = res;
+        void _rev;
+        void _changed;
+        setData(rest as T);
       }
-      if (res.status === 304) {
-        setUpdatedAt(Date.now());
-        setError('');
-      } else if (res.ok) {
-        etag.current = res.headers.get('ETag');
-        setData((await res.json()) as T);
-        setUpdatedAt(Date.now());
-        setError('');
-      } else {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || `HTTP ${res.status}`);
-      }
+      setUpdatedAt(Date.now());
+      setError('');
       failures.current = 0;
     } catch (e) {
+      if (ctrl.signal.aborted) return;
       failures.current += 1;
       setError(e instanceof Error ? e.message : 'Gagal memuat');
+      onErrorRef.current?.(e);
     } finally {
       inflight.current = false;
       setLoading(false);
     }
-  }, [url, router]);
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
     let stopped = false;
+    let timer: number | undefined;
     const schedule = () => {
       if (stopped) return;
-      const delay = intervalMs * Math.min(6, 1 + failures.current);
-      timer.current = window.setTimeout(async () => {
-        if (!document.hidden) await load();
+      timer = window.setTimeout(async () => {
+        if (!document.hidden) await refresh();
         schedule();
-      }, delay);
+      }, intervalMs * Math.min(6, 1 + failures.current));
     };
-    const first = window.setTimeout(() => void load().then(schedule), 0);
+    const first = window.setTimeout(() => void refresh().then(schedule), 0);
     const onVisible = () => {
-      if (!document.hidden) void load();
+      if (!document.hidden) void refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       stopped = true;
+      abort.current?.abort();
       window.clearTimeout(first);
-      if (timer.current) window.clearTimeout(timer.current);
+      window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [enabled, intervalMs, load]);
+  }, [enabled, intervalMs, refresh]);
 
   const mutate = useCallback((next: T) => setData(next), []);
-  return { data, error, loading, updatedAt, refresh: load, mutate };
+  return { data, error, loading, updatedAt, refresh, mutate };
 }
 
 export function useNow(intervalMs = 1000) {

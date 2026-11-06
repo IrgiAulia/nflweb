@@ -1,0 +1,28 @@
+name: Pantau sertifikat HTTPS
+
+# Memeriksa tiap Senin bahwa nflugm.com melayani sertifikat sah yang masih ≥ 14 hari.
+# Sertifikat GitHub Pages diperbarui otomatis; workflow ini hanya "alarm" bila perpanjangan macet (mis. DNS berubah).
+on:
+  schedule:
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Periksa sertifikat dan pengalihan HTTPS
+        run: |
+          for host in nflugm.com www.nflugm.com; do
+            echo "== $host"
+            end=$(echo | openssl s_client -servername "$host" -connect "$host:443" -verify_return_error 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+            [ -n "$end" ] || { echo "::error::Sertifikat $host tidak valid atau tidak terbaca"; exit 1; }
+            left=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+            echo "Kedaluwarsa: $end (sisa $left hari)"
+            [ "$left" -ge 14 ] || { echo "::error::Sertifikat $host tinggal $left hari"; exit 1; }
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://$host/")
+            case "$code" in 301|302|308) ;; *) echo "::error::http://$host tidak dialihkan ke HTTPS (kode $code)"; exit 1 ;; esac
+          done

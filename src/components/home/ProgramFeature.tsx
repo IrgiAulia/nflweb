@@ -1,11 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { SplitText } from '@/components/SplitText';
-import { programFacts, programPath, registerHref, site } from '@/content/site';
-import type { RegistrationState } from '@/lib/status';
+import { RegistrationPill } from '@/components/register/RegistrationPill';
+import { programFacts, programPath, site } from '@/content/site';
 
 /** Featured Program — padanan bagian "Featured Program: NSLC 2026" pada iflhub.web.id. */
-export function ProgramFeature({ state }: { state: RegistrationState }) {
+export function ProgramFeature() {
   return (
     <section className="section program-section" id="program">
       <div className="program-pattern" aria-hidden="true"></div>
@@ -50,9 +50,7 @@ export function ProgramFeature({ state }: { state: RegistrationState }) {
             <Link className="button button-gold" href={programPath}>
               Jelajahi Program <span aria-hidden="true">→</span>
             </Link>
-            <Link className={`button button-outline status-pill${state.open ? '' : ' is-closed'}`} href={registerHref}>
-              <i aria-hidden="true"></i> Status Pendaftaran: {state.open ? 'Dibuka' : 'Ditutup'}
-            </Link>
+            <RegistrationPill />
           </div>
         </div>
       </div>

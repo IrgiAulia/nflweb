@@ -8,10 +8,6 @@ import { ProgramHero } from '@/components/program/ProgramHero';
 import { Requirements } from '@/components/program/Requirements';
 import { Selection } from '@/components/program/Selection';
 import { RegistrationSection } from '@/components/register/RegistrationSection';
-import { getRegistrationState } from '@/lib/status';
-
-// Status pendaftaran disegarkan tiap menit.
-export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'NFL Camp 2026 — Program, Jadwal & Pendaftaran',
@@ -20,7 +16,6 @@ export const metadata: Metadata = {
 };
 
 export default function ProgramPage() {
-  const state = getRegistrationState();
   return (
     <>
       <ProgramHero />
@@ -29,7 +24,7 @@ export default function ProgramPage() {
       <Agenda />
       <Selection />
       <Requirements />
-      <RegistrationSection state={state} />
+      <RegistrationSection />
       <Faq />
       <Partners />
     </>

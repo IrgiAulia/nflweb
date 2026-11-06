@@ -1,10 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { ApiFailure, panitiaLogin } from '@/lib/client/api';
+import { safeNext, saveSession, useStoredSession } from '@/lib/client/session';
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm() {
+  const router = useRouter();
+  const next = safeNext(useSearchParams().get('next'));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const stored = useStoredSession(); // undefined = masih hidrasi
+
+  useEffect(() => {
+    if (stored && window.self === window.top) router.replace(next);
+  }, [stored, next, router]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -12,23 +22,18 @@ export function LoginForm({ next }: { next: string }) {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/panitia/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: form.get('token'), name: form.get('name') }),
-      });
-      if (res.ok) {
-        window.location.assign(next); // muat penuh agar cookie sesi langsung dipakai server component
-        return;
-      }
-      const body = await res.json().catch(() => ({}));
-      setError(body.error || 'Gagal masuk');
-    } catch {
-      setError('Koneksi terputus. Coba lagi.');
+      const res = await panitiaLogin(String(form.get('token') ?? ''), String(form.get('name') ?? ''));
+      saveSession({ session: res.session, name: res.name, expiresAt: res.expiresAt });
+      router.replace(next);
+    } catch (err) {
+      setError(err instanceof ApiFailure ? err.message : 'Gagal masuk');
     } finally {
       setBusy(false);
     }
   }
+
+  // Tolak ditanam dalam iframe (GitHub Pages tidak bisa mengirim header frame-ancestors).
+  if (stored === undefined || window.self !== window.top) return null;
 
   return (
     <form className="pt-login-card" onSubmit={onSubmit}>

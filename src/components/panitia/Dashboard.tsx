@@ -3,15 +3,11 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LiveBadge } from '@/components/panitia/LiveBadge';
+import { usePortal } from '@/components/panitia/PortalShell';
 import { useLive } from '@/components/panitia/useLive';
+import { pollRegistrations } from '@/lib/client/api';
 import { REGIONS } from '@/lib/regions';
 import { MAX_TOTAL_SCORE, STATUSES, type Registration } from '@/lib/registration/types';
-
-interface ListResponse {
-  registrations: Registration[];
-  driver: 'local' | 'google';
-  sheetUrl: string;
-}
 
 const statusClass = (s: string) => 's-' + s.toLowerCase().replace(/\s+/g, '-');
 const fmt = (iso: string) => {
@@ -20,7 +16,8 @@ const fmt = (iso: string) => {
 };
 
 export function Dashboard() {
-  const { data, error, loading, updatedAt } = useLive<ListResponse>('/api/panitia/registrations', { intervalMs: 5000 });
+  const { session, handleAuthError } = usePortal();
+  const { data, error, loading, updatedAt } = useLive((rev, signal) => pollRegistrations(session, rev, signal), { intervalMs: 8000, onError: handleAuthError });
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [region, setRegion] = useState('');
@@ -92,10 +89,6 @@ export function Dashboard() {
         </div>
       </div>
 
-      {data?.driver === 'local' && (
-        <p className="pt-note">Mode pengembangan: data disimpan lokal (STORAGE_DRIVER=local), belum tersambung ke Google Sheets.</p>
-      )}
-
       <div className="pt-stats">
         <div><strong>{stats.total}</strong><span>Total pendaftar</span></div>
         <div><strong>{stats.verified}</strong><span>Email terverifikasi</span></div>
@@ -141,7 +134,7 @@ export function Dashboard() {
             {filtered.map((r) => (
               <tr key={r.id} className={flash.has(r.id) ? 'is-flash' : ''}>
                 <td data-label="Pendaftar">
-                  <Link href={`/panitia/${r.id}`} className="pt-name">{r.fullName}</Link>
+                  <Link href={`/panitia/pendaftar/?id=${r.id}`} className="pt-name">{r.fullName}</Link>
                   <small>{r.id}</small>
                 </td>
                 <td data-label="Sekolah">{r.schoolName}<small>{r.city}, {r.province}</small></td>
