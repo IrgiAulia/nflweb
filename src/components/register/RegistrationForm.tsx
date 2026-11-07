@@ -408,6 +408,12 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
                 </p>
                 <dl className="pay-detail">
                   <div>
+                    <dt>Biaya</dt>
+                    <dd>
+                      <strong className="pay-fee">{paymentInfo.fee}</strong>
+                    </dd>
+                  </div>
+                  <div>
                     <dt>Bank</dt>
                     <dd>{paymentInfo.bank}</dd>
                   </div>
