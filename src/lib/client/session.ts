@@ -11,6 +11,7 @@ export interface PanitiaSession {
 }
 
 import { useSyncExternalStore } from 'react';
+import { clearPortalCache } from '@/lib/client/portal-cache';
 
 const KEY = 'nfl-panitia-session-v1';
 const EVENT = 'nfl-panitia-session-change';
@@ -56,6 +57,7 @@ export function useStoredSession(): PanitiaSession | null | undefined {
 }
 
 export function saveSession(s: PanitiaSession): void {
+  clearPortalCache(); // data milik sesi sebelumnya tidak boleh terbawa
   try {
     window.sessionStorage.setItem(KEY, JSON.stringify(s));
   } catch {
@@ -65,6 +67,7 @@ export function saveSession(s: PanitiaSession): void {
 }
 
 export function clearSession(): void {
+  clearPortalCache();
   try {
     window.sessionStorage.removeItem(KEY);
   } catch {

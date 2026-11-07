@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { ApiPreconnect } from '@/components/ApiPreconnect';
 import { VerifyClient } from '@/components/register/VerifyClient';
 
 export const metadata: Metadata = {
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export default function VerifyPage() {
   return (
     <div className="verify-wrap">
+      <ApiPreconnect />
       <Suspense fallback={null}>
         <VerifyClient />
       </Suspense>

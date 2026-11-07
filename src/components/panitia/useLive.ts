@@ -10,10 +10,20 @@ interface Options {
   onError?: (err: unknown) => void;
 }
 
+/** Jeda polling melonggar bertahap saat data tak berubah (lihat useLive). */
+const IDLE_STEPS: [after: number, factor: number][] = [
+  [15, 2.5], // ±2,5 menit tanpa perubahan → ~20 dtk
+  [6, 1.5], // ±50 detik tanpa perubahan → ~12 dtk
+];
+const idleFactor = (unchangedPolls: number) => IDLE_STEPS.find(([after]) => unchangedPolls >= after)?.[1] ?? 1;
+
 /**
  * Polling "realtime" ke Apps Script. Server hanya menjawab ringan ({changed:false}) selama penanda revisi (`rev`)
  * tidak berubah; polling berhenti saat tab tersembunyi, segera menyegarkan saat tab kembali aktif, dan melambat
  * (backoff) bila server bermasalah. `load` selalu memakai versi terbaru tanpa mengulang langganan.
+ *
+ * Hemat panggilan ke Apps Script: bila data lama tidak berubah, jeda antarpolling melonggar bertahap
+ * (lihat `idleFactor`) dan kembali rapat begitu ada perubahan, tab aktif lagi, atau pengguna memicu `refresh`.
  */
 export function useLive<T>(load: (rev: string | null, signal: AbortSignal) => Promise<LiveResult<T>>, { intervalMs = 8000, enabled = true, onError }: Options = {}) {
   const [data, setData] = useState<T | null>(null);
@@ -22,6 +32,7 @@ export function useLive<T>(load: (rev: string | null, signal: AbortSignal) => Pr
   const [loading, setLoading] = useState(true);
   const rev = useRef<string | null>(null);
   const failures = useRef(0);
+  const unchanged = useRef(0);
   const inflight = useRef(false);
   const loadRef = useRef(load);
   const onErrorRef = useRef(onError);
@@ -40,6 +51,7 @@ export function useLive<T>(load: (rev: string | null, signal: AbortSignal) => Pr
       const res = await loadRef.current(rev.current, ctrl.signal);
       if (ctrl.signal.aborted) return;
       rev.current = res.rev;
+      unchanged.current = res.changed ? 0 : unchanged.current + 1;
       if (res.changed) {
         const { rev: _rev, changed: _changed, ...rest } = res;
         void _rev;
@@ -69,11 +81,13 @@ export function useLive<T>(load: (rev: string | null, signal: AbortSignal) => Pr
       timer = window.setTimeout(async () => {
         if (!document.hidden) await refresh();
         schedule();
-      }, intervalMs * Math.min(6, 1 + failures.current));
+      }, intervalMs * Math.min(6, 1 + failures.current) * idleFactor(unchanged.current));
     };
     const first = window.setTimeout(() => void refresh().then(schedule), 0);
     const onVisible = () => {
-      if (!document.hidden) void refresh();
+      if (document.hidden) return;
+      unchanged.current = 0;
+      void refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
@@ -87,7 +101,12 @@ export function useLive<T>(load: (rev: string | null, signal: AbortSignal) => Pr
 
   /** Ganti data lokal segera (mis. setelah menyimpan); pembaruan fungsi memakai data terbaru, bukan salinan lama. */
   const mutate = useCallback((next: T | null | ((prev: T | null) => T | null)) => setData(next), []);
-  return { data, error, loading, updatedAt, refresh, mutate };
+  // Penyegaran manual (mis. setelah menyimpan) berarti pengguna sedang aktif → kembali ke jeda rapat.
+  const refreshNow = useCallback(() => {
+    unchanged.current = 0;
+    return refresh();
+  }, [refresh]);
+  return { data, error, loading, updatedAt, refresh: refreshNow, mutate };
 }
 
 export function useNow(intervalMs = 1000) {

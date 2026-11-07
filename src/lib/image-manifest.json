@@ -1,0 +1,110 @@
+{
+  "/gambar-1.jpeg": {
+    "name": "gambar-1",
+    "width": 4996,
+    "height": 3331,
+    "widths": [
+      320,
+      480,
+      640,
+      960,
+      1280,
+      1920
+    ]
+  },
+  "/gambar-2.jpeg": {
+    "name": "gambar-2",
+    "width": 3968,
+    "height": 2246,
+    "widths": [
+      320,
+      480,
+      640,
+      960,
+      1280,
+      1920
+    ]
+  },
+  "/gambar-3.jpeg": {
+    "name": "gambar-3",
+    "width": 4240,
+    "height": 2400,
+    "widths": [
+      320,
+      480,
+      640,
+      960,
+      1280,
+      1920
+    ]
+  },
+  "/gambar-5.jpeg": {
+    "name": "gambar-5",
+    "width": 3616,
+    "height": 2047,
+    "widths": [
+      320,
+      480,
+      640,
+      960,
+      1280,
+      1920
+    ]
+  },
+  "/header-logos.png": {
+    "name": "header-logos",
+    "width": 2048,
+    "height": 214,
+    "widths": [
+      320,
+      480,
+      640,
+      960
+    ]
+  },
+  "/hero/tile-1.jpg": {
+    "name": "hero-tile-1",
+    "width": 480,
+    "height": 600,
+    "widths": [
+      320,
+      480
+    ]
+  },
+  "/hero/tile-2.jpg": {
+    "name": "hero-tile-2",
+    "width": 480,
+    "height": 600,
+    "widths": [
+      320,
+      480
+    ]
+  },
+  "/hero/tile-3.jpg": {
+    "name": "hero-tile-3",
+    "width": 480,
+    "height": 600,
+    "widths": [
+      320,
+      480
+    ]
+  },
+  "/hero/tile-4.jpg": {
+    "name": "hero-tile-4",
+    "width": 480,
+    "height": 600,
+    "widths": [
+      320,
+      480
+    ]
+  },
+  "/logo-nfl.png": {
+    "name": "logo-nfl",
+    "width": 503,
+    "height": 153,
+    "widths": [
+      320,
+      503
+    ]
+  }
+}

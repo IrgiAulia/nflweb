@@ -63,7 +63,7 @@ export function Gallery({ photos }: { photos: Photo[] }) {
             transition={{ duration: 0.7, ease: EASE }}
             aria-hidden={i !== index}
           >
-            <Image src={p.src} alt={p.alt} fill sizes="(max-width: 760px) 100vw, 1130px" priority={i === 0} draggable={false} />
+            <Image src={p.src} alt={p.alt} fill sizes="(max-width: 760px) 100vw, 1130px" draggable={false} />
           </m.div>
         ))}
         <div className="gallery-overlay"></div>

@@ -1,4 +1,5 @@
 import { APPS_SCRIPT_URL } from '@/lib/client/config';
+import { fileKey, getFileCached, getList, getRegistrationEntry, setFileCached, setList, setRegistrationEntry, shareFileRequest } from '@/lib/client/portal-cache';
 import type { FileKind } from '@/lib/registration/files';
 import type { Registration, ReviewPatch } from '@/lib/registration/types';
 
@@ -111,12 +112,47 @@ export const resendVerification = (email: string) => api<{ ok: true; message: st
 export const panitiaLogin = (token: string, name: string) => api<LoginResult>('panitiaLogin', { token, name });
 
 // ───────────── Aksi panitia (butuh sesi) ─────────────
-export const pollRegistrations = (session: string, rev: string | null, signal?: AbortSignal) =>
-  api<LiveResult<ListData>>('poll', { rev: rev ?? undefined }, { session, signal });
-export const pollRegistration = (session: string, id: string, rev: string | null, signal?: AbortSignal) =>
-  api<LiveResult<{ registration: Registration }>>('get', { id, rev: rev ?? undefined }, { session, signal });
+/**
+ * Daftar pendaftar. Pada pemanggilan pertama sebuah halaman (`rev` null) revisi dari cache dikirim; bila server menjawab
+ * "tidak berubah" daftar tersimpan dikembalikan sebagai hasil `changed`, sehingga berpindah antar halaman portal tidak
+ * membaca ulang seluruh Spreadsheet maupun mengunduh ulang daftar (lihat portal-cache.ts).
+ */
+export async function pollRegistrations(session: string, rev: string | null, signal?: AbortSignal): Promise<LiveResult<ListData>> {
+  const cached = getList();
+  const sendRev = rev ?? cached?.rev ?? null;
+  const res = await api<LiveResult<ListData>>('poll', { rev: sendRev ?? undefined }, { session, signal });
+  if (res.changed) {
+    setList({ rev: res.rev, registrations: res.registrations, sheetUrl: res.sheetUrl });
+    return res;
+  }
+  if (rev === null && cached && cached.rev === res.rev) return { rev: res.rev, changed: true, registrations: cached.registrations, sheetUrl: cached.sheetUrl };
+  return res;
+}
+
+/** Detail satu pendaftar; memakai data dari cache (hasil sebelumnya atau baris daftar) selama revisi di server sama. */
+export async function pollRegistration(session: string, id: string, rev: string | null, signal?: AbortSignal): Promise<LiveResult<{ registration: Registration }>> {
+  const cached = getRegistrationEntry(id);
+  const sendRev = rev ?? cached?.rev ?? null;
+  const res = await api<LiveResult<{ registration: Registration }>>('get', { id, rev: sendRev ?? undefined }, { session, signal });
+  if (res.changed) {
+    setRegistrationEntry(id, res.rev, res.registration);
+    return res;
+  }
+  if (rev === null && cached && cached.rev === res.rev) return { rev: res.rev, changed: true, registration: cached.registration };
+  return res;
+}
 export const reviewRegistration = (session: string, id: string, patch: ReviewPatch, expectedUpdatedAt: string) =>
   api<{ registration: Registration }>('review', { id, patch, expectedUpdatedAt }, { session });
-export const getFile = (session: string, id: string, kind: FileKind) => api<FileData>('getFile', { id, kind }, { session, timeoutMs: 60_000 });
+/** Berkas pendaftar tak pernah berubah setelah diunggah, jadi hasilnya disimpan di memori (dan permintaan kembar digabung). */
+export function getFile(session: string, id: string, kind: FileKind): Promise<FileData> {
+  const key = fileKey(id, kind);
+  const hit = getFileCached(key);
+  if (hit) return Promise.resolve(hit);
+  return shareFileRequest(key, async () => {
+    const file = await api<FileData>('getFile', { id, kind }, { session, timeoutMs: 60_000 });
+    setFileCached(key, file);
+    return file;
+  });
+}
 export const resendToRegistrant = (session: string, id: string) => api<{ sent: true }>('resendToRegistrant', { id }, { session, timeoutMs: 60_000 });
 export const sendDecision = (session: string, id: string, force: boolean) => api<{ sent: true }>('sendDecision', { id, force }, { session, timeoutMs: 60_000 });

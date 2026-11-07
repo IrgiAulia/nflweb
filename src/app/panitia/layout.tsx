@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ApiPreconnect } from '@/components/ApiPreconnect';
 import './panitia.css';
 
 export const metadata: Metadata = {
@@ -7,5 +8,10 @@ export const metadata: Metadata = {
 };
 
 export default function PanitiaLayout({ children }: { children: React.ReactNode }) {
-  return <div className="pt-root">{children}</div>;
+  return (
+    <div className="pt-root">
+      <ApiPreconnect />
+      {children}
+    </div>
+  );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ApiPreconnect } from '@/components/ApiPreconnect';
 import { Agenda } from '@/components/program/Agenda';
 import { Benefits } from '@/components/program/Benefits';
 import { Dimensions } from '@/components/program/Dimensions';
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 export default function ProgramPage() {
   return (
     <>
+      <ApiPreconnect />
       <ProgramHero />
       <Dimensions />
       <Benefits />

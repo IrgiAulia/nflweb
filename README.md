@@ -32,6 +32,7 @@ Token portal untuk mock: `panitia-token-0123456789abcdef`. Email yang "terkirim"
 |---|---|
 | `npm run dev` | Server pengembangan |
 | `npm run build` | Build statis → folder `out/` |
+| `npm run images` | Buat ulang varian gambar WebP responsif (`public/img/`) dari `assets/images/` — jalankan setiap menambah/mengganti foto |
 | `npm run lint` · `npm run typecheck` | ESLint · TypeScript (strict) |
 | `npm test` | Uji unit + uji `Code.gs` asli di sandbox (`tests/gas`) |
 | `npm run e2e` | Uji browser Chromium terhadap `out/` + mock Apps Script (build dengan `NEXT_PUBLIC_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec NEXT_PUBLIC_RECAPTCHA_SITE_KEY=e2e-site-key`; butuh paket `playwright`) |
@@ -46,6 +47,8 @@ Browser ─► GitHub Pages (out/, HTTPS otomatis)
 Semua rahasia ada di *Script properties* Apps Script; situs statis hanya memuat nilai publik (`NEXT_PUBLIC_*`). Detail dan batasan (tanpa IP pengunjung, CSP lewat `<meta>`, dll.) ada di PRD bagian 7 dan 9.
 
 ## Mengubah konten
+
+**Foto & logo:** simpan berkas asli beresolusi tinggi di `assets/images/` (tidak ikut diterbitkan), jalankan `npm run images`, lalu commit hasilnya (`public/img/*.webp` dan `src/lib/image-manifest.json`). Kode tetap merujuk nama asli (mis. `/gambar-1.jpeg`); pemuat gambar ([`image-loader.ts`](src/lib/image-loader.ts)) memilih varian WebP terkecil yang cukup tajam untuk layar pengunjung. Tes `tests/images.test.ts` gagal bila ada gambar sumber yang belum dibuatkan varian.
 
 Semua teks, tanggal, tautan, galeri, testimoni, FAQ, dan mitra ada di [`src/content/site.ts`](src/content/site.ts). Buka/tutup pendaftaran dan batas akhir diatur lewat Script properties `REGISTRATION_OPEN` / `REGISTRATION_DEADLINE` — **tanpa deploy ulang**.
 
@@ -76,4 +79,5 @@ Gaya komponen terinspirasi dari design system skydive.com (kartu berpinggir halu
 ## Catatan
 
 - Font di-host sendiri (tanpa Google Fonts).
+- **Performa:** gambar responsif WebP (beranda 2,2 MB → ±0,5 MB di ponsel); validator formulir (zod) dan reCAPTCHA baru dimuat saat formulir mendekati layar; halaman yang memanggil Apps Script memasang `preconnect`. Portal panitia menyimpan daftar, detail, dan berkas pendaftar di memori (bukan di penyimpanan browser) selama sesi sehingga berpindah halaman tidak membaca ulang Spreadsheet atau mengunduh ulang berkas, dan polling melonggar bertahap bila data tak berubah ([`portal-cache.ts`](src/lib/client/portal-cache.ts), [`useLive.ts`](src/components/panitia/useLive.ts)).
 - Bagian testimoni dan tautan website di footer sudah dihapus atas permintaan panitia; sebagian FAQ masih contoh awal.

@@ -9,7 +9,13 @@ const nextConfig: NextConfig = {
   output: 'export',
   trailingSlash: true, // /nfl-2026/index.html → tautan stabil di hosting statis
   reactStrictMode: true,
-  images: { unoptimized: true }, // optimasi gambar butuh server
+  // Optimasi gambar butuh server, jadi varian WebP dibuat lebih dulu (`npm run images`) dan dipilih pemuat khusus.
+  images: {
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts',
+    deviceSizes: [640, 960, 1280, 1920],
+    imageSizes: [160, 320, 480],
+  },
 };
 
 export default nextConfig;

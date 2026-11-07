@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { z } from 'zod';
 import { compressImage } from '@/components/register/image';
 import { SuccessDialog } from '@/components/register/SuccessDialog';
 import { ApiFailure, registerApplicant } from '@/lib/client/api';
 import { loadRecaptcha, recaptchaToken } from '@/lib/client/recaptcha';
 import { COMPRESSIBLE_KINDS, FILE_KINDS, FILE_RULES, formatBytes, type FileKind } from '@/lib/registration/files';
-import { GRADES, POSITIONS, registrationSchema, type FieldErrors } from '@/lib/registration/schema';
+import { GRADES, POSITIONS } from '@/lib/registration/options';
+import type { FieldErrors } from '@/lib/registration/schema';
 import { PROVINCES } from '@/lib/regions';
 import { paymentInfo } from '@/content/site';
 
@@ -63,11 +63,11 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
   const [draftRestored, setDraftRestored] = useState(false);
   const startedAt = useRef<number>(0);
   const formRef = useRef<HTMLFormElement>(null);
+  const validating = useRef(false);
 
   // Pulihkan draf teks (bukan berkas) agar isian tidak hilang bila tab tertutup.
   useEffect(() => {
     startedAt.current = Date.now();
-    loadRecaptcha().catch(() => undefined); // dimuat lebih awal agar token cepat tersedia; gagal dimuat ditangani saat kirim
     // Dipanggil setelah mount (bukan saat render) agar HTML server & klien tetap sama — tidak ada hydration mismatch.
     const t = window.setTimeout(() => {
       try {
@@ -82,6 +82,27 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
       }
     }, 0);
     return () => window.clearTimeout(t);
+  }, []);
+  // Validator (zod) dan skrip reCAPTCHA dimuat saat formulir mendekati layar atau disentuh, bukan saat halaman dibuka:
+  // pengunjung yang hanya membaca program tidak menanggung unduhan dan eksekusinya. Gagal muat ditangani saat kirim.
+  useEffect(() => {
+    const form = formRef.current;
+    let warmed = false;
+    const warm = () => {
+      if (warmed) return;
+      warmed = true;
+      io?.disconnect();
+      void import('@/lib/registration/schema');
+      loadRecaptcha().catch(() => undefined);
+    };
+    const io = form && 'IntersectionObserver' in window ? new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && warm(), { rootMargin: '600px 0px' }) : null;
+    if (form && io) io.observe(form);
+    else warm();
+    form?.addEventListener('focusin', warm, { once: true });
+    return () => {
+      io?.disconnect();
+      form?.removeEventListener('focusin', warm);
+    };
   }, []);
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -113,14 +134,20 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || validating.current) return;
 
-    const parsed = registrationSchema.safeParse({ ...values, consent });
-    const next: FieldErrors = {};
-    if (!parsed.success) {
-      const flat = z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined>;
-      for (const [k, v] of Object.entries(flat)) if (v?.[0]) next[k as keyof FieldErrors] = v[0];
+    // Biasanya sudah termuat lebih awal (lihat efek di atas); penjaga mencegah kirim ganda bila belum.
+    validating.current = true;
+    let validateRegistration: (typeof import('@/lib/registration/schema'))['validateRegistration'];
+    try {
+      ({ validateRegistration } = await import('@/lib/registration/schema'));
+    } catch {
+      setErrors({ form: 'Pemeriksa isian gagal dimuat. Periksa koneksi internet Anda lalu coba lagi.' });
+      return;
+    } finally {
+      validating.current = false;
     }
+    const next: FieldErrors = validateRegistration({ ...values, consent });
     FILE_KINDS.forEach((k) => {
       if (!files[k]) next[k] = `${FILE_RULES[k].label} wajib diunggah`;
     });

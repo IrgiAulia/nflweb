@@ -7,7 +7,7 @@
 .pt-header { flex: 0 0 auto; z-index: 50; border-bottom: 1px solid rgba(244, 215, 123, .19); background: var(--forest-deep); }
 .pt-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; padding: 0 20px; }
 .pt-brand { display: flex; align-items: center; gap: 14px; color: #fff; font-size: .86rem; font-weight: 500; letter-spacing: -.005em; }
-.pt-brand img { width: auto; height: 32px; }
+.pt-brand img { width: auto; height: 32px; aspect-ratio: 503 / 153; }
 .pt-user { display: flex; align-items: center; gap: 14px; color: #fff5db; font-size: .82rem; }
 .pt-user .pt-btn { min-height: 34px; }
 .pt-main { flex: 1 1 auto; min-height: 0; }
@@ -149,7 +149,7 @@
 .pt-login { display: grid; min-height: 100vh; place-items: center; padding: 24px; background: var(--forest-deep); }
 .pt-login-card { display: grid; gap: 14px; width: min(420px, 100%); padding: 36px 32px; overflow: hidden; border-radius: var(--r-xl); background: var(--surface); box-shadow: 0 30px 90px rgba(0, 0, 0, .45); }
 .pt-login-brand { margin: -36px -32px 6px; padding: 18px 32px; background: var(--forest-deep); }
-.pt-login-brand img { display: block; width: 160px; height: auto; }
+.pt-login-brand img { display: block; width: 160px; height: auto; aspect-ratio: 503 / 153; }
 .pt-login-card h1 { margin: 0; color: var(--ink); font-size: 1.5rem; font-weight: 600; letter-spacing: -.03em; }
 .pt-login-card p { margin: 0; color: var(--muted); font-size: .86rem; }
 .pt-login-card .pt-field { margin: 0; }

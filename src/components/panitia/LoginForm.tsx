@@ -39,7 +39,7 @@ export function LoginForm() {
     <form className="pt-login-card" onSubmit={onSubmit}>
       <div className="pt-login-brand">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-nfl.png" alt="Nusantara Future Leaders" width={180} height={55} />
+        <img src="/img/logo-nfl-503.webp" srcSet="/img/logo-nfl-320.webp 320w, /img/logo-nfl-503.webp 503w" sizes="180px" alt="Nusantara Future Leaders" width={180} height={55} />
       </div>
       <h1>Portal Panitia</h1>
       <p>Khusus panitia NFL 2026. Masukkan token akses untuk meninjau berkas pendaftar.</p>

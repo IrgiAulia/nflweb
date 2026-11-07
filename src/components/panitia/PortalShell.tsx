@@ -67,7 +67,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <div className="pt-header-inner">
           <Link href="/panitia/" className="pt-brand">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-nfl.png" alt="Nusantara Future Leaders" width={120} height={36} />
+            <img src="/img/logo-nfl-503.webp" srcSet="/img/logo-nfl-320.webp 320w, /img/logo-nfl-503.webp 503w" sizes="120px" alt="Nusantara Future Leaders" width={120} height={36} />
             <span>Portal Panitia</span>
           </Link>
           <div className="pt-user">

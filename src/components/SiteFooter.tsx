@@ -9,7 +9,7 @@ export function SiteFooter() {
       <div className="footer-main section-container">
         <div className="footer-brand">
           <Link href="/" aria-label="Kembali ke beranda">
-            <Image className="footer-logo" src="/logo-nfl.png" width={503} height={153} alt="Nusantara Future Leaders" />
+            <Image className="footer-logo" src="/logo-nfl.png" width={503} height={153} sizes="240px" alt="Nusantara Future Leaders" />
           </Link>
           <p>
             Berakar pada daerah,
@@ -21,6 +21,7 @@ export function SiteFooter() {
             src="/header-logos.png"
             width={2048}
             height={214}
+            sizes="(max-width: 460px) 100vw, 420px"
             alt="Logo Universitas Gadjah Mada, SEMA UGM, Departemen Hubungan Luar, dan Nusantara Future Leaders"
           />
         </div>

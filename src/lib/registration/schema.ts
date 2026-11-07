@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { PROVINCES } from '@/lib/regions';
 import type { FileKind } from '@/lib/registration/files';
+import { GRADES, POSITIONS } from '@/lib/registration/options';
 
-export const GRADES = ['X', 'XI', 'XII'] as const;
-export const POSITIONS = ['Ketua', 'Wakil Ketua', 'Pengurus Inti Lainnya'] as const;
+export { GRADES, POSITIONS };
 
 /** 0812… / +62812… / 62812… → 62812… */
 export function normalizeWhatsapp(raw: string): string {
@@ -62,3 +62,13 @@ export const registrationSchema = z.object({
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;
 export type FieldErrors = Partial<Record<keyof RegistrationInput | FileKind | 'form', string>>;
+
+/** Pesan galat pertama untuk tiap isian (kosong bila valid). Dipakai formulir lewat import dinamis. */
+export function validateRegistration(input: unknown): Partial<Record<keyof RegistrationInput, string>> {
+  const parsed = registrationSchema.safeParse(input);
+  if (parsed.success) return {};
+  const flat = z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined>;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(flat)) if (v?.[0]) out[k] = v[0];
+  return out;
+}
