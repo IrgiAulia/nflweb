@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Parallax } from '@/components/motion/Parallax';
 import { Reveal } from '@/components/motion/Reveal';
 import { SplitText } from '@/components/SplitText';
-import { programFacts, programPath, site } from '@/content/site';
+import { docLabel, programFacts, programPath, site } from '@/content/site';
 
 /** Featured Program — padanan bagian "Featured Program: NSLC 2026" pada iflhub.web.id. */
 export function ProgramFeature() {
@@ -14,9 +14,9 @@ export function ProgramFeature() {
           <figure className="program-media">
             <div className="program-frame">
               <Parallax distance={30}>
-                <Image src="/gambar-2.jpeg" alt="Suasana kegiatan NFL — foto ilustrasi" fill sizes="(max-width: 900px) 100vw, 560px" />
+                <Image src="/gambar-2.jpeg" alt={`Dokumentasi ${docLabel}: suasana kegiatan`} fill sizes="(max-width: 900px) 100vw, 560px" />
               </Parallax>
-              <span className="program-badge">NFL Camp · 2026</span>
+              <span className="program-badge">Dokumentasi {docLabel}</span>
             </div>
           </figure>
           <div className="program-copy">

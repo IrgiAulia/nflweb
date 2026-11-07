@@ -35,7 +35,7 @@ var COLUMNS = [
   ['id', 'ID'], ['createdAt', 'Waktu Daftar'], ['fullName', 'Nama Lengkap'], ['email', 'Email'],
   ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['schoolName', 'Sekolah'], ['city', 'Kota/Kabupaten'],
   ['province', 'Provinsi'], ['region', 'Wilayah'], ['grade', 'Kelas'], ['orgName', 'Organisasi'],
-  ['orgPosition', 'Jabatan'], ['orgTerm', 'Masa Jabatan'], ['folderUrl', 'Link Folder'], ['essayUrl', 'Link Esai Motivasi (PDF)'],
+  ['orgPosition', 'Jabatan'], ['orgTerm', 'Masa Jabatan'], ['folderUrl', 'Link Folder'], ['essayUrl', 'Link Motivation Letter (PDF)'],
   ['cvUrl', 'Link CV'], ['twibbonUrl', 'Link Twibbon'], ['emailVerified', 'Email Terverifikasi'],
   ['verifiedAt', 'Waktu Verifikasi'], ['emailStatus', 'Status Email Verifikasi'], ['scoreEssay', 'Skor Esai'],
   ['scoreLeadership', 'Skor Kepemimpinan'], ['scoreContribution', 'Skor Kontribusi'], ['totalScore', 'Total Skor'],
@@ -59,7 +59,7 @@ var IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 var FILE_KINDS = ['essay', 'innovation', 'cv', 'twibbon', 'payment'];
 // label = nama di pesan galat; fileLabel = nama berkas di Drive.
 var FILE_RULES = {
-  essay: { label: 'Esai motivasi', fileLabel: 'Esai Motivasi', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai motivasi harus berupa file PDF' },
+  essay: { label: 'Motivation letter', fileLabel: 'Motivation Letter', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Motivation letter harus berupa file PDF' },
   innovation: { label: 'Esai inovasi', fileLabel: 'Esai Inovasi', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai inovasi harus berupa file PDF' },
   cv: { label: 'CV', fileLabel: 'CV', mimes: ['application/pdf'], maxBytes: 1.5 * MB, typeMessage: 'CV harus berupa file PDF' },
   twibbon: { label: 'Bukti twibbon', fileLabel: 'Twibbon', mimes: IMAGE_MIMES, maxBytes: 2 * MB, typeMessage: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP' },

@@ -59,7 +59,7 @@ describe('Pendaftaran', () => {
     const stored = [...gas.files.values()];
     expect(stored.map((f) => f.mime).sort()).toEqual(['application/pdf', 'application/pdf', 'application/pdf', 'image/jpeg', 'image/png']);
     expect(stored.find((f) => f.mime === 'image/png')!.bytes[0]).toBe(0x89);
-    expect(stored.map((f) => f.name.split(' - ')[1]).sort()).toEqual(['Bukti Pembayaran', 'CV', 'Esai Inovasi', 'Esai Motivasi', 'Twibbon']);
+    expect(stored.map((f) => f.name.split(' - ')[1]).sort()).toEqual(['Bukti Pembayaran', 'CV', 'Esai Inovasi', 'Motivation Letter', 'Twibbon']);
     expect(stored.every((f) => f.parent && gas.folders.get(f.parent)!.name.startsWith(res.data.id))).toBe(true);
 
     expect(gas.outbox).toHaveLength(1);
@@ -125,14 +125,14 @@ describe('Pendaftaran', () => {
     // PNG dikirim sebagai esai/CV → ditolak; PDF dikirim sebagai twibbon → ditolak
     const swapped = register({ files: validFiles({ essay: PNG_B64, innovation: PNG_B64, cv: PNG_B64, twibbon: PDF_B64 }) });
     expect(swapped.fieldErrors).toEqual({
-      essay: 'Esai motivasi harus berupa file PDF',
+      essay: 'Motivation letter harus berupa file PDF',
       innovation: 'Esai inovasi harus berupa file PDF',
       cv: 'CV harus berupa file PDF',
       twibbon: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP',
     });
     // hilang: semua lima berkas wajib
     expect(register({ files: [] }).fieldErrors).toEqual({
-      essay: 'Esai motivasi wajib diunggah', innovation: 'Esai inovasi wajib diunggah', cv: 'CV wajib diunggah', twibbon: 'Bukti twibbon wajib diunggah', payment: 'Bukti pembayaran wajib diunggah',
+      essay: 'Motivation letter wajib diunggah', innovation: 'Esai inovasi wajib diunggah', cv: 'CV wajib diunggah', twibbon: 'Bukti twibbon wajib diunggah', payment: 'Bukti pembayaran wajib diunggah',
     });
     expect(register({ files: validFiles().filter((f) => f.kind !== 'payment') }).fieldErrors).toEqual({ payment: 'Bukti pembayaran wajib diunggah' });
     // terlalu besar: CV > 1,5 MB, esai > 2 MB
@@ -469,7 +469,7 @@ describe('Berkas pendaftar (getFile)', () => {
     const id = register().data.id;
     const s = sessionOf();
     const get = (kind: string) => gas.call('getFile', { id, kind }, s);
-    for (const [kind, label] of [['essay', 'Esai Motivasi'], ['innovation', 'Esai Inovasi'], ['cv', 'CV']]) {
+    for (const [kind, label] of [['essay', 'Motivation Letter'], ['innovation', 'Esai Inovasi'], ['cv', 'CV']]) {
       const f = get(kind).data;
       expect(f.mime, kind).toBe('application/pdf');
       expect(Buffer.from(f.base64, 'base64').subarray(0, 5).toString()).toBe('%PDF-');
@@ -496,7 +496,7 @@ describe('Berkas pendaftar (getFile)', () => {
   it('pendaftar lama: esai berupa Google Docs ditampilkan sebagai PDF', () => {
     const id = register().data.id;
     const docId = 'LEGACYDOC' + 'x'.repeat(20);
-    gas.files.set(docId, { id: docId, name: 'Esai Motivasi - Budi', mime: 'application/vnd.google-apps.document', bytes: Buffer.alloc(0) });
+    gas.files.set(docId, { id: docId, name: 'Motivation Letter - Budi', mime: 'application/vnd.google-apps.document', bytes: Buffer.alloc(0) });
     gas.sheet.write(2, gas.ctx.colIndex_('essayUrl'), `https://docs.google.com/document/d/${docId}/edit`);
     const f = gas.call('getFile', { id, kind: 'essay' }, sessionOf());
     expect(f.ok).toBe(true);

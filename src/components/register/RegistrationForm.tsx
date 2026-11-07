@@ -19,7 +19,7 @@ const EMPTY: Values = { fullName: '', email: '', whatsapp: '', instagram: '', sc
 
 /** Teks tampilan tiap berkas di formulir (aturan tipe/ukuran ada di FILE_RULES). */
 const FILE_UI: Record<FileKind, { title: string; note: string; empty: string }> = {
-  essay: { title: 'Esai motivasi (PDF)', note: 'motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya (450–800 kata)', empty: 'Format PDF' },
+  essay: { title: 'Motivation letter (PDF)', note: 'motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya (450–800 kata)', empty: 'Format PDF' },
   innovation: { title: 'Esai inovasi (PDF)', note: '1000–1500 kata', empty: 'Format PDF' },
   cv: { title: 'CV (PDF)', note: '', empty: 'Format PDF' },
   twibbon: { title: 'Bukti twibbon (tangkapan layar unggahan Instagram)', note: '', empty: 'Format JPG, PNG, atau WebP — otomatis dikecilkan bila terlalu besar' },
@@ -351,6 +351,12 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
                   <span aria-hidden="true">🏦</span> Transfer ke:
                 </p>
                 <dl className="pay-detail">
+                  <div>
+                    <dt>Biaya</dt>
+                    <dd>
+                      <strong className="pay-fee">{paymentInfo.fee}</strong>
+                    </dd>
+                  </div>
                   <div>
                     <dt>Bank</dt>
                     <dd>{paymentInfo.bank}</dd>

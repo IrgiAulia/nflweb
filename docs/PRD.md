@@ -13,7 +13,7 @@ Website NFL sebelumnya adalah satu halaman statis (HTML/CSS/JS) dengan tombol **
 
 1. **Struktur halaman dan arsitektur informasi mengikuti iflhub.web.id**: beranda ringkas + subhalaman program lengkap dengan registrasi.
 2. **Identitas NFL dipertahankan, tampilan diperbarui**: palet hijau hutan + emas + krem dari desain awal (header/footer hijau tua berlogo putih, hero hijau polos), dengan gaya komponen terinspirasi skydive.com (kartu putih, tombol pil), Poppins untuk teks isi dan Pilar Typeface untuk judul hero.
-3. **Pendaftaran langsung di website** (bukan Google Forms), tersimpan **realtime** ke Google Spreadsheet, dengan berkas (esai motivasi PDF, esai inovasi PDF, CV, twibbon, bukti pembayaran) disimpan di Google Drive dan video dilampirkan sebagai tautan Google Drive, plus **email verifikasi otomatis** lewat Google Apps Script.
+3. **Pendaftaran langsung di website** (bukan Google Forms), tersimpan **realtime** ke Google Spreadsheet, dengan berkas (motivation letter PDF, esai inovasi PDF, CV, twibbon, bukti pembayaran) disimpan di Google Drive dan video dilampirkan sebagai tautan Google Drive, plus **email verifikasi otomatis** lewat Google Apps Script.
 4. **Portal panitia privat** untuk mereview berkas pendaftar langsung di website; setiap penilaian ter-update ke Spreadsheet dalam hitungan detik, dan sebaliknya.
 5. **Animasi scroll dan kartu** terinspirasi dari eduardbodak.com (implementasi sendiri, tanpa menyalin aset atau kode).
 
@@ -22,7 +22,7 @@ Website NFL sebelumnya adalah satu halaman statis (HTML/CSS/JS) dengan tombol **
 | Masalah sekarang | Dampak |
 |---|---|
 | Pendaftaran lewat Google Forms eksternal | Pengalaman terputus dari brand; tidak ada verifikasi email; data berkas tersebar |
-| Berkas (esai motivasi, esai inovasi, CV, twibbon, bukti pembayaran) dikumpulkan lewat tautan Drive buatan pendaftar | Akses sering tertutup, format tidak seragam, panitia harus membuka satu per satu |
+| Berkas (motivation letter, esai inovasi, CV, twibbon, bukti pembayaran) dikumpulkan lewat tautan Drive buatan pendaftar | Akses sering tertutup, format tidak seragam, panitia harus membuka satu per satu |
 | Review dilakukan manual di Sheets/Drive | Lambat, rawan dobel kerja antar reviewer, tidak ada jejak penilaian terpusat |
 | Situs satu halaman, konten tersusun di satu scroll panjang | Sulit menampilkan detail program dan status pendaftaran seperti iflhub |
 | Animasi hanya fade-in sederhana | Kurang terasa premium dibanding referensi |
@@ -92,7 +92,7 @@ Kolom form:
 | Data diri | Nama lengkap, email aktif, WhatsApp, akun Instagram | Email valid + unik; WA format Indonesia |
 | Sekolah | Nama sekolah, kota/kabupaten, **provinsi** (38 provinsi), kelas | Wajib; provinsi menentukan **wilayah sesi Get To Know** secara otomatis |
 | Organisasi | Nama organisasi, jabatan (harus ketua/wakil sesuai kriteria), masa jabatan | Wajib |
-| Berkas & video | **Esai motivasi** (PDF ≤ 2 MB; panduan 450–800 kata, tidak dihitung otomatis), **CV** (PDF ≤ 1,5 MB), **Tautan video** (Google Drive, `drive.google.com`, ≤ 300 karakter), **Bukti twibbon** (JPG/PNG/WebP ≤ 2 MB, dikompresi di sisi klien) | Cek tipe via magic bytes + ukuran di Apps Script; tautan video dicek pola Drive saja (isinya tidak diunduh) |
+| Berkas & video | **Motivation letter** (PDF ≤ 2 MB; panduan 450–800 kata, tidak dihitung otomatis), **CV** (PDF ≤ 1,5 MB), **Tautan video** (Google Drive, `drive.google.com`, ≤ 300 karakter), **Bukti twibbon** (JPG/PNG/WebP ≤ 2 MB, dikompresi di sisi klien) | Cek tipe via magic bytes + ukuran di Apps Script; tautan video dicek pola Drive saja (isinya tidak diunduh) |
 | Pembayaran | **Bukti pembayaran** (JPG/PNG/WebP/PDF ≤ 2 MB; gambar dikompresi di sisi klien) | Cek tipe via magic bytes + ukuran di Apps Script |
 | Persetujuan | Data benar; persetujuan pemrosesan data pribadi | Wajib dicentang |
 
@@ -111,7 +111,7 @@ Kolom form:
 - **F-9 Akses**: **satu token universal** (Script property `PANITIA_TOKEN`, minimal 20 karakter) tanpa akun per orang. Panitia memasukkan token (dan opsional nama) di `/panitia/login/`; Apps Script membandingkannya dengan waktu-konstan lalu mengembalikan **sesi bertanda tangan HMAC** (8 jam; kunci = `AUTH_SECRET` + token, sehingga **mengganti token mengeluarkan semua sesi**) yang disimpan di `sessionStorage` browser dan dikirim di setiap aksi panitia. Tanpa `PANITIA_TOKEN` portal tertutup (fail closed). Kegagalan login dibatasi secara global (10 per 15 menit) karena IP tidak terlihat. **Pemeriksaan sesi yang sebenarnya selalu di Apps Script**; gerbang di halaman hanya kenyamanan karena situs statis tidak memuat data pendaftar.
 - **F-10 Hak akses**: seluruh panitia setara (skor, catatan, semua status, kirim ulang verifikasi, kirim email hasil). Konsekuensi yang diterima: satu token berarti tidak ada pembatasan atau jejak audit per orang; kolom *Direview Oleh* berisi nama yang diketik sendiri (default "Panitia") dan hanya penanda. Bila token bocor atau panitia berganti, ganti `PANITIA_TOKEN`.
 - **F-11 Ruang kurasi tiga kolom** (`/panitia/`, setinggi layar, tiap kolom menggulir sendiri; di bawah 1024 px satu panel sekaligus lewat tab *Pendaftar · Berkas · Penilaian*). **Kiri**: daftar pendaftar dengan status seleksi (Lolos/Cadangan/Tidak Lolos/…), skor, dan status email; pencarian (nama/sekolah/email/ID), filter status (dengan jumlah) dan wilayah, urut terbaru/terlama/skor/nama; ↑/↓ memindah pilihan; penanda "belum disimpan". Pendaftar terpilih ada di alamat (`/panitia/?id=…`).
-- **F-12 Berkas (tengah)**: identitas ringkas + panel *Profil & kontak* (lipat), tombol pendaftar sebelumnya/berikutnya, dan penampil bertab *Esai motivasi · Esai inovasi · CV · Twibbon · Bukti bayar* (PDF atau gambar) yang diambil sebagai base64 lewat Apps Script lalu ditampilkan dari `blob:` lokal; tautan video Google Drive dan folder Drive. Berkas diunduh hanya saat tabnya dibuka (jeda 200 ms agar penelusuran cepat tidak memicu unduhan), dan 16 berkas terakhir disimpan di memori sehingga bolak-balik tidak mengunduh ulang. Satu polling untuk seluruh daftar; pendaftar terpilih dibaca dari daftar itu.
+- **F-12 Berkas (tengah)**: identitas ringkas + panel *Profil & kontak* (lipat), tombol pendaftar sebelumnya/berikutnya, dan penampil bertab *Motivation letter · Esai inovasi · CV · Twibbon · Bukti bayar* (PDF atau gambar) yang diambil sebagai base64 lewat Apps Script lalu ditampilkan dari `blob:` lokal; tautan video Google Drive dan folder Drive. Berkas diunduh hanya saat tabnya dibuka (jeda 200 ms agar penelusuran cepat tidak memicu unduhan), dan 16 berkas terakhir disimpan di memori sehingga bolak-balik tidak mengunduh ulang. Satu polling untuk seluruh daftar; pendaftar terpilih dibaca dari daftar itu.
 - **F-13 Penilaian (kanan)**: rubrik skor **1–10** (bilangan bulat, total maksimal 30) untuk *Esai & motivasi*, *Rekam jejak kepemimpinan (CV)*, *Kontribusi/dampak*, total otomatis; catatan reviewer; status; nama pengisi + waktu otomatis. Tombol simpan selalu terlihat; isian yang belum disimpan tetap ada saat pindah ke pendaftar lain.
 - **F-14 Realtime dua arah**: portal memanggil `poll` tiap 8 detik (hanya saat tab terlihat); Apps Script menjawab ringan (`changed:false`) selama penanda revisi `REV` tidak berubah. Tulis dari portal langsung ke Sheet; edit manual di Sheet menaikkan `REV` lewat trigger `onSheetEdit` sehingga tampil di portal ≤ ~10 dtk. Indikator "Live". Catatan reviewer disimpan di kolom *Catatan Reviewer*.
 - **F-15 Konflik**: penyimpanan memakai *optimistic concurrency* (`Diperbarui Pada`, selalu naik); bila reviewer lain sudah mengubah baris, tampil peringatan dan data terbaru, bukan menimpa diam-diam. Penulisan diserialkan dengan `LockService`.
@@ -124,7 +124,7 @@ Browser ──► GitHub Pages (situs statis hasil `next build` → out/, sertif
    │
    └──► Apps Script Web App  (satu-satunya backend; POST text/plain JSON; "Execute as: Me")
           ├─ SpreadsheetApp  ── tabel "Pendaftar" (sumber kebenaran)
-          ├─ DriveApp ── folder pendaftar: esai motivasi (PDF), esai inovasi (PDF), CV, twibbon, bukti pembayaran
+          ├─ DriveApp ── folder pendaftar: motivation letter (PDF), esai inovasi (PDF), CV, twibbon, bukti pembayaran
           ├─ MailApp ── email verifikasi / hasil
           ├─ UrlFetchApp ── verifikasi reCAPTCHA v3
           ├─ LockService · CacheService · PropertiesService ── antrean tulis, batas laju, rahasia & penanda revisi
@@ -138,7 +138,7 @@ publik: `getConfig`, `register`, `verifyEmail`, `resendVerification`, `panitiaLo
 
 **Skema Sheet `Pendaftar`** (baris 1 = header, dibuat `setupSheet()`)
 
-`ID · Waktu Daftar · Nama · Email · WhatsApp · Instagram · Sekolah · Kota/Kab · Provinsi · Wilayah · Kelas · Organisasi · Jabatan · Masa Jabatan · Link Folder · Link Esai Motivasi (PDF) · Link CV · Link Twibbon · Email Terverifikasi · Waktu Verifikasi · Status Email Verifikasi · Skor Esai · Skor Kepemimpinan · Skor Kontribusi · Total Skor · Status Seleksi · Catatan Reviewer · Direview Oleh · Diperbarui Pada · Email Hasil Terkirim · Link Video (GDrive) · Link Bukti Pembayaran · Link Esai Inovasi (PDF)`
+`ID · Waktu Daftar · Nama · Email · WhatsApp · Instagram · Sekolah · Kota/Kab · Provinsi · Wilayah · Kelas · Organisasi · Jabatan · Masa Jabatan · Link Folder · Link Motivation Letter (PDF) · Link CV · Link Twibbon · Email Terverifikasi · Waktu Verifikasi · Status Email Verifikasi · Skor Esai · Skor Kepemimpinan · Skor Kontribusi · Total Skor · Status Seleksi · Catatan Reviewer · Direview Oleh · Diperbarui Pada · Email Hasil Terkirim · Link Video (GDrive) · Link Bukti Pembayaran · Link Esai Inovasi (PDF)`
 
 Kolom baru hanya ditambah di paling kanan agar sheet berisi data tidak bergeser. Esai pendaftar lama (sebelum 2026-11-06) berupa Google Docs dan tetap ditampilkan portal sebagai PDF.
 
@@ -146,7 +146,7 @@ Kolom baru hanya ditambah di paling kanan agar sheet berisi data tidak bergeser.
 
 **Batasan yang harus diketahui**
 - `MailApp` Gmail biasa **100 penerima/hari** (Workspace 1.500/hari). Bila pendaftar > 100/hari, gunakan akun Workspace UGM; kegagalan terkirim dicatat di `Status Email Verifikasi` dan dapat dikirim ulang dari portal.
-- Total berkas per pendaftaran dibatasi 9,5 MB (esai motivasi ≤ 2 MB + esai inovasi ≤ 2 MB + CV ≤ 1,5 MB + twibbon ≤ 2 MB + bukti pembayaran ≤ 2 MB; atur lewat `MAX_TOTAL_UPLOAD_MB`), dikirim sebagai base64 dalam JSON (±13 MB per permintaan; batas permintaan mengikuti pengaturan itu). Batas ini diambil dari praktik umum; ukuran maksimum badan POST Web App tidak terdokumentasi resmi, jadi uji unggahan terbesar di deploy asli.
+- Total berkas per pendaftaran dibatasi 9,5 MB (motivation letter ≤ 2 MB + esai inovasi ≤ 2 MB + CV ≤ 1,5 MB + twibbon ≤ 2 MB + bukti pembayaran ≤ 2 MB; atur lewat `MAX_TOTAL_UPLOAD_MB`), dikirim sebagai base64 dalam JSON (±13 MB per permintaan; batas permintaan mengikuti pengaturan itu). Batas ini diambil dari praktik umum; ukuran maksimum badan POST Web App tidak terdokumentasi resmi, jadi uji unggahan terbesar di deploy asli.
 - Apps Script tidak menampilkan IP pengunjung dan tidak dapat mengirim header/cookie kustom → pembatasan laju bersifat global dan sesi memakai token di `sessionStorage` (bukan cookie `HttpOnly`).
 - Kuota waktu eksekusi harian Apps Script (akun Gmail biasa ±6 jam) cukup untuk polling ringan beberapa panitia; lihat `docs/SETUP-GOOGLE.md`.
 
@@ -216,4 +216,4 @@ Sisi situs (publik, saat build): `NEXT_PUBLIC_APPS_SCRIPT_URL`, `NEXT_PUBLIC_REC
 1. Pembuatan Spreadsheet/folder/Apps Script + reCAPTCHA oleh akun panitia (langkah di `docs/SETUP-GOOGLE.md`), serta akun pengirim email (Gmail biasa vs Workspace).
 2. Siapa saja yang menerima `PANITIA_TOKEN` dan lewat kanal apa.
 3. Tanggal registrasi, screening, pengumuman, dan lokasi camp; tautan grup WhatsApp resmi.
-4. Berkas wajib kini esai motivasi (PDF, 450–800 kata), esai inovasi (PDF, 1000–1500 kata), CV, twibbon, bukti pembayaran, dan tautan video; rentang kata esai hanya panduan di formulir (tidak dihitung otomatis). Rekening pembayaran (Bank Mandiri 1370016308617 a.n. WELLA APRILLIANA PUTRI) tampil di formulir dan FAQ; nominal biaya pendaftaran belum dicantumkan di situs.
+4. Berkas wajib kini motivation letter (PDF, 450–800 kata), esai inovasi (PDF, 1000–1500 kata), CV, twibbon, bukti pembayaran, dan tautan video; rentang kata esai hanya panduan di formulir (tidak dihitung otomatis). Rekening pembayaran (Bank Mandiri 1370016308617 a.n. WELLA APRILLIANA PUTRI) tampil di formulir dan FAQ; nominal biaya pendaftaran belum dicantumkan di situs.

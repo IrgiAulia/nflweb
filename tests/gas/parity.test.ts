@@ -24,7 +24,7 @@ const REGISTRATION_KEYS: Record<keyof Registration, true> = {
 /** URUTAN & JUDUL KOLOM adalah kontrak dengan sheet yang sudah berisi data (docs/SETUP-GOOGLE.md). Tambah kolom baru hanya di AKHIR. */
 const HEADERS = [
   'ID', 'Waktu Daftar', 'Nama Lengkap', 'Email', 'WhatsApp', 'Instagram', 'Sekolah', 'Kota/Kabupaten', 'Provinsi', 'Wilayah', 'Kelas', 'Organisasi',
-  'Jabatan', 'Masa Jabatan', 'Link Folder', 'Link Esai Motivasi (PDF)', 'Link CV', 'Link Twibbon', 'Email Terverifikasi', 'Waktu Verifikasi',
+  'Jabatan', 'Masa Jabatan', 'Link Folder', 'Link Motivation Letter (PDF)', 'Link CV', 'Link Twibbon', 'Email Terverifikasi', 'Waktu Verifikasi',
   'Status Email Verifikasi', 'Skor Esai', 'Skor Kepemimpinan', 'Skor Kontribusi', 'Total Skor', 'Status Seleksi', 'Catatan Reviewer', 'Direview Oleh',
   'Diperbarui Pada', 'Email Hasil Terkirim', 'Link Video (GDrive)', 'Link Bukti Pembayaran', 'Link Esai Inovasi (PDF)',
 ];

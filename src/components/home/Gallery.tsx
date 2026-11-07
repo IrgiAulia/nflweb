@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { AnimatePresence, m, type PanInfo } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EASE, Reveal } from '@/components/motion/Reveal';
+import { docLabel } from '@/content/site';
 
 interface Photo {
   src: string;
@@ -41,7 +42,7 @@ export function Gallery({ photos }: { photos: Photo[] }) {
   };
 
   return (
-    <Reveal className="card gallery-wrap" role="region" aria-roledescription="carousel" aria-label="Dokumentasi kegiatan NFL">
+    <Reveal className="card gallery-wrap" role="region" aria-roledescription="carousel" aria-label={`Dokumentasi ${docLabel}`}>
       <m.div
         className="gallery-stage"
         drag="x"
@@ -66,6 +67,7 @@ export function Gallery({ photos }: { photos: Photo[] }) {
           </m.div>
         ))}
         <div className="gallery-overlay"></div>
+        <span className="photo-tag">{docLabel}</span>
         <div className="gallery-caption" aria-live="polite">
           <span>
             {pad(index + 1)} / {pad(total)}
