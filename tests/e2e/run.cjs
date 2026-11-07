@@ -223,20 +223,20 @@ async function main() {
     await page.fill('input[name="token"]', TOKEN);
     await page.fill('input[name="name"]', 'Rina');
     await page.click('button:has-text("Masuk")');
-    await page.waitForSelector('.pt-table');
-    check('login sukses → dashboard (nama reviewer tampil di header)', /Rina/.test(await page.textContent('.pt-user')));
-    await page.waitForSelector('.pt-table tbody tr .pt-name');
-    check('dashboard menampilkan pendaftar', (await page.textContent('.pt-table tbody')).includes('Budi Santoso'));
+    await page.waitForSelector('.pt-list .pt-item');
+    check('login sukses → ruang kurasi (nama reviewer tampil di header)', /Rina/.test(await page.textContent('.pt-user')));
+    check('sidebar kiri menampilkan pendaftar beserta status seleksinya', /Budi Santoso/.test(await page.textContent('.pt-list')) && /Menunggu Review/.test(await page.textContent('.pt-list .pt-item .pt-badge')));
     check('badge live aktif', /Live/.test(await page.textContent('.live-badge')));
     check('sesi tersimpan di sessionStorage, bukan localStorage/cookie', await page.evaluate(() => !!sessionStorage.getItem('nfl-panitia-session-v1') && !localStorage.getItem('nfl-panitia-session-v1') && document.cookie === ''));
     await shot(page, 'panitia-dashboard');
 
-    await page.click('.pt-name');
-    await page.waitForURL(/\/panitia\/pendaftar\/\?id=NFL26-/);
+    // Pendaftar pertama terbuka otomatis; mengklik item memperbarui alamat tanpa memuat ulang halaman.
+    await page.click('.pt-list .pt-item');
+    await page.waitForURL(/\/panitia\/\?id=NFL26-/);
     await page.waitForFunction(() => document.querySelector('iframe.pt-viewer')?.getAttribute('src')?.startsWith('blob:'));
     check('review: esai (PDF) terbuka lebih dulu sebagai blob lokal di iframe', /Esai/.test(await page.textContent('.pt-tabs [aria-selected="true"]')));
-    const videoHref = await page.getAttribute('a:has-text("Buka video di Google Drive")', 'href');
-    check('review: tautan video Google Drive tampil dan dibuka di tab baru', videoHref === VIDEO && (await page.getAttribute('a:has-text("Buka video di Google Drive")', 'target')) === '_blank');
+    const videoHref = await page.getAttribute('a:has-text("Buka video")', 'href');
+    check('review: tautan video Google Drive tampil dan dibuka di tab baru', videoHref === VIDEO && (await page.getAttribute('a:has-text("Buka video")', 'target')) === '_blank');
     await page.click('.pt-tabs button:has-text("Esai Inovasi")');
     await page.waitForFunction(() => /Esai inovasi/.test(document.querySelector('iframe.pt-viewer')?.getAttribute('title') || ''));
     check('review: esai inovasi (PDF) dimuat sebagai blob lokal di iframe', true);
@@ -256,8 +256,8 @@ async function main() {
     await groups.nth(1).locator('button', { hasText: /^10$/ }).click();
     await groups.nth(2).locator('button', { hasText: /^6$/ }).click();
     check('total skor dihitung langsung di UI (8+10+6 = 24 dari 30)', /24/.test(await page.textContent('.pt-total strong')));
-    await page.selectOption('.pt-card select', 'Lolos');
-    await page.fill('.pt-card textarea', 'Kandidat kuat');
+    await page.selectOption('.pt-score-form select', 'Lolos');
+    await page.fill('.pt-score-form textarea', 'Kandidat kuat');
     await page.click('button:has-text("Simpan ke Spreadsheet")');
     await page.waitForSelector('.pt-toast:has-text("Tersimpan")');
     st = await state();
@@ -272,8 +272,8 @@ async function main() {
     await p2.fill('input[name="token"]', TOKEN);
     await p2.fill('input[name="name"]', 'Dewi');
     await p2.click('button:has-text("Masuk")');
-    await p2.waitForSelector('.pt-name');
-    await p2.click('.pt-name');
+    await p2.waitForSelector('.pt-item');
+    await p2.click('.pt-item');
     await p2.waitForSelector('.pt-score');
     await page.locator('.pt-score').nth(0).locator('button', { hasText: /^2$/ }).click(); // reviewer 1 mengedit (belum disimpan)
     await p2.locator('.pt-score').nth(1).locator('button', { hasText: /^1$/ }).click();
@@ -299,6 +299,89 @@ async function main() {
     await page.waitForSelector('.pt-toast:has-text("Email terkirim")');
     check('"kirim lagi" memakai force dan benar-benar mengirim', (await state()).outbox.length === 3);
 
+    console.log('\n[Ruang kurasi tiga kolom]');
+    const box = (sel) => page.locator(sel).boundingBox();
+    const [bl, bd, bs] = await Promise.all([box('.pt-pane-list'), box('.pt-pane-docs'), box('.pt-pane-score')]);
+    check('desktop: tiga kolom berjajar kiri→kanan (daftar · berkas · penilaian) dengan tinggi yang sama',
+      bl.x < bd.x && bd.x < bs.x && Math.abs(bl.y - bd.y) < 2 && Math.abs(bd.y - bs.y) < 2 && Math.abs(bl.height - bd.height) < 2 && Math.abs(bd.height - bs.height) < 2, JSON.stringify([bl, bd, bs]));
+    check('desktop: kolom tengah paling lebar; halaman tidak menggulir (tiap kolom menggulir sendiri)', bd.width > bl.width && bd.width > bs.width && await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1));
+    check('kiri: daftar + status; tengah: berkas (5 tab); kanan: penilaian',
+      await page.locator('.pt-pane-list .pt-item').count() === 1 && await page.locator('.pt-pane-docs [role="tab"]').count() === 5 && await page.locator('.pt-pane-score .pt-score').count() === 3);
+    check('tab berkas: Esai motivasi, Esai inovasi, CV, Twibbon, Bukti bayar', (await page.locator('.pt-pane-docs [role="tab"]').allTextContents()).map((t) => t.trim().toLowerCase()).join('|') === 'esai motivasi|esai inovasi|cv|twibbon|bukti bayar');
+    check('tombol simpan tetap terlihat di kolom penilaian', await page.locator('.pt-score-actions').isVisible());
+    await shot(page, 'panitia-tiga-kolom');
+
+    const seedRes = await control('/__seed', { names: ['Citra Lestari', 'Dewi Anggraini', 'Eko Prasetyo'] });
+    check('mendaftarkan tiga pendaftar tambahan langsung ke backend (untuk uji daftar)', seedRes.ok, await seedRes.text());
+    await page.waitForFunction(() => document.querySelectorAll('.pt-list .pt-item').length === 4, null, { timeout: 25000 });
+    check('pendaftar baru muncul di sidebar lewat polling live tanpa muat ulang', /4 pendaftar/.test(await page.textContent('.pt-list-count')));
+    check('item daftar menampilkan status seleksi (Lolos untuk Budi, Menunggu Review untuk lainnya)',
+      /Lolos/.test(await page.textContent('.pt-item[data-id] .pt-badge.s-lolos')) && await page.locator('.pt-item .pt-badge.s-menunggu-verifikasi-email, .pt-item .pt-badge.s-menunggu-review').count() === 3);
+    await page.selectOption('.pt-list-filters select[aria-label="Filter status"]', 'Lolos');
+    check('filter status "Lolos" menyisakan satu pendaftar', await page.locator('.pt-list .pt-item').count() === 1 && /1 dari 4/.test(await page.textContent('.pt-list-count')));
+    await page.selectOption('.pt-list-filters select[aria-label="Filter status"]', '');
+    await page.fill('.pt-list-filters input[type="search"]', 'dewi');
+    check('pencarian "dewi" menyaring daftar', await page.locator('.pt-list .pt-item').count() === 1 && /Dewi Anggraini/.test(await page.textContent('.pt-list')));
+    await page.fill('.pt-list-filters input[type="search"]', '');
+
+    const idOf = async (name) => page.locator('.pt-item', { hasText: name }).getAttribute('data-id');
+    const budiId = await idOf('Budi Santoso');
+    const citraId = await idOf('Citra Lestari');
+    await page.click('.pt-item:has-text("Citra Lestari")');
+    await page.waitForFunction((n) => document.querySelector('.pt-doc-head h1')?.textContent === n, 'Citra Lestari');
+    check('memilih pendaftar lain mengganti panel tengah & kanan dan memperbarui alamat (?id=)', page.url().endsWith('/panitia/?id=' + citraId));
+    await page.waitForFunction(() => document.querySelector('iframe.pt-viewer')?.getAttribute('src')?.startsWith('blob:') || document.querySelector('img.pt-image'));
+    check('tab berkas yang sedang dibuka tetap sama saat berpindah pendaftar', /Bukti bayar/i.test(await page.textContent('.pt-tabs [aria-selected="true"]')));
+    await page.locator('.pt-score').nth(0).locator('button', { hasText: /^7$/ }).click();
+    check('mengubah skor menandai item di daftar "belum disimpan"', await page.locator('.pt-item[data-id="' + citraId + '"] .pt-unsaved').count() === 1);
+    await page.click('.pt-item[data-id="' + budiId + '"]');
+    await page.waitForFunction((n) => document.querySelector('.pt-doc-head h1')?.textContent === n, 'Budi Santoso');
+    check('pindah ke pendaftar lain: skor Budi (15 dari versi Dewi) tetap tampil, bukan isian Citra', /^15/.test((await page.textContent('.pt-total strong')).trim()));
+    await page.click('.pt-item[data-id="' + citraId + '"]');
+    await page.waitForFunction((n) => document.querySelector('.pt-doc-head h1')?.textContent === n, 'Citra Lestari');
+    check('kembali ke Citra: skor 7 yang belum disimpan masih ada', await page.locator('.pt-score').nth(0).locator('button[aria-checked="true"]').textContent() === '7' && /^7/.test((await page.textContent('.pt-total strong')).trim()));
+    await page.selectOption('.pt-score-form select', 'Cadangan');
+    await page.click('button:has-text("Simpan ke Spreadsheet")');
+    await page.waitForSelector('.pt-toast:has-text("Tersimpan")');
+    check('setelah simpan, status di sidebar langsung berubah (Cadangan) dan penanda belum-disimpan hilang',
+      /Cadangan/.test(await page.textContent('.pt-item[data-id="' + citraId + '"] .pt-badge')) && await page.locator('.pt-unsaved').count() === 0);
+    check('penilaian Citra tersimpan di sheet', (await state()).rows.find((r) => r.id === citraId)?.status === 'Cadangan');
+    await page.focus('.pt-item[data-id="' + citraId + '"]');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction((id) => document.querySelector('.pt-item[aria-current="true"]')?.getAttribute('data-id') !== id, citraId);
+    const afterDown = await page.getAttribute('.pt-item[aria-current="true"]', 'data-id');
+    await page.click('button[aria-label="Pendaftar sebelumnya"]');
+    await page.waitForFunction((id) => document.querySelector('.pt-item[aria-current="true"]')?.getAttribute('data-id') === id, citraId);
+    check('panah ↓ pada daftar dan tombol "Pendaftar sebelumnya" memindah pilihan', afterDown !== citraId);
+    const fileCalls = [];
+    page.on('request', (r) => r.url().startsWith(MOCK + '/exec') && /"action":"getFile"/.test(r.postData() || '') && fileCalls.push(r.postData()));
+    await page.click('.pt-item[data-id="' + budiId + '"]');
+    await page.waitForFunction((n) => document.querySelector('.pt-doc-head h1')?.textContent === n, 'Budi Santoso');
+    await page.waitForFunction(() => document.querySelector('img.pt-image')?.naturalWidth > 0);
+    await page.waitForTimeout(500);
+    check('berkas yang pernah dibuka tidak diunduh ulang saat kembali ke pendaftarnya', fileCalls.length === 0, JSON.stringify(fileCalls));
+    await shot(page, 'panitia-tiga-kolom-daftar');
+
+    // Tampilan ponsel: satu panel sekaligus dengan tab Pendaftar · Berkas · Penilaian
+    const pctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const pp = await pctx.newPage();
+    watch(pp, 'ponsel-kurasi');
+    await pp.goto(SITE + '/panitia/login/');
+    await pp.fill('input[name="token"]', TOKEN);
+    await pp.click('button:has-text("Masuk")');
+    await pp.waitForSelector('.pt-list .pt-item');
+    check('ponsel: tab Pendaftar · Berkas · Penilaian tampil dan hanya daftar yang terlihat dulu', await pp.locator('.pt-panes button').count() === 3 && await pp.locator('.pt-pane-list').isVisible() && !(await pp.locator('.pt-pane-docs').isVisible()) && !(await pp.locator('.pt-pane-score').isVisible()));
+    await shot(pp, 'panitia-ponsel-daftar');
+    await pp.click('.pt-item:has-text("Eko Prasetyo")');
+    await pp.waitForSelector('.pt-pane-docs .pt-doc-head');
+    check('ponsel: memilih pendaftar membuka panel Berkas', await pp.locator('.pt-pane-docs').isVisible() && /Eko Prasetyo/.test(await pp.textContent('.pt-doc-head h1')));
+    await shot(pp, 'panitia-ponsel-berkas');
+    await pp.click('.pt-panes button:has-text("Penilaian")');
+    check('ponsel: tab Penilaian menampilkan skor dan tombol simpan', await pp.locator('.pt-score-actions').isVisible() && await pp.locator('.pt-score').count() === 3);
+    await shot(pp, 'panitia-ponsel-penilaian');
+    check('ponsel: tidak ada scroll horizontal di ruang kurasi', await pp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    await pctx.close();
+
     // Logout & sesi berakhir
     await page.click('.pt-user button:has-text("Keluar")');
     await page.waitForURL(/\/panitia\/login\//);
@@ -308,13 +391,14 @@ async function main() {
     check('halaman dalam portal tanpa sesi → login', true);
     await page.fill('input[name="token"]', TOKEN);
     await page.click('button:has-text("Masuk")');
-    await page.waitForURL(/\/panitia\/pendaftar\/\?id=NFL26-AAAAAA/);
-    check('setelah login kembali ke halaman tujuan (?next=)', true);
-    await page.waitForSelector('.pt-card');
+    await page.waitForURL(/\/panitia\/\?id=NFL26-AAAAAA/);
+    check('setelah login, tautan lama /panitia/pendaftar/?id= dialihkan ke ruang kurasi (?id=)', true);
+    await page.waitForSelector('.pt-pane-empty:has-text("tidak ditemukan")');
+    check('ID yang tidak ada di data → pesan "tidak ditemukan", bukan pendaftar lain', true);
     await page.goto(SITE + '/panitia/login/?next=' + encodeURIComponent('https://evil.example'));
     await page.waitForURL(/\/panitia\/$/);
     check('?next= ke luar situs diabaikan (open redirect)', page.url() === SITE + '/panitia/');
-    await page.waitForSelector('.pt-table');
+    await page.waitForSelector('.pt-list');
     await control('/__advance', { ms: 9 * 3600 * 1000 });
     await page.waitForURL(/\/panitia\/login\//, { timeout: 25000 });
     check('sesi 8 jam berakhir → polling ditolak server → kembali ke login', true);

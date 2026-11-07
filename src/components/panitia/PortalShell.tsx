@@ -62,6 +62,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider value={value}>
+      <div className="pt-shell">
       <header className="pt-header">
         <div className="pt-header-inner">
           <Link href="/panitia/" className="pt-brand">
@@ -78,6 +79,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="pt-main">{children}</main>
+      </div>
     </Ctx.Provider>
   );
 }

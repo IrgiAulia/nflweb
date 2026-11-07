@@ -85,7 +85,8 @@ export function useLive<T>(load: (rev: string | null, signal: AbortSignal) => Pr
     };
   }, [enabled, intervalMs, refresh]);
 
-  const mutate = useCallback((next: T) => setData(next), []);
+  /** Ganti data lokal segera (mis. setelah menyimpan); pembaruan fungsi memakai data terbaru, bukan salinan lama. */
+  const mutate = useCallback((next: T | null | ((prev: T | null) => T | null)) => setData(next), []);
   return { data, error, loading, updatedAt, refresh, mutate };
 }
 

@@ -13,7 +13,7 @@ Website resmi NFL 2026: **Next.js 16 + TypeScript** yang di-*export* menjadi **s
 | `/` | Beranda: hero, Apa itu NFL, Isu, Featured Program, Cerita Perjalanan, testimoni, CTA |
 | `/nfl-2026/` | Program lengkap + **form pendaftaran** + FAQ (status buka/tutup dibaca dari Apps Script) |
 | `/verifikasi/?token=…` | Konfirmasi email pendaftar (dari tautan email) |
-| `/panitia/` | Portal panitia (token universal): antrean, `/panitia/pendaftar/?id=…` detail dan penilaian — privat, `noindex` |
+| `/panitia/` | Portal panitia (token universal): ruang kurasi tiga kolom (daftar pendaftar · berkas · penilaian), pendaftar terpilih di `/panitia/?id=…` — privat, `noindex` |
 
 ## Menjalankan
 
