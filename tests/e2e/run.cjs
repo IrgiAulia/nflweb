@@ -122,6 +122,9 @@ async function main() {
       await page.locator('.status-pill, .hero-chip, .section-kicker, .issue-symbol, .scholarship-icon, .hero-tile.is-stat i').count() === 0
       && await page.evaluate(() => getComputedStyle(document.querySelector('.about-heading .h2'), '::after').content === 'none'));
     check('beranda: kartu isu tetap menampilkan lima isu bernomor', await page.locator('.issue-card').count() === 5 && /01/.test(await page.textContent('.issue-card')));
+    const iconLinks = await page.$$eval('link[rel~="icon"], link[rel="apple-touch-icon"]', (els) => els.map((e) => e.getAttribute('href')));
+    check('beranda: favicon (ico, png, apple-touch-icon) terpasang dan semuanya dapat dimuat',
+      iconLinks.length >= 3 && (await Promise.all(iconLinks.map(async (h) => (await ctx.request.get(new URL(h, SITE).href)).status()))).every((s) => s === 200), JSON.stringify(iconLinks));
     await shot(page, 'beranda');
 
     await page.goto(SITE + '/nfl-2026');
