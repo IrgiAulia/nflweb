@@ -59,7 +59,7 @@ describe('Pendaftaran', () => {
     const stored = [...gas.files.values()];
     expect(stored.map((f) => f.mime).sort()).toEqual(['application/pdf', 'application/pdf', 'application/pdf', 'image/jpeg', 'image/png']);
     expect(stored.find((f) => f.mime === 'image/png')!.bytes[0]).toBe(0x89);
-    expect(stored.map((f) => f.name.split(' - ')[1]).sort()).toEqual(['Bukti Pembayaran', 'CV', 'Esai Inovasi', 'Esai Motivasi', 'Twibbon']);
+    expect(stored.map((f) => f.name.split(' - ')[1]).sort()).toEqual(['Bukti Pembayaran', 'CV', 'Esai Inovasi', 'Motivation Letter', 'Twibbon']);
     expect(stored.every((f) => f.parent && gas.folders.get(f.parent)!.name.startsWith(res.data.id))).toBe(true);
 
     expect(gas.outbox).toHaveLength(1);
@@ -125,14 +125,14 @@ describe('Pendaftaran', () => {
     // PNG dikirim sebagai esai/CV → ditolak; PDF dikirim sebagai twibbon → ditolak
     const swapped = register({ files: validFiles({ essay: PNG_B64, innovation: PNG_B64, cv: PNG_B64, twibbon: PDF_B64 }) });
     expect(swapped.fieldErrors).toEqual({
-      essay: 'Esai motivasi harus berupa file PDF',
+      essay: 'Motivation letter harus berupa file PDF',
       innovation: 'Esai inovasi harus berupa file PDF',
       cv: 'CV harus berupa file PDF',
       twibbon: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP',
     });
     // hilang: semua lima berkas wajib
     expect(register({ files: [] }).fieldErrors).toEqual({
-      essay: 'Esai motivasi wajib diunggah', innovation: 'Esai inovasi wajib diunggah', cv: 'CV wajib diunggah', twibbon: 'Bukti twibbon wajib diunggah', payment: 'Bukti pembayaran wajib diunggah',
+      essay: 'Motivation letter wajib diunggah', innovation: 'Esai inovasi wajib diunggah', cv: 'CV wajib diunggah', twibbon: 'Bukti twibbon wajib diunggah', payment: 'Bukti pembayaran wajib diunggah',
     });
     expect(register({ files: validFiles().filter((f) => f.kind !== 'payment') }).fieldErrors).toEqual({ payment: 'Bukti pembayaran wajib diunggah' });
     // terlalu besar: CV > 1,5 MB, esai > 2 MB
@@ -251,7 +251,7 @@ describe('Verifikasi email', () => {
     expect(gas.call('poll', { rev: before }, sessionOf()).data.changed).toBe(true);
   });
 
-  it('menolak token palsu, rusak, kedaluwarsa (48 jam), dan milik baris yang tak ada', () => {
+  it('menolak token palsu, rusak, kedaluwarsa (7 hari), dan milik baris yang tak ada', () => {
     register();
     const t = tokenOf(gas.outbox[0]);
     const [payload, sig] = t.split('.');
@@ -259,11 +259,20 @@ describe('Verifikasi email', () => {
     expect(gas.call('verifyEmail', { token: 'abc' })).toMatchObject({ ok: false, code: 'invalid' });
     expect(gas.call('verifyEmail', {})).toMatchObject({ ok: false, code: 'invalid' });
     gas.advance(49 * 3600 * 1000);
+    expect(gas.call('verifyEmail', { token: t }).ok).toBe(true); // 48 jam dulu kedaluwarsa; kini 7 hari
+    gas.advance(-49 * 3600 * 1000);
+    gas.advance(7 * 24 * 3600 * 1000 + 1000);
     expect(gas.call('verifyEmail', { token: t })).toMatchObject({ ok: false, code: 'expired', status: 'expired' });
     // token sah untuk ID yang tidak ada di sheet
-    gas.advance(-49 * 3600 * 1000);
+    gas.advance(-(7 * 24 * 3600 * 1000 + 1000));
     gas.sheet.deleteRow(2);
     expect(gas.call('verifyEmail', { token: t })).toMatchObject({ ok: false, code: 'invalid' });
+  });
+
+  it('token lama tanpa penanda email (terbitan sebelum pembaruan) tetap diterima', () => {
+    const id = register().data.id;
+    const legacy = gas.ctx.signToken_('verify', { rid: id }, 3600);
+    expect(gas.call('verifyEmail', { token: legacy })).toMatchObject({ ok: true, data: { status: 'verified', id } });
   });
 
   it('token verifikasi tidak bisa dipakai sebagai sesi panitia (pemisahan tujuan)', () => {
@@ -296,6 +305,236 @@ describe('Kirim ulang verifikasi (publik)', () => {
     gas.outbox.length = 0;
     expect(gas.call('resendVerification', { email: 'budi@example.com' }).ok).toBe(true);
     expect(gas.outbox).toHaveLength(0);
+  });
+});
+
+describe('Tanda terima pendaftar & status verifikasi', () => {
+  const tokenOf = (mail: { body: string }) => new URL(gas.verifyLinkFrom(mail as any)).searchParams.get('token')!;
+
+  it('pendaftaran mengembalikan tanda terima; tanda terima dan tautan email tidak bisa saling menggantikan', () => {
+    const res = register();
+    expect(typeof res.data.receipt).toBe('string');
+    const t = tokenOf(gas.outbox[0]);
+    expect(gas.call('verifyEmail', { token: res.data.receipt })).toMatchObject({ ok: false, code: 'invalid' });
+    expect(gas.call('verificationStatus', { receipt: t })).toMatchObject({ ok: false, code: 'invalid_receipt' });
+    expect(gas.call('poll', {}, res.data.receipt)).toMatchObject({ ok: false, code: 'unauthorized' });
+  });
+
+  it('status berubah menjadi terverifikasi seketika setelah tautan dibuka (di perangkat lain)', () => {
+    const { receipt } = register().data;
+    expect(gas.call('verificationStatus', { receipt })).toMatchObject({ ok: true, data: { verified: false } });
+    gas.call('verifyEmail', { token: tokenOf(gas.outbox[0]) });
+    expect(gas.call('verificationStatus', { receipt })).toMatchObject({ ok: true, data: { verified: true } });
+  });
+
+  it('polling ringan: status menunggu dijawab dari cache, tanpa membaca sheet', () => {
+    const { receipt } = register().data;
+    gas.call('verificationStatus', { receipt });
+    let reads = 0;
+    const real = gas.sheet.getRange.bind(gas.sheet);
+    gas.sheet.getRange = ((...a: Parameters<typeof real>) => (reads++, real(...a))) as typeof real;
+    for (let i = 0; i < 5; i++) gas.call('verificationStatus', { receipt });
+    expect(reads).toBe(0);
+    // Cache menunggu hanya 2 menit: ubahan manual di sheet (panitia menandai "Ya") tetap terbaca.
+    gas.sheet.getRange = real;
+    gas.sheet.write(2, gas.ctx.colIndex_('emailVerified'), 'Ya');
+    gas.advance(121_000);
+    expect(gas.call('verificationStatus', { receipt }).data.verified).toBe(true);
+  });
+
+  it('tanda terima palsu/kedaluwarsa ditolak; baris yang dihapus = tidak ditemukan', () => {
+    const { receipt } = register().data;
+    const [payload, sig] = receipt.split('.');
+    expect(gas.call('verificationStatus', { receipt: payload + '.' + sig.slice(0, -2) + 'AA' })).toMatchObject({ ok: false, code: 'invalid_receipt' });
+    expect(gas.call('verificationStatus', {})).toMatchObject({ ok: false, code: 'invalid_receipt' });
+    gas.advance(31 * 24 * 3600 * 1000);
+    expect(gas.call('verificationStatus', { receipt })).toMatchObject({ ok: false, code: 'invalid_receipt' });
+    gas.advance(-31 * 24 * 3600 * 1000);
+    gas.sheet.deleteRow(2);
+    gas.advance(121_000); // lewati cache menunggu
+    expect(gas.call('verificationStatus', { receipt })).toMatchObject({ ok: false, code: 'not_found' });
+  });
+});
+
+describe('Kirim ulang untuk pemegang bukti (tanda terima / tautan email)', () => {
+  const tokenOf = (mail: { body: string }) => new URL(gas.verifyLinkFrom(mail as any)).searchParams.get('token')!;
+
+  it('tanda terima: kirim ulang ke email terdaftar saja, jawaban jujur dengan email tersamar, jeda 60 detik', () => {
+    const { receipt } = register().data;
+    gas.outbox.length = 0;
+    // email awal baru saja dikirim: jeda sudah berlaku
+    expect(gas.call('resendVerification', { receipt })).toMatchObject({ ok: false, code: 'rate', retryAfter: expect.any(Number) });
+    gas.advance(61_000);
+    const res = gas.call('resendVerification', { receipt });
+    expect(res).toMatchObject({ ok: true, data: { sent: true, email: 'b***i@example.com', retryAfter: 60 } });
+    expect(gas.outbox).toHaveLength(1);
+    expect(gas.outbox[0].to).toBe('budi@example.com');
+    expect(gas.rows()[0].emailStatus).toMatch(/^Terkirim ulang /);
+    const again = gas.call('resendVerification', { receipt });
+    expect(again).toMatchObject({ ok: false, code: 'rate' });
+    expect(again.retryAfter).toBeGreaterThan(0);
+    expect(again.retryAfter).toBeLessThanOrEqual(60);
+  });
+
+  it('tautan di email yang sudah kedaluwarsa cukup untuk meminta tautan baru; tautan palsu tidak', () => {
+    register();
+    const old = tokenOf(gas.outbox[0]);
+    gas.advance(8 * 24 * 3600 * 1000);
+    expect(gas.call('verifyEmail', { token: old })).toMatchObject({ ok: false, code: 'expired' });
+    gas.outbox.length = 0;
+    expect(gas.call('resendVerification', { token: old })).toMatchObject({ ok: true, data: { sent: true } });
+    expect(gas.outbox).toHaveLength(1);
+    const fresh = tokenOf(gas.outbox[0]);
+    expect(gas.call('verifyEmail', { token: fresh })).toMatchObject({ ok: true, data: { status: 'verified' } });
+    const [p, sig] = old.split('.');
+    expect(gas.call('resendVerification', { token: p + '.' + sig.slice(0, -2) + 'AA' })).toMatchObject({ ok: false, code: 'invalid' });
+    expect(gas.call('resendVerification', { token: 'abc' })).toMatchObject({ ok: false, code: 'invalid' });
+  });
+
+  it('sudah terverifikasi: tidak mengirim email, dijawab "already"', () => {
+    const { receipt } = register().data;
+    gas.call('verifyEmail', { token: tokenOf(gas.outbox[0]) });
+    gas.outbox.length = 0;
+    gas.advance(61_000);
+    expect(gas.call('resendVerification', { receipt })).toMatchObject({ ok: true, data: { sent: false, status: 'already' } });
+    expect(gas.outbox).toHaveLength(0);
+  });
+
+  it('dibatasi lima kali per pendaftar dalam jendela 6 jam', () => {
+    const { receipt } = register().data;
+    gas.outbox.length = 0;
+    for (let i = 0; i < 5; i++) {
+      gas.advance(61_000);
+      expect(gas.call('resendVerification', { receipt }).ok, `kirim ${i + 1}`).toBe(true);
+    }
+    gas.advance(61_000);
+    expect(gas.call('resendVerification', { receipt })).toMatchObject({ ok: false, code: 'rate' });
+    expect(gas.outbox).toHaveLength(5);
+  });
+
+  it('kuota email tersisa dicadangkan: kirim ulang publik berhenti, pendaftaran baru tetap bisa mengirim', () => {
+    const { receipt } = register().data;
+    gas.outbox.length = 0;
+    gas.advance(61_000);
+    gas.state.mailQuota = 20;
+    expect(gas.call('resendVerification', { receipt })).toMatchObject({ ok: false, code: 'rate' });
+    expect(gas.call('resendVerification', { email: 'budi@example.com' })).toMatchObject({ ok: false, code: 'rate' });
+    expect(register({ email: 'baru@example.com' }).data.emailSent).toBe(true);
+  });
+
+  it('email gagal terkirim: pesan ramah, status "Gagal" tercatat di sheet, bisa dicoba lagi', () => {
+    const { receipt } = register().data;
+    gas.advance(61_000);
+    gas.state.mailQuota = 21;
+    const realSend = gas.ctx.MailApp.sendEmail;
+    gas.ctx.MailApp.sendEmail = () => {
+      throw new Error('Service invoked too many times for one day: email');
+    };
+    const res = gas.call('resendVerification', { receipt });
+    expect(res).toMatchObject({ ok: false, code: 'email_failed' });
+    expect(res.error).not.toMatch(/Service invoked/);
+    expect(gas.rows()[0].emailStatus).toMatch(/^Gagal: /);
+    gas.ctx.MailApp.sendEmail = realSend;
+  });
+
+  it('jalur lama lewat email yang diketik tetap generik dan memakai tautan terikat email', () => {
+    register();
+    gas.outbox.length = 0;
+    gas.advance(61_000);
+    const res = gas.call('resendVerification', { email: 'budi@example.com' });
+    expect(res).toEqual(gas.call('resendVerification', { email: 'tidak-ada@example.com' }));
+    expect(gas.call('verifyEmail', { token: tokenOf(gas.outbox[0]) }).ok).toBe(true);
+  });
+});
+
+describe('Ganti email sebelum terverifikasi', () => {
+  const tokenOf = (mail: { body: string }) => new URL(gas.verifyLinkFrom(mail as any)).searchParams.get('token')!;
+
+  it('mengganti email, mengirim tautan baru ke alamat baru, dan mematikan tautan lama', () => {
+    const { receipt, id } = register({ email: 'budi@gmial.com' }).data;
+    const oldToken = tokenOf(gas.outbox[0]);
+    gas.outbox.length = 0;
+    const before = gas.call('poll', {}, sessionOf()).data.rev;
+    const res = gas.call('changeEmail', { receipt, email: '  Budi@Gmail.com ' });
+    expect(res).toMatchObject({ ok: true, data: { email: 'budi@gmail.com', sent: true, retryAfter: 60 } });
+    expect(gas.rows()[0]).toMatchObject({ email: 'budi@gmail.com', emailVerified: 'Belum', status: 'Menunggu Verifikasi Email' });
+    expect(gas.rows()[0].emailStatus).toMatch(/^Terkirim \(email diganti\) /);
+    expect(gas.outbox).toHaveLength(1);
+    expect(gas.outbox[0].to).toBe('budi@gmail.com');
+    expect(gas.call('poll', { rev: before }, sessionOf()).data.changed).toBe(true);
+
+    // tautan ke alamat lama (mungkin milik orang lain) tidak boleh memverifikasi
+    expect(gas.call('verifyEmail', { token: oldToken })).toMatchObject({ ok: false, code: 'replaced', status: 'replaced' });
+    expect(gas.rows()[0].emailVerified).toBe('Belum');
+    gas.advance(61_000);
+    expect(gas.call('resendVerification', { token: oldToken })).toMatchObject({ ok: false, code: 'replaced' });
+    expect(gas.call('verifyEmail', { token: tokenOf(gas.outbox[0]) })).toMatchObject({ ok: true, data: { status: 'verified', id } });
+    expect(gas.rows()[0].emailVerified).toBe('Ya');
+  });
+
+  it('email baru dipakai pendaftar lain ditolak; format salah ditolak; email sama = kirim ulang biasa', () => {
+    register({ email: 'a@example.com' });
+    const b = register({ email: 'b@example.com' }).data;
+    gas.outbox.length = 0;
+    expect(gas.call('changeEmail', { receipt: b.receipt, email: 'A@example.com' })).toMatchObject({ ok: false, code: 'duplicate', fieldErrors: { email: expect.any(String) } });
+    expect(gas.call('changeEmail', { receipt: b.receipt, email: 'bukan-email' })).toMatchObject({ ok: false, code: 'validation' });
+    expect(gas.call('changeEmail', { receipt: b.receipt, email: 'x'.repeat(200) + '@example.com' })).toMatchObject({ ok: false, code: 'validation' });
+    expect(gas.rows().map((r) => r.email)).toEqual(['a@example.com', 'b@example.com']);
+    gas.advance(61_000);
+    expect(gas.call('changeEmail', { receipt: b.receipt, email: 'b@example.com' })).toMatchObject({ ok: true, data: { email: 'b@example.com', sent: true } });
+    expect(gas.outbox).toHaveLength(1);
+  });
+
+  it('tidak bisa mengganti email yang sudah terverifikasi, atau tanpa tanda terima yang sah', () => {
+    const { receipt } = register().data;
+    expect(gas.call('changeEmail', { email: 'baru@example.com' })).toMatchObject({ ok: false, code: 'invalid_receipt' });
+    expect(gas.call('changeEmail', { receipt: tokenOf(gas.outbox[0]), email: 'baru@example.com' })).toMatchObject({ ok: false, code: 'invalid_receipt' });
+    gas.call('verifyEmail', { token: tokenOf(gas.outbox[0]) });
+    expect(gas.call('changeEmail', { receipt, email: 'baru@example.com' })).toMatchObject({ ok: false, code: 'conflict_state' });
+    expect(gas.rows()[0].email).toBe('budi@example.com');
+  });
+
+  it('pengiriman ke alamat baru gagal: email tetap tersimpan, jawaban sent:false, bisa kirim ulang', () => {
+    const { receipt } = register().data;
+    gas.outbox.length = 0;
+    const realSend = gas.ctx.MailApp.sendEmail;
+    gas.ctx.MailApp.sendEmail = () => {
+      throw new Error('gagal kirim');
+    };
+    expect(gas.call('changeEmail', { receipt, email: 'baru@example.com' })).toMatchObject({ ok: true, data: { email: 'baru@example.com', sent: false } });
+    expect(gas.rows()[0]).toMatchObject({ email: 'baru@example.com' });
+    expect(gas.rows()[0].emailStatus).toMatch(/^Gagal: /);
+    gas.ctx.MailApp.sendEmail = realSend;
+    gas.advance(61_000);
+    expect(gas.call('resendVerification', { receipt })).toMatchObject({ ok: true, data: { sent: true, email: 'b***u@example.com' } });
+    expect(gas.outbox[0].to).toBe('baru@example.com');
+  });
+
+  it('dibatasi lima penggantian per jendela 6 jam; tidak memegang lock bersarang', () => {
+    const { receipt } = register().data;
+    for (let i = 0; i < 5; i++) expect(gas.call('changeEmail', { receipt, email: `e${i}@example.com` }).ok, `ganti ${i + 1}`).toBe(true);
+    expect(gas.call('changeEmail', { receipt, email: 'e9@example.com' })).toMatchObject({ ok: false, code: 'rate' });
+    expect(gas.state.lockHeld).toBe(false);
+  });
+});
+
+describe('Kirim ulang massal untuk email awal yang gagal (menu Spreadsheet)', () => {
+  it('hanya yang belum terverifikasi dan berstatus "Gagal"; berhenti saat kuota habis', () => {
+    gas.state.mailQuota = 0;
+    register({ email: 'a@example.com' });
+    register({ email: 'b@example.com' });
+    gas.state.mailQuota = 100;
+    register({ email: 'c@example.com' }); // terkirim normal
+    expect(gas.rows().map((r) => /^Gagal/.test(r.emailStatus))).toEqual([true, true, false]);
+
+    gas.state.mailQuota = 1;
+    expect(gas.ctx.resendFailedVerifications_()).toEqual({ sent: 1, failed: 0, stopped: true });
+    gas.state.mailQuota = 50;
+    gas.outbox.length = 0;
+    expect(gas.ctx.resendFailedVerifications_()).toEqual({ sent: 1, failed: 0, stopped: false });
+    expect(gas.outbox.map((m) => m.to)).toEqual(['b@example.com']);
+    expect(gas.rows().map((r) => r.emailStatus.split(' ')[0])).toEqual(['Terkirim', 'Terkirim', 'Terkirim']);
+    expect(gas.ctx.resendFailedVerifications_()).toEqual({ sent: 0, failed: 0, stopped: false });
   });
 });
 
@@ -469,7 +708,7 @@ describe('Berkas pendaftar (getFile)', () => {
     const id = register().data.id;
     const s = sessionOf();
     const get = (kind: string) => gas.call('getFile', { id, kind }, s);
-    for (const [kind, label] of [['essay', 'Esai Motivasi'], ['innovation', 'Esai Inovasi'], ['cv', 'CV']]) {
+    for (const [kind, label] of [['essay', 'Motivation Letter'], ['innovation', 'Esai Inovasi'], ['cv', 'CV']]) {
       const f = get(kind).data;
       expect(f.mime, kind).toBe('application/pdf');
       expect(Buffer.from(f.base64, 'base64').subarray(0, 5).toString()).toBe('%PDF-');
@@ -496,7 +735,7 @@ describe('Berkas pendaftar (getFile)', () => {
   it('pendaftar lama: esai berupa Google Docs ditampilkan sebagai PDF', () => {
     const id = register().data.id;
     const docId = 'LEGACYDOC' + 'x'.repeat(20);
-    gas.files.set(docId, { id: docId, name: 'Esai Motivasi - Budi', mime: 'application/vnd.google-apps.document', bytes: Buffer.alloc(0) });
+    gas.files.set(docId, { id: docId, name: 'Motivation Letter - Budi', mime: 'application/vnd.google-apps.document', bytes: Buffer.alloc(0) });
     gas.sheet.write(2, gas.ctx.colIndex_('essayUrl'), `https://docs.google.com/document/d/${docId}/edit`);
     const f = gas.call('getFile', { id, kind: 'essay' }, sessionOf());
     expect(f.ok).toBe(true);
@@ -602,7 +841,7 @@ describe('Konfigurasi & keamanan tambahan', () => {
     expect(JSON.stringify(res)).not.toContain('rahasia');
   });
   it('setiap respons memiliki bentuk {ok:boolean} dan JSON valid (CORS tanpa preflight bergantung pada ini)', () => {
-    for (const a of ['getConfig', 'register', 'verifyEmail', 'resendVerification', 'panitiaLogin', 'poll']) {
+    for (const a of ['getConfig', 'register', 'verifyEmail', 'resendVerification', 'verificationStatus', 'changeEmail', 'panitiaLogin', 'poll']) {
       expect(typeof gas.call(a, {}).ok).toBe('boolean');
     }
   });

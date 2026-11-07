@@ -8,7 +8,7 @@ const MB = 1024 * 1024;
 const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export const FILE_RULES: Record<FileKind, { label: string; mimes: string[]; maxBytes: number; accept: string; typeMessage: string }> = {
-  essay: { label: 'Esai motivasi', mimes: ['application/pdf'], maxBytes: 2 * MB, accept: 'application/pdf,.pdf', typeMessage: 'Esai motivasi harus berupa file PDF' },
+  essay: { label: 'Motivation letter', mimes: ['application/pdf'], maxBytes: 2 * MB, accept: 'application/pdf,.pdf', typeMessage: 'Motivation letter harus berupa file PDF' },
   innovation: { label: 'Esai inovasi', mimes: ['application/pdf'], maxBytes: 2 * MB, accept: 'application/pdf,.pdf', typeMessage: 'Esai inovasi harus berupa file PDF' },
   cv: { label: 'CV', mimes: ['application/pdf'], maxBytes: 1.5 * MB, accept: 'application/pdf,.pdf', typeMessage: 'CV harus berupa file PDF' },
   twibbon: { label: 'Bukti twibbon', mimes: IMAGE_MIMES, maxBytes: 2 * MB, accept: 'image/jpeg,image/png,image/webp', typeMessage: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP' },

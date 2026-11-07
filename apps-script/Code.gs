@@ -25,7 +25,7 @@
  *   MAX_TOTAL_UPLOAD_MB     batas total unggahan lima berkas (bawaan 9.5)
  *   DAILY_REGISTRATION_LIMIT  batas pendaftaran per hari (bawaan 300)
  *
- * Fungsi yang bisa dijalankan dari editor / menu Spreadsheet: setupSheet, generateSecrets, checkSetup.
+ * Fungsi yang bisa dijalankan dari editor / menu Spreadsheet: setupSheet, generateSecrets, checkSetup, resendFailedVerifications.
  */
 
 // ───────────── Konstanta (sinkron dengan src/lib/registration/*, diuji tests/gas/parity.test.ts) ─────────────
@@ -35,7 +35,7 @@ var COLUMNS = [
   ['id', 'ID'], ['createdAt', 'Waktu Daftar'], ['fullName', 'Nama Lengkap'], ['email', 'Email'],
   ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['schoolName', 'Sekolah'], ['city', 'Kota/Kabupaten'],
   ['province', 'Provinsi'], ['region', 'Wilayah'], ['grade', 'Kelas'], ['orgName', 'Organisasi'],
-  ['orgPosition', 'Jabatan'], ['orgTerm', 'Masa Jabatan'], ['folderUrl', 'Link Folder'], ['essayUrl', 'Link Esai Motivasi (PDF)'],
+  ['orgPosition', 'Jabatan'], ['orgTerm', 'Masa Jabatan'], ['folderUrl', 'Link Folder'], ['essayUrl', 'Link Motivation Letter (PDF)'],
   ['cvUrl', 'Link CV'], ['twibbonUrl', 'Link Twibbon'], ['emailVerified', 'Email Terverifikasi'],
   ['verifiedAt', 'Waktu Verifikasi'], ['emailStatus', 'Status Email Verifikasi'], ['scoreEssay', 'Skor Esai'],
   ['scoreLeadership', 'Skor Kepemimpinan'], ['scoreContribution', 'Skor Kontribusi'], ['totalScore', 'Total Skor'],
@@ -59,7 +59,7 @@ var IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 var FILE_KINDS = ['essay', 'innovation', 'cv', 'twibbon', 'payment'];
 // label = nama di pesan galat; fileLabel = nama berkas di Drive.
 var FILE_RULES = {
-  essay: { label: 'Esai motivasi', fileLabel: 'Esai Motivasi', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai motivasi harus berupa file PDF' },
+  essay: { label: 'Motivation letter', fileLabel: 'Motivation Letter', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Motivation letter harus berupa file PDF' },
   innovation: { label: 'Esai inovasi', fileLabel: 'Esai Inovasi', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai inovasi harus berupa file PDF' },
   cv: { label: 'CV', fileLabel: 'CV', mimes: ['application/pdf'], maxBytes: 1.5 * MB, typeMessage: 'CV harus berupa file PDF' },
   twibbon: { label: 'Bukti twibbon', fileLabel: 'Twibbon', mimes: IMAGE_MIMES, maxBytes: 2 * MB, typeMessage: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP' },
@@ -68,13 +68,18 @@ var FILE_RULES = {
 var GOOGLE_DOC_MIME = 'application/vnd.google-apps.document'; // esai pendaftar lama (sebelum esai berupa PDF)
 var EXT_BY_MIME = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
-var VERIFY_TTL_SECONDS = 48 * 3600;
+var VERIFY_TTL_SECONDS = 7 * 24 * 3600;    // tautan di email; kedaluwarsa pun bisa diminta ulang dengan satu klik
+var RECEIPT_TTL_SECONDS = 30 * 24 * 3600; // "tanda terima" di browser pendaftar: status, kirim ulang, ganti email
 var SESSION_TTL_SECONDS = 8 * 3600;
 var MIN_FILL_MS = 10000;
 var MIN_TOKEN_LENGTH = 20;
 var LOGIN_MAX_FAILS = 10;
 var LOGIN_WINDOW_SECONDS = 900;
-var RESEND_COOLDOWN_SECONDS = 120;
+var RESEND_COOLDOWN_SECONDS = 60;
+var RESEND_MAX_PER_WINDOW = 5;            // kirim ulang per pendaftar per jendela cache (6 jam)
+var CHANGE_EMAIL_MAX_PER_WINDOW = 5;
+var CACHE_WINDOW_SECONDS = 21600;         // batas maksimum CacheService
+var PUBLIC_MAIL_QUOTA_RESERVE = 20;       // sisa kuota email yang tidak boleh dihabiskan permintaan publik (kirim ulang)
 var ID_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 var ID_RE = /^NFL26-[A-Z2-9]{6}$/;
 var TZ = 'Asia/Jakarta';
@@ -201,6 +206,8 @@ var PUBLIC_ACTIONS = {
   register: function (p) { return register_(p); },
   verifyEmail: function (p) { return verifyEmail_(p); },
   resendVerification: function (p) { return resendVerificationPublic_(p); },
+  verificationStatus: function (p) { return verificationStatus_(p); },
+  changeEmail: function (p) { return changeEmail_(p); },
   panitiaLogin: function (p) { return panitiaLogin_(p); }
 };
 
@@ -533,23 +540,55 @@ function panitiaToken_() {
   return t.length >= MIN_TOKEN_LENGTH ? t : null;
 }
 
-function createVerifyToken_(rid) {
-  var payload = b64uEncodeString_(JSON.stringify({ rid: rid, exp: Math.floor(nowMs_() / 1000) + VERIFY_TTL_SECONDS }));
-  return payload + '.' + hmac_('verify', payload, authSecret_());
+/** Token bertanda tangan per tujuan ("verify" = tautan email, "receipt" = tanda terima pendaftar): satu tujuan tidak bisa dipakai untuk yang lain. */
+function signToken_(purpose, data, ttlSeconds) {
+  data.exp = Math.floor(nowMs_() / 1000) + ttlSeconds;
+  var payload = b64uEncodeString_(JSON.stringify(data));
+  return payload + '.' + hmac_(purpose, payload, authSecret_());
 }
 
-function checkVerifyToken_(token) {
+/** Hasil: {ok, reason: 'invalid'|'expired', data}. Tanda tangan diperiksa lebih dulu; data hanya tersedia bila tanda tangan sah. */
+function readToken_(purpose, token) {
   var parts = String(token || '').split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) return { ok: false, reason: 'invalid' };
-  if (!safeEqual_(parts[1], hmac_('verify', parts[0], authSecret_()))) return { ok: false, reason: 'invalid' };
+  if (!safeEqual_(parts[1], hmac_(purpose, parts[0], authSecret_()))) return { ok: false, reason: 'invalid' };
   try {
     var data = JSON.parse(b64uDecodeToString_(parts[0]));
-    if (typeof data.rid !== 'string' || typeof data.exp !== 'number') return { ok: false, reason: 'invalid' };
-    if (data.exp * 1000 < nowMs_()) return { ok: false, reason: 'expired', rid: data.rid };
-    return { ok: true, rid: data.rid };
+    if (!data || typeof data.rid !== 'string' || typeof data.exp !== 'number') return { ok: false, reason: 'invalid' };
+    if (data.exp * 1000 < nowMs_()) return { ok: false, reason: 'expired', data: data };
+    return { ok: true, data: data };
   } catch (err) {
     return { ok: false, reason: 'invalid' };
   }
+}
+
+/** Penanda alamat email: tautan lama tidak berlaku lagi setelah email diganti (tautan tanpa penanda = terbitan lama, tetap diterima). */
+function emailTag_(email) { return b64uEncodeBytes_(sha256_(String(email).toLowerCase())).slice(0, 10); }
+
+function createVerifyToken_(reg) {
+  return signToken_('verify', { rid: reg.id, tag: emailTag_(reg.email) }, VERIFY_TTL_SECONDS);
+}
+
+function checkVerifyToken_(token) {
+  var r = readToken_('verify', token);
+  if (!r.ok) return { ok: false, reason: r.reason, rid: r.data ? r.data.rid : undefined, tag: r.data ? r.data.tag : undefined };
+  return { ok: true, rid: r.data.rid, tag: r.data.tag };
+}
+
+function createReceipt_(rid) { return signToken_('receipt', { rid: rid }, RECEIPT_TTL_SECONDS); }
+
+function requireReceipt_(token) {
+  var r = readToken_('receipt', token);
+  if (!r.ok) throw fail_('invalid_receipt', 'Sesi pendaftaran tidak dikenali di perangkat ini. Gunakan tautan di email Anda atau hubungi panitia.');
+  return r.data.rid;
+}
+
+function maskEmail_(email) {
+  var s = String(email);
+  var at = s.lastIndexOf('@');
+  if (at < 1) return s;
+  var local = s.slice(0, at);
+  return local.charAt(0) + (local.length > 2 ? '***' + local.charAt(local.length - 1) : '*') + s.slice(at);
 }
 
 /** Kunci sesi = AUTH_SECRET + PANITIA_TOKEN: mengganti token otomatis membuat semua sesi lama tidak valid. */
@@ -666,7 +705,7 @@ function register_(p) {
   var emailSent = false;
   var emailStatus;
   try {
-    sendVerificationEmail_(reg.email, reg.fullName, reg.id, verifyUrlFor_(reg.id));
+    sendVerificationEmail_(reg.email, reg.fullName, reg.id, verifyUrlFor_(reg));
     emailSent = true;
     emailStatus = 'Terkirim ' + nowIso_();
   } catch (err) {
@@ -688,7 +727,10 @@ function register_(p) {
     writeRow_(sh, found.row, next);
     bumpRev_();
   });
-  return { id: reg.id, email: reg.email, whatsappGroupUrl: prop_('WHATSAPP_GROUP_URL').trim(), emailSent: emailSent };
+  cachePutVerified_(reg.id, false);
+  if (emailSent) CacheService.getScriptCache().put('rs_' + reg.id, String(nowMs_()), RESEND_COOLDOWN_SECONDS); // jeda sebelum "Kirim ulang"
+  // receipt = tanda terima di browser pendaftar (status verifikasi, kirim ulang, ganti email) tanpa membuka sheet ke publik.
+  return { id: reg.id, email: reg.email, whatsappGroupUrl: prop_('WHATSAPP_GROUP_URL').trim(), emailSent: emailSent, receipt: createReceipt_(reg.id) };
 }
 
 function createAssets_(reg, files) {
@@ -703,10 +745,15 @@ function createAssets_(reg, files) {
   return out;
 }
 
-function verifyUrlFor_(rid) {
+function verifyUrlFor_(reg) {
   var site = prop_('SITE_URL').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(site)) throw new Error('SITE_URL belum diatur');
-  return site + '/verifikasi/?token=' + encodeURIComponent(createVerifyToken_(rid));
+  return site + '/verifikasi/?token=' + encodeURIComponent(createVerifyToken_(reg));
+}
+
+/** Status verifikasi di cache agar polling dari halaman pendaftar tidak membaca sheet: "v" 6 jam, "p" (menunggu) hanya 2 menit. */
+function cachePutVerified_(rid, verified) {
+  CacheService.getScriptCache().put('vs_' + rid, verified ? 'v' : 'p', verified ? CACHE_WINDOW_SECONDS : 120);
 }
 
 function verifyEmail_(p) {
@@ -717,8 +764,14 @@ function verifyEmail_(p) {
     var found = findRow_(sh, check.rid);
     if (!found) throw fail_('invalid', 'Tautan verifikasi tidak valid.', { status: 'invalid' });
     var reg = found.reg;
+    if (check.tag && check.tag !== emailTag_(reg.email)) {
+      throw fail_('replaced', 'Tautan ini untuk alamat email yang sudah diganti. Gunakan tautan di email terbaru.', { status: 'replaced' });
+    }
     var first = reg.fullName.split(' ')[0];
-    if (reg.emailVerified) return { status: 'already', name: first };
+    if (reg.emailVerified) {
+      cachePutVerified_(reg.id, true);
+      return { status: 'already', name: first, id: reg.id };
+    }
     var now = nowIso_();
     reg.emailVerified = true;
     reg.verifiedAt = now;
@@ -726,32 +779,145 @@ function verifyEmail_(p) {
     reg.updatedAt = now;
     writeRow_(sh, found.row, reg);
     bumpRev_();
-    return { status: 'verified', name: first };
+    cachePutVerified_(reg.id, true);
+    return { status: 'verified', name: first, id: reg.id };
   });
+}
+
+/** Status untuk pemegang tanda terima (dipoll halaman pendaftar). Ringan: cache lebih dulu, baru sheet. */
+function verificationStatus_(p) {
+  var rid = requireReceipt_(p.receipt);
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get('vs_' + rid);
+  if (cached === 'v') return { verified: true };
+  if (cached === 'p') return { verified: false };
+  var found = lockedRun_(function () { return findRow_(sheet_(), rid); });
+  if (!found) throw fail_('not_found', 'Pendaftaran tidak ditemukan. Hubungi panitia.');
+  cachePutVerified_(rid, found.reg.emailVerified);
+  return { verified: found.reg.emailVerified };
 }
 
 var GENERIC_RESEND = { ok: true, message: 'Jika email tersebut terdaftar dan belum terverifikasi, tautan verifikasi baru sudah dikirim.' };
 
+/** Permintaan publik tidak boleh menghabiskan kuota email: sisanya dicadangkan untuk pendaftaran baru dan email hasil. */
+function assertMailReserve_() {
+  if (MailApp.getRemainingDailyQuota() <= PUBLIC_MAIL_QUOTA_RESERVE) {
+    throw fail_('rate', 'Pengiriman email hari ini sedang padat. Coba lagi besok atau hubungi panitia.');
+  }
+}
+
+function takePublicMailBudget_() {
+  assertMailReserve_();
+  var allowed = lockedRun_(function () { return dailyCount_('RESEND', 200); });
+  if (!allowed) throw fail_('rate', 'Terlalu sering. Tunggu beberapa menit sebelum mencoba lagi.');
+}
+
+/** Kirim email verifikasi ke pendaftar dan catat hasilnya di sheet. Melempar email_failed bila gagal. */
+function mailVerification_(reg, label) {
+  try {
+    sendVerificationEmail_(reg.email, reg.fullName, reg.id, verifyUrlFor_(reg));
+  } catch (err) {
+    console.error('Email verifikasi gagal: ' + (err && err.message ? err.message : err));
+    setField_(reg.id, 'emailStatus', ('Gagal: ' + (err && err.message ? err.message : err)).slice(0, 200));
+    throw fail_('email_failed', 'Email belum bisa dikirim sekarang. Coba lagi beberapa saat lagi atau hubungi panitia.');
+  }
+  setField_(reg.id, 'emailStatus', label + ' ' + nowIso_());
+}
+
+/** Kirim ulang untuk pemegang bukti kepemilikan (tanda terima atau tautan email, juga yang kedaluwarsa): jawaban jujur, tanpa menebak email. */
+function resendForRegistration_(rid, tag) {
+  var cache = CacheService.getScriptCache();
+  var last = Number(cache.get('rs_' + rid) || 0);
+  if (last) {
+    var wait = Math.max(1, Math.ceil((last + RESEND_COOLDOWN_SECONDS * 1000 - nowMs_()) / 1000));
+    throw fail_('rate', 'Tunggu ' + wait + ' detik sebelum meminta kirim ulang.', { retryAfter: wait });
+  }
+  var count = Number(cache.get('rsn_' + rid) || 0);
+  if (count >= RESEND_MAX_PER_WINDOW) {
+    throw fail_('rate', 'Permintaan kirim ulang sudah mencapai batas untuk sementara. Coba lagi beberapa jam lagi atau hubungi panitia.', { retryAfter: 3600 });
+  }
+  var found = lockedRun_(function () { return findRow_(sheet_(), rid); });
+  if (!found) throw fail_('not_found', 'Pendaftaran tidak ditemukan. Hubungi panitia.');
+  var reg = found.reg;
+  if (tag && tag !== emailTag_(reg.email)) throw fail_('replaced', 'Tautan ini untuk alamat email yang sudah diganti. Gunakan tautan di email terbaru.');
+  if (reg.emailVerified) {
+    cachePutVerified_(rid, true);
+    return { sent: false, status: 'already' };
+  }
+  takePublicMailBudget_();
+  cache.put('rs_' + rid, String(nowMs_()), RESEND_COOLDOWN_SECONDS);
+  cache.put('rsn_' + rid, String(count + 1), CACHE_WINDOW_SECONDS);
+  mailVerification_(reg, 'Terkirim ulang');
+  return { sent: true, email: maskEmail_(reg.email), retryAfter: RESEND_COOLDOWN_SECONDS };
+}
+
 function resendVerificationPublic_(p) {
+  if (typeof p.receipt === 'string' && p.receipt) return resendForRegistration_(requireReceipt_(p.receipt), null);
+  if (typeof p.token === 'string' && p.token) {
+    var check = checkVerifyToken_(p.token);
+    if (!check.rid) throw fail_('invalid', 'Tautan verifikasi tidak valid.');
+    return resendForRegistration_(check.rid, check.tag || null);
+  }
   var email = typeof p.email === 'string' ? p.email.trim().toLowerCase() : '';
   if (!email || email.length > 160 || !EMAIL_RE.test(email)) throw fail_('validation', 'Email tidak valid');
   var cache = CacheService.getScriptCache();
   var key = 'resend_' + b64uEncodeBytes_(sha256_(email));
   if (cache.get(key)) throw fail_('rate', 'Terlalu sering. Tunggu beberapa menit sebelum mencoba lagi.');
   cache.put(key, '1', RESEND_COOLDOWN_SECONDS);
-  var allowed = lockedRun_(function () { return dailyCount_('RESEND', 200); });
-  if (!allowed) throw fail_('rate', 'Terlalu sering. Tunggu beberapa menit sebelum mencoba lagi.');
+  takePublicMailBudget_();
   try {
     var found = lockedRun_(function () { return (readAll_(sheet_()).filter(function (x) { return x.reg.email === email; })[0]) || null; });
-    if (found && !found.reg.emailVerified) {
-      sendVerificationEmail_(found.reg.email, found.reg.fullName, found.reg.id, verifyUrlFor_(found.reg.id));
-      setField_(found.reg.id, 'emailStatus', 'Terkirim ulang ' + nowIso_());
-    }
+    if (found && !found.reg.emailVerified) mailVerification_(found.reg, 'Terkirim ulang');
   } catch (err) {
     console.error('resend gagal: ' + err);
   }
   // Respons selalu sama agar tidak membocorkan email mana yang terdaftar.
   return GENERIC_RESEND;
+}
+
+/** Pendaftar salah mengetik email: ganti selama belum terverifikasi (hanya pemegang tanda terima), lalu kirim tautan baru ke alamat yang benar. */
+function changeEmail_(p) {
+  var rid = requireReceipt_(p.receipt);
+  var email = typeof p.email === 'string' ? p.email.trim().toLowerCase() : '';
+  if (!email || email.length > 160 || !EMAIL_RE.test(email)) throw fail_('validation', 'Format email tidak valid', { fieldErrors: { email: 'Format email tidak valid' } });
+  var cache = CacheService.getScriptCache();
+  var n = Number(cache.get('ce_' + rid) || 0);
+  if (n >= CHANGE_EMAIL_MAX_PER_WINDOW) throw fail_('rate', 'Terlalu sering mengganti email. Coba lagi beberapa jam lagi atau hubungi panitia.');
+  assertMailReserve_();
+  var result = lockedRun_(function () {
+    var sh = sheet_();
+    var all = readAll_(sh);
+    var mine = null;
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].reg.id === rid) mine = all[i];
+      else if (all[i].reg.email === email) throw fail_('duplicate', 'Email ini sudah dipakai pendaftar lain.', { fieldErrors: { email: 'Email ini sudah dipakai untuk mendaftar' } });
+    }
+    if (!mine) throw fail_('not_found', 'Pendaftaran tidak ditemukan. Hubungi panitia.');
+    if (mine.reg.emailVerified) throw fail_('conflict_state', 'Email sudah terverifikasi dan tidak dapat diganti dari sini. Hubungi panitia bila perlu mengubahnya.');
+    if (mine.reg.email === email) return { reg: mine.reg, changed: false };
+    mine.reg.email = email;
+    mine.reg.emailStatus = '';
+    mine.reg.updatedAt = nowIso_();
+    writeRow_(sh, mine.row, mine.reg);
+    bumpRev_();
+    return { reg: mine.reg, changed: true };
+  });
+  if (!result.changed) {
+    var again = resendForRegistration_(rid, null);
+    again.email = email;
+    return again;
+  }
+  var reg = result.reg;
+  cache.put('ce_' + rid, String(n + 1), CACHE_WINDOW_SECONDS);
+  cachePutVerified_(rid, false);
+  var sent = true;
+  try {
+    mailVerification_(reg, 'Terkirim (email diganti)');
+  } catch (err) {
+    sent = false; // email sudah tersimpan; pendaftar bisa menekan "Kirim ulang"
+  }
+  cache.put('rs_' + rid, String(nowMs_()), RESEND_COOLDOWN_SECONDS);
+  return { email: email, sent: sent, retryAfter: RESEND_COOLDOWN_SECONDS };
 }
 
 function setField_(id, key, value) {
@@ -877,7 +1043,7 @@ function resendToRegistrant_(p, session) {
   if (!found) throw fail_('not_found', 'Pendaftar tidak ditemukan');
   if (found.reg.emailVerified) throw fail_('conflict_state', 'Email sudah terverifikasi.');
   try {
-    sendVerificationEmail_(found.reg.email, found.reg.fullName, found.reg.id, verifyUrlFor_(found.reg.id));
+    sendVerificationEmail_(found.reg.email, found.reg.fullName, found.reg.id, verifyUrlFor_(found.reg));
   } catch (err) {
     throw fail_('email_failed', 'Email gagal dikirim: ' + (err && err.message ? err.message : err));
   }
@@ -930,10 +1096,11 @@ function sendVerificationEmail_(to, name, registrationId, verifyUrl) {
   var html = layout_('Verifikasi email pendaftaran',
     '<p>Halo <strong>' + esc_(name) + '</strong>,</p>' +
     '<p>Terima kasih telah mendaftar Nusantara Future Leaders 2026. Berkas Anda sudah kami terima dengan ID pendaftaran <strong>' + esc_(registrationId) + '</strong>.</p>' +
-    '<p>Satu langkah lagi: verifikasi alamat email ini agar pendaftaran Anda dapat diproses panitia. Tautan berlaku <strong>48 jam</strong>.</p>',
+    '<p>Satu langkah lagi: tekan tombol di bawah, lalu tekan <strong>Konfirmasi Email</strong> di halaman yang terbuka agar pendaftaran Anda dapat diproses panitia. Tautan berlaku <strong>7 hari</strong>; bila sudah kedaluwarsa, halaman itu menyediakan tombol untuk meminta tautan baru.</p>',
     'Verifikasi Email', verifyUrl,
-    '<p style="font-size:12px;color:#66776b;word-break:break-all">Tombol tidak berfungsi? Salin tautan ini ke browser:<br>' + esc_(verifyUrl) + '</p>');
-  var plain = 'Halo ' + name + ',\n\nTerima kasih telah mendaftar NFL 2026 (ID ' + registrationId + ').\nVerifikasi email Anda (berlaku 48 jam):\n' + verifyUrl + '\n\nJika Anda tidak merasa mendaftar, abaikan email ini.';
+    '<p style="font-size:12px;color:#66776b;word-break:break-all">Tombol tidak berfungsi? Salin tautan ini ke browser:<br>' + esc_(verifyUrl) + '</p>' +
+    '<p style="font-size:12px;color:#66776b">Bukan Anda yang mendaftar? Abaikan email ini.</p>');
+  var plain = 'Halo ' + name + ',\n\nTerima kasih telah mendaftar NFL 2026 (ID ' + registrationId + ').\nBuka tautan ini lalu tekan "Konfirmasi Email" (berlaku 7 hari):\n' + verifyUrl + '\n\nJika Anda tidak merasa mendaftar, abaikan email ini.';
   sendMail_(to, 'Verifikasi email pendaftaran NFL 2026 (' + registrationId + ')', plain, html);
 }
 
@@ -960,6 +1127,8 @@ function onOpen() {
     .addItem('Setup sheet (sekali saja)', 'setupSheet')
     .addItem('Buat rahasia acak (AUTH_SECRET & PANITIA_TOKEN)', 'generateSecrets')
     .addItem('Periksa pengaturan', 'checkSetup')
+    .addSeparator()
+    .addItem('Kirim ulang verifikasi: yang gagal terkirim', 'resendFailedVerifications')
     .addSeparator()
     .addItem('Kirim email hasil: baris terpilih', 'sendDecisionForSelection')
     .addItem('Kirim email hasil: semua yang sudah diputuskan', 'sendDecisionBatch')
@@ -1079,6 +1248,31 @@ function sendDecisionRow_(sh, row) {
   sh.getRange(row, colIndex_('decisionEmailSentAt')).setValue(nowIso_());
   bumpRev_();
   return true;
+}
+
+/** Kirim ulang email verifikasi untuk pendaftar yang belum terverifikasi dan email awalnya gagal (mis. kuota harian habis). Mengembalikan {sent, failed, stopped}. */
+function resendFailedVerifications_() {
+  var out = { sent: 0, failed: 0, stopped: false };
+  var pending = lockedRun_(function () {
+    return readAll_(sheet_()).filter(function (x) { return !x.reg.emailVerified && /^Gagal/.test(x.reg.emailStatus); });
+  });
+  for (var i = 0; i < pending.length; i++) {
+    if (MailApp.getRemainingDailyQuota() < 1) { out.stopped = true; break; }
+    try {
+      mailVerification_(pending[i].reg, 'Terkirim ulang (panitia)');
+      out.sent++;
+    } catch (err) {
+      out.failed++;
+    }
+  }
+  return out;
+}
+
+function resendFailedVerifications() {
+  var ui = SpreadsheetApp.getUi();
+  if (ui.alert('Kirim ulang email verifikasi ke semua pendaftar yang belum terverifikasi dan email sebelumnya gagal terkirim?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  var r = resendFailedVerifications_();
+  ui.alert('Terkirim: ' + r.sent + '. Gagal: ' + r.failed + '.' + (r.stopped ? ' Kuota email harian habis; ulangi besok.' : ''));
 }
 
 function sendDecisionForSelection() {

@@ -5,7 +5,9 @@ import { z } from 'zod';
 import { compressImage } from '@/components/register/image';
 import { SuccessDialog } from '@/components/register/SuccessDialog';
 import { ApiFailure, registerApplicant } from '@/lib/client/api';
+import { clearPending, loadPending, savePending, type PendingVerification } from '@/lib/client/pending-verification';
 import { loadRecaptcha, recaptchaToken } from '@/lib/client/recaptcha';
+import { suggestEmail } from '@/lib/registration/email';
 import { COMPRESSIBLE_KINDS, FILE_KINDS, FILE_RULES, formatBytes, type FileKind } from '@/lib/registration/files';
 import { GRADES, POSITIONS, registrationSchema, type FieldErrors } from '@/lib/registration/schema';
 import { PROVINCES } from '@/lib/regions';
@@ -19,19 +21,12 @@ const EMPTY: Values = { fullName: '', email: '', whatsapp: '', instagram: '', sc
 
 /** Teks tampilan tiap berkas di formulir (aturan tipe/ukuran ada di FILE_RULES). */
 const FILE_UI: Record<FileKind, { title: string; note: string; empty: string }> = {
-  essay: { title: 'Esai motivasi (PDF)', note: 'motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya (450–800 kata)', empty: 'Format PDF' },
+  essay: { title: 'Motivation letter (PDF)', note: 'motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya (450–800 kata)', empty: 'Format PDF' },
   innovation: { title: 'Esai inovasi (PDF)', note: '1000–1500 kata', empty: 'Format PDF' },
   cv: { title: 'CV (PDF)', note: '', empty: 'Format PDF' },
   twibbon: { title: 'Bukti twibbon (tangkapan layar unggahan Instagram)', note: '', empty: 'Format JPG, PNG, atau WebP — otomatis dikecilkan bila terlalu besar' },
   payment: { title: 'Bukti pembayaran (tangkapan layar atau PDF bukti transfer)', note: '', empty: 'Format JPG, PNG, WebP, atau PDF — gambar otomatis dikecilkan bila terlalu besar' },
 };
-
-interface SuccessData {
-  id: string;
-  email: string;
-  emailSent: boolean;
-  whatsappGroupUrl: string;
-}
 
 function FieldError({ name, message }: { name: string; message?: string }) {
   if (!message) return null;
@@ -58,7 +53,14 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
   const [files, setFiles] = useState<Partial<Record<FileKind, File>>>({});
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState<SuccessData | null>(null);
+  // Pendaftaran yang emailnya belum terverifikasi (tersimpan di browser agar status tetap bisa dibuka setelah dialog ditutup).
+  const [pending, setPending] = useState<PendingVerification | null>(null);
+  const [showStatus, setShowStatus] = useState(false);
+  // Selesai: email terverifikasi atau pendaftaran tak dikenal lagi di server (tidak perlu pengingat).
+  const [settled, setSettled] = useState(false);
+  const [groupUrl, setGroupUrl] = useState(whatsappGroupUrl);
+  const [emailTip, setEmailTip] = useState<string | null>(null);
+  const emailWarned = useRef(false);
   const [copied, setCopied] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const startedAt = useRef<number>(0);
@@ -80,6 +82,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
       } catch {
         /* penyimpanan tidak tersedia */
       }
+      setPending(loadPending());
     }, 0);
     return () => window.clearTimeout(t);
   }, []);
@@ -97,7 +100,16 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
   const set = (k: TextField) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
     if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }));
+    if (k === 'email') {
+      setEmailTip(null);
+      emailWarned.current = false;
+    }
   };
+
+  function applySuggestedEmail(tip: string) {
+    setValues((v) => ({ ...v, email: tip }));
+    setEmailTip(null);
+  }
 
   async function pickFile(kind: FileKind, file: File | undefined) {
     if (!file) return;
@@ -131,6 +143,15 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
       return;
     }
 
+    // Dugaan salah ketik domain (mis. gmial.com): berhenti sekali agar pendaftar memeriksa, kirim kedua tidak diblokir.
+    const tip = suggestEmail(values.email);
+    if (tip && !emailWarned.current) {
+      emailWarned.current = true;
+      setEmailTip(tip);
+      formRef.current?.querySelector<HTMLElement>('[name="email"]')?.focus();
+      return;
+    }
+
     setSubmitting(true);
     setErrors({});
     try {
@@ -148,7 +169,14 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
       } catch {
         /* abaikan */
       }
-      setSuccess({ id: data.id, email: values.email.trim().toLowerCase(), emailSent: Boolean(data.emailSent), whatsappGroupUrl: data.whatsappGroupUrl || whatsappGroupUrl });
+      const next: PendingVerification = { id: data.id, email: values.email.trim().toLowerCase(), receipt: data.receipt ?? '', emailSent: Boolean(data.emailSent), sentAt: data.emailSent ? Date.now() : 0 };
+      if (next.receipt) savePending(next);
+      setPending(next);
+      setSettled(false);
+      setGroupUrl(data.whatsappGroupUrl || whatsappGroupUrl);
+      setShowStatus(true);
+      setEmailTip(null);
+      emailWarned.current = false;
       setValues(EMPTY);
       setFiles({});
       setConsent(false);
@@ -174,6 +202,18 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
       // Clipboard tidak tersedia (mis. konteks tak aman): nomor tetap tampil dan bisa disalin manual.
     }
   }
+
+  const changePending = (next: PendingVerification) => {
+    setPending(next);
+    savePending(next);
+  };
+  const closeStatus = () => {
+    setShowStatus(false);
+    if (settled) {
+      setPending(null);
+      setSettled(false);
+    }
+  };
 
   const err = (k: keyof FieldErrors) => errors[k];
   const fieldProps = (k: TextField) => ({ id: k, name: k, value: values[k], onChange: set(k), 'aria-invalid': err(k) ? true : undefined, 'aria-describedby': err(k) ? `${k}-err` : undefined });
@@ -218,6 +258,14 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
             Draf isian sebelumnya dipulihkan. Berkas perlu dipilih ulang.
           </p>
         )}
+        {pending && pending.receipt && !settled && !showStatus && (
+          <p className="pending-note" role="status">
+            Pendaftaran <strong>{pending.id}</strong> menunggu verifikasi email.{' '}
+            <button className="vp-link" type="button" onClick={() => setShowStatus(true)}>
+              Buka status verifikasi
+            </button>
+          </p>
+        )}
 
         <fieldset className="form-fieldset">
           <legend>
@@ -231,8 +279,16 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
             </div>
             <div className="field">
               <label htmlFor="email">Email aktif</label>
-              <input type="email" autoComplete="email" inputMode="email" {...fieldProps('email')} />
+              <input type="email" autoComplete="email" inputMode="email" autoCapitalize="none" onBlur={() => setEmailTip(suggestEmail(values.email))} {...fieldProps('email')} />
               <span className="field-hint">Tautan verifikasi dikirim ke alamat ini.</span>
+              {emailTip && (
+                <span className="field-hint email-tip" role="status">
+                  Maksud Anda <strong>{emailTip}</strong>?{' '}
+                  <button className="vp-link" type="button" onClick={() => applySuggestedEmail(emailTip)}>
+                    Gunakan
+                  </button>
+                </span>
+              )}
               <FieldError name="email" message={errors.email} />
             </div>
             <div className="field">
@@ -413,7 +469,22 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
         </div>
       </form>
 
-      {success && <SuccessDialog data={success} onClose={() => setSuccess(null)} />}
+      {showStatus && pending && (
+        <SuccessDialog
+          pending={pending}
+          whatsappGroupUrl={groupUrl}
+          onChange={changePending}
+          onVerified={() => {
+            clearPending();
+            setSettled(true);
+          }}
+          onForget={() => {
+            clearPending();
+            setSettled(true);
+          }}
+          onClose={closeStatus}
+        />
+      )}
     </>
   );
 }

@@ -12,7 +12,7 @@ export function Stories() {
             <SplitText className="h2" parts={[{ text: 'Cerita ' }, { text: 'perjalanan', em: true }]} />
           </Reveal>
           <Reveal as="p" delay={0.1}>
-            Potongan momen dari kegiatan NFL: bertemu, berbagi cerita, dan tumbuh bersama.
+            Potongan momen dari NFL 2025: bertemu, berbagi cerita, dan tumbuh bersama.
           </Reveal>
         </div>
         <Gallery photos={gallery} />

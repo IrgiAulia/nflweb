@@ -51,7 +51,7 @@
 .draft-note { color: var(--muted); font-size: 0.76rem; }
 
 /* ---------- Dialog sukses ---------- */
-.success-dialog { width: min(560px, calc(100% - 32px)); padding: 0; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--surface); color: var(--ink); box-shadow: 0 40px 100px -20px rgba(4, 45, 34, 0.45); overflow: hidden; }
+.success-dialog { width: min(560px, calc(100% - 32px)); padding: 0; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--surface); color: var(--ink); box-shadow: 0 40px 100px -20px rgba(4, 45, 34, 0.45); overflow-x: hidden; overflow-y: auto; }
 .success-dialog[open] { animation: dialog-in 0.4s var(--ease); }
 .success-dialog::backdrop { background: rgba(4, 45, 34, 0.55); backdrop-filter: blur(4px); }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
@@ -72,6 +72,24 @@
 .verify-card h1 { margin: 0 0 10px; color: var(--ink); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; }
 .verify-card p { color: var(--muted); }
 .verify-card form { display: grid; gap: 10px; margin-top: 22px; text-align: left; }
+.verify-more { margin-top: 22px; text-align: left; }
+.verify-more summary { color: var(--brand); font-size: 0.88rem; font-weight: 500; cursor: pointer; }
+
+/* ---------- Status verifikasi email (dialog sukses + halaman verifikasi) ---------- */
+.verify-panel { display: grid; gap: 12px; margin-top: 8px; text-align: left; }
+.verify-panel p { margin: 0; }
+.verify-panel .vp-email { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.verify-panel.is-ok { padding: 12px 16px; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--ink); }
+.vp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.vp-link { padding: 0; border: 0; background: none; color: var(--brand); font: inherit; font-size: 0.86rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.vp-link[disabled] { opacity: 0.55; cursor: progress; }
+.vp-change { display: grid; gap: 10px; margin: 0; }
+.vp-msg { margin: 0; padding: 10px 14px; border-radius: var(--r-sm); font-size: 0.86rem; line-height: 1.5; }
+.vp-msg.is-ok { background: var(--brand-soft); color: var(--ink); }
+.vp-msg.is-bad { background: var(--danger-soft); color: #8b2f1c; }
+.verify-card .vp-msg { margin-top: 16px; text-align: left; }
+.pending-note { margin: 0 0 20px; padding: 12px 16px; border-radius: var(--r-sm); background: var(--gold-soft); color: var(--ink); font-size: 0.88rem; }
+.email-tip strong { color: var(--ink); }
 
 @media (max-width: 760px) {
   .form-grid { grid-template-columns: 1fr; }

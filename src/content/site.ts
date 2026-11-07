@@ -145,8 +145,8 @@ export const phases = [
 
 /** Tahapan seleksi. Tanggal yang belum ditetapkan dibiarkan "Akan diumumkan". */
 export const selectionSteps = [
-  { step: '01', title: 'Registrasi', date: 'Akan diumumkan', text: 'Isi formulir, unggah esai motivasi dan esai inovasi (PDF), CV, bukti twibbon, dan bukti pembayaran, lalu lampirkan tautan video Google Drive.' },
-  { step: '02', title: 'Verifikasi Email', date: 'Maks. 48 jam setelah daftar', text: 'Konfirmasi alamat email lewat tautan yang kami kirim otomatis.' },
+  { step: '01', title: 'Registrasi', date: 'Akan diumumkan', text: 'Isi formulir, unggah motivation letter dan esai inovasi (PDF), CV, bukti twibbon, dan bukti pembayaran, lalu lampirkan tautan video Google Drive.' },
+  { step: '02', title: 'Verifikasi Email', date: 'Maks. 7 hari setelah daftar', text: 'Konfirmasi alamat email lewat tautan yang kami kirim otomatis. Salah ketik email atau tautan kedaluwarsa? Bisa diganti dan dikirim ulang langsung dari halaman pendaftaran.' },
   { step: '03', title: 'Screening', date: 'Akan diumumkan', text: 'Panitia meninjau esai, video, rekam jejak kepemimpinan, dan kelengkapan berkas.' },
   { step: '04', title: 'Pengumuman', date: 'Akan diumumkan', text: 'Hasil seleksi dikirim lewat email terdaftar.' },
   { step: '05', title: 'NFL Camp', date: '19–23 Des 2026', text: 'Berkumpul, belajar, dan bergerak bersama 100 pemimpin muda.' },
@@ -160,7 +160,7 @@ export const requirements = [
 ];
 
 export const documents = [
-  { title: 'Esai motivasi', text: 'Format PDF, maksimal 2 MB, 450–800 kata: motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya.' },
+  { title: 'Motivation letter', text: 'Format PDF, maksimal 2 MB, 450–800 kata: motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya.' },
   { title: 'Esai inovasi', text: 'Format PDF, maksimal 2 MB, 1000–1500 kata.' },
   { title: 'CV', text: 'Format PDF, maksimal 1,5 MB, memuat pengalaman organisasi dan prestasi.' },
   { title: 'Video', text: 'Unggah video Anda ke Google Drive lalu lampirkan tautannya. Atur akses ke “Siapa saja yang memiliki link” agar panitia dapat membukanya.' },
@@ -188,11 +188,11 @@ export const faq = [
   },
   {
     q: 'Bagaimana cara mendaftar NFL 2026?',
-    a: 'Isi formulir pada bagian Pendaftaran di halaman ini, unggah esai motivasi dan esai inovasi (PDF), CV, bukti twibbon, dan bukti pembayaran, serta lampirkan tautan video Google Drive. Setelah mengirim, buka email Anda dan tekan tautan verifikasi agar pendaftaran dapat diproses.',
+    a: 'Isi formulir pada bagian Pendaftaran di halaman ini, unggah motivation letter dan esai inovasi (PDF), CV, bukti twibbon, dan bukti pembayaran, serta lampirkan tautan video Google Drive. Setelah mengirim, buka email Anda dan tekan tautan verifikasi agar pendaftaran dapat diproses.',
   },
   {
     q: 'Berkas apa saja yang harus saya kumpulkan?',
-    a: 'Lima berkas dan satu tautan: esai motivasi (PDF, 450–800 kata), esai inovasi (PDF, 1000–1500 kata), CV (PDF), tangkapan layar twibbon yang sudah diunggah di Instagram, dan bukti pembayaran, ditambah tautan video yang Anda unggah ke Google Drive.',
+    a: 'Lima berkas dan satu tautan: motivation letter (PDF, 450–800 kata), esai inovasi (PDF, 1000–1500 kata), CV (PDF), tangkapan layar twibbon yang sudah diunggah di Instagram, dan bukti pembayaran, ditambah tautan video yang Anda unggah ke Google Drive.',
   },
   {
     q: 'Ke mana pembayaran pendaftaran dikirim?',
@@ -200,7 +200,7 @@ export const faq = [
   },
   {
     q: 'Email verifikasi tidak masuk, apa yang harus dilakukan?',
-    a: 'Periksa folder spam/promosi. Jika belum ada, buka halaman verifikasi dari tautan pada layar sukses atau minta kirim ulang di halaman tersebut, atau hubungi panitia lewat email di bagian kontak.',
+    a: 'Periksa folder Spam atau Promosi. Jika belum ada, tekan Kirim ulang email pada layar sukses setelah mendaftar (atau Buka status verifikasi di atas formulir bila layar itu sudah tertutup). Salah mengetik email? Tekan Salah alamat email? di bagian yang sama lalu masukkan alamat yang benar. Tautan berlaku 7 hari; yang sudah kedaluwarsa dapat diganti dengan tautan baru lewat halaman verifikasi. Bila tetap bermasalah, hubungi panitia lewat email di bagian kontak.',
   },
   {
     q: 'Bagaimana jika saya masih punya pertanyaan lain?',
@@ -208,11 +208,14 @@ export const faq = [
   },
 ];
 
-/** Foto sementara. Tambahkan file ke /public lalu daftarkan di sini. */
+/** Label pada semua foto dokumentasi: foto-foto ini berasal dari penyelenggaraan tahun lalu, bukan NFL 2026. */
+export const docLabel = 'NFL 2025';
+
+/** Dokumentasi NFL 2025. Tambahkan file ke /public lalu daftarkan di sini. */
 export const gallery = [
-  { src: '/gambar-1.jpeg', alt: 'Sekelompok mahasiswa dalam kegiatan bersama — foto ilustrasi', caption: 'Bertemu, berbagi cerita, dan tumbuh bersama' },
-  { src: '/gambar-2.jpeg', alt: 'Mahasiswa berkolaborasi dalam kegiatan kelompok — foto ilustrasi', caption: 'Ruang belajar yang membuka perspektif baru' },
-  { src: '/gambar-3.jpeg', alt: 'Suasana kegiatan pelajar di ruang acara — foto ilustrasi', caption: 'Merayakan ide dan keberagaman' },
-  { src: '/gambar-5.jpeg', alt: 'Suasana pembelajaran di dalam kelas — foto ilustrasi', caption: 'Membawa pulang pengalaman dan inspirasi' },
+  { src: '/gambar-1.jpeg', alt: 'Dokumentasi NFL 2025: sekelompok peserta dalam kegiatan bersama', caption: 'Bertemu, berbagi cerita, dan tumbuh bersama' },
+  { src: '/gambar-2.jpeg', alt: 'Dokumentasi NFL 2025: peserta berkolaborasi dalam kegiatan kelompok', caption: 'Ruang belajar yang membuka perspektif baru' },
+  { src: '/gambar-3.jpeg', alt: 'Dokumentasi NFL 2025: suasana kegiatan di ruang acara', caption: 'Merayakan ide dan keberagaman' },
+  { src: '/gambar-5.jpeg', alt: 'Dokumentasi NFL 2025: suasana pembelajaran di dalam kelas', caption: 'Membawa pulang pengalaman dan inspirasi' },
 ];
 

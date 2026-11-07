@@ -122,6 +122,10 @@ async function main() {
       await page.locator('.status-pill, .hero-chip, .section-kicker, .issue-symbol, .scholarship-icon, .hero-tile.is-stat i').count() === 0
       && await page.evaluate(() => getComputedStyle(document.querySelector('.about-heading .h2'), '::after').content === 'none'));
     check('beranda: kartu isu tetap menampilkan lima isu bernomor', await page.locator('.issue-card').count() === 5 && /01/.test(await page.textContent('.issue-card')));
+    check('beranda: semua foto dokumentasi (4 foto hero, galeri, kartu program) berlabel "NFL 2025" dan tidak ada sisa "foto ilustrasi"',
+      await page.locator('.hero-tile .photo-tag').count() === 4 && (await page.locator('.hero-tile .photo-tag').allTextContents()).every((t) => t === 'NFL 2025')
+      && /^NFL 2025$/.test(await page.textContent('.gallery-stage .photo-tag')) && /NFL 2025/.test(await page.textContent('.program-badge'))
+      && !/foto ilustrasi/i.test(await page.content()) && !/NFL Camp · 2026/.test(await page.textContent('.program-frame')));
     const iconLinks = await page.$$eval('link[rel~="icon"], link[rel="apple-touch-icon"]', (els) => els.map((e) => e.getAttribute('href')));
     check('beranda: favicon (ico, png, apple-touch-icon) terpasang dan semuanya dapat dimuat',
       iconLinks.length >= 3 && (await Promise.all(iconLinks.map(async (h) => (await ctx.request.get(new URL(h, SITE).href)).status()))).every((s) => s === 200), JSON.stringify(iconLinks));
@@ -147,8 +151,9 @@ async function main() {
     await f('orgName', 'OSIS');
     await page.selectOption('#orgPosition', 'Ketua');
     await f('orgTerm', '2025/2026');
-    check('formulir tidak punya kolom ketik esai; ada esai motivasi PDF, esai inovasi PDF, CV, twibbon, bukti pembayaran, dan tautan video',
+    check('formulir tidak punya kolom ketik esai; ada motivation letter PDF, esai inovasi PDF, CV, twibbon, bukti pembayaran, dan tautan video',
       await page.locator('textarea').count() === 0 && await page.locator('input[type="file"]').count() === 5 && await page.locator('#videoUrl').count() === 1);
+    check('istilah "Motivation letter" dipakai pada formulir dan tidak ada lagi "esai motivasi"', /Motivation letter/.test(await page.textContent('#essay-label')) && !/esai motivasi/i.test(await page.textContent('form')));
     check('formulir memuat rekening pembayaran (Bank Mandiri, 1370016308617, a.n. WELLA APRILLIANA PUTRI) dan label esai inovasi 1000–1500 kata',
       /Bank Mandiri/.test(await page.textContent('.pay-box')) && /1370016308617/.test(await page.textContent('.pay-box')) && /WELLA APRILLIANA PUTRI/.test(await page.textContent('.pay-box'))
       && /Esai inovasi/.test(await page.textContent('#innovation-label')) && /1000–1500 kata/.test(await page.textContent('#innovation-label')));
@@ -158,7 +163,7 @@ async function main() {
     await shot(page, 'formulir-berkas');
     await page.setInputFiles('input[name="essay"]', wrongPath);
     await page.waitForSelector('#essay-err');
-    check('validasi klien: PNG dipilih sebagai esai ditolak ("Esai motivasi harus berupa file PDF")', /Esai motivasi harus berupa file PDF/.test(await page.textContent('#essay-err')));
+    check('validasi klien: PNG dipilih sebagai esai ditolak ("Motivation letter harus berupa file PDF")', /Motivation letter harus berupa file PDF/.test(await page.textContent('#essay-err')));
     await page.setInputFiles('input[name="essay"]', essayPath);
     await page.setInputFiles('input[name="innovation"]', innoPath);
     await page.setInputFiles('input[name="cv"]', cvPath);
@@ -410,6 +415,109 @@ async function main() {
     check('status ditutup dari server → kartu "Pendaftaran Resmi Ditutup" tanpa deploy ulang', true);
     check('kartu status di bagian pendaftaran menampilkan "Pendaftaran ditutup"', /Pendaftaran ditutup/.test(await page.textContent('.status-card, .form-card.is-closed')));
     await control('/__props', { REGISTRATION_OPEN: 'true' });
+
+    console.log('\n[Verifikasi email: pengalaman pendaftar]');
+    await control('/__reset');
+    const ctx3 = await newContext();
+    const pg = await ctx3.newPage();
+    watch(pg, 'pendaftar2');
+    await pg.goto(SITE + '/nfl-2026/');
+    await pg.waitForSelector('form[aria-label="Formulir pendaftaran NFL 2026"]');
+    await control('/__advance', { ms: 60_000 });
+    const g = (id, v) => pg.fill('#' + id, v);
+    await g('fullName', 'Siti Rahma');
+    await g('email', 'siti@gmial.com');
+    await g('whatsapp', '081298765432');
+    await g('instagram', '@siti.r');
+    await g('schoolName', 'SMA Negeri 3 Bandung');
+    await pg.selectOption('#province', 'Jawa Barat');
+    await g('city', 'Bandung');
+    await pg.selectOption('#grade', 'XI');
+    await g('orgName', 'OSIS');
+    await pg.selectOption('#orgPosition', 'Ketua');
+    await g('orgTerm', '2025/2026');
+    await pg.setInputFiles('input[name="essay"]', essayPath);
+    await pg.setInputFiles('input[name="innovation"]', innoPath);
+    await pg.setInputFiles('input[name="cv"]', cvPath);
+    await pg.setInputFiles('input[name="twibbon"]', twPath);
+    await pg.setInputFiles('input[name="payment"]', payPath);
+    await g('videoUrl', VIDEO);
+    await pg.check('input[name="consent"]');
+    await pg.click('button[type="submit"]');
+    await pg.waitForSelector('.email-tip');
+    check('email salah ketik (gmial.com): kirim pertama dihentikan dengan saran siti@gmail.com, belum ada baris di sheet',
+      /siti@gmail\.com/.test(await pg.textContent('.email-tip')) && (await state()).rows.length === 0);
+    await pg.click('button[type="submit"]'); // saran hanya peringatan: kirim kedua tetap diproses
+    await pg.waitForSelector('dialog.success-dialog[open] .verify-panel', { timeout: 30000 });
+    check('dialog sukses memuat panel verifikasi dengan alamat yang dikirimi', /siti@gmial\.com/.test(await pg.textContent('.verify-panel')));
+    check('tombol "Kirim ulang email" nonaktif selama jeda 60 detik setelah pengiriman awal', await pg.locator('.verify-panel button:has-text("Kirim ulang email")').isDisabled());
+    check('pendaftaran tersimpan di browser (tanda terima) untuk status berikutnya', await pg.evaluate(() => JSON.parse(localStorage.getItem('nfl-2026-pending-v1') || '{}').receipt?.includes('.')));
+    await shot(pg, 'verifikasi-panel');
+
+    // Tutup dialog + muat ulang: pengingat tetap ada dan membuka status yang sama
+    await pg.click('dialog button:has-text("Tutup")');
+    await pg.reload();
+    await pg.waitForSelector('.pending-note');
+    check('setelah dialog ditutup dan halaman dimuat ulang, pengingat "menunggu verifikasi email" tetap tampil', /NFL26-/.test(await pg.textContent('.pending-note')));
+    await pg.click('.pending-note button:has-text("Buka status verifikasi")');
+    await pg.waitForSelector('dialog.success-dialog[open] .verify-panel');
+
+    // Salah ketik: ganti email dari dialog
+    await pg.click('.verify-panel button:has-text("Salah alamat email?")');
+    await pg.fill('#vp-new-email', 'siti@gmial.com');
+    check('ganti email: dugaan salah ketik juga disarankan di kolom penggantian', /siti@gmail\.com/.test(await pg.textContent('.vp-change .field-hint')));
+    await pg.fill('#vp-new-email', 'siti@gmail.com');
+    await pg.click('button:has-text("Simpan dan kirim ulang")');
+    await pg.waitForSelector('.vp-msg.is-ok');
+    let st3 = await state();
+    check('ganti email: sheet berisi alamat baru, status direset, dan tautan baru terkirim ke alamat baru',
+      st3.rows[0].email === 'siti@gmail.com' && st3.outbox.length === 2 && st3.outbox[1].to === 'siti@gmail.com' && /diganti/.test(st3.rows[0].emailStatus), JSON.stringify(st3.rows[0]));
+    check('setelah ganti ke Gmail: tombol "Buka Gmail" tampil dan tombol kirim ulang kembali dikunci sementara',
+      await pg.locator('.verify-panel a[href="https://mail.google.com/"]').count() === 1 && await pg.locator('.verify-panel button:has-text("Kirim ulang email")').isDisabled());
+
+    const linkOf = (mail) => mail.body.match(/https:\/\/nflugm\.com\/verifikasi\/\?token=\S+/)[0].replace('https://nflugm.com', SITE);
+    const p3 = await ctx3.newPage();
+    watch(p3, 'tab-email');
+    await p3.goto(linkOf(st3.outbox[0]));
+    await p3.click('button:has-text("Konfirmasi Email")');
+    await p3.waitForSelector('h1:has-text("Tautan Sudah Tidak Berlaku")');
+    check('tautan ke alamat lama (salah ketik) tidak lagi memverifikasi', (await state()).rows[0].emailVerified === 'Belum');
+
+    // Tautan kedaluwarsa: satu klik meminta tautan baru ke email terdaftar
+    await control('/__advance', { ms: 8 * 24 * 3600 * 1000 });
+    await p3.goto(linkOf(st3.outbox[1]));
+    await p3.click('button:has-text("Konfirmasi Email")');
+    await p3.waitForSelector('h1:has-text("Tautan Kedaluwarsa")');
+    await p3.click('button:has-text("Kirim Tautan Baru")');
+    await p3.waitForSelector('.vp-msg.is-ok');
+    st3 = await state();
+    check('tautan kedaluwarsa: satu klik mengirim tautan baru ke email terdaftar (tanpa mengetik ulang), alamat ditampilkan tersamar',
+      st3.outbox.length === 3 && st3.outbox[2].to === 'siti@gmail.com' && /s\*\*\*i@gmail\.com/.test(await p3.textContent('.vp-msg')));
+
+    // Verifikasi di tab/perangkat lain: dialog pendaftar berubah sendiri
+    await p3.goto(linkOf(st3.outbox[2]));
+    await p3.click('button:has-text("Konfirmasi Email")');
+    await p3.waitForSelector('h1:has-text("Email Berhasil Diverifikasi")');
+    await pg.waitForSelector('.verify-panel.is-ok', { timeout: 40000 });
+    check('dialog di tab pendaftar berubah otomatis menjadi "Email terverifikasi" tanpa muat ulang',
+      /Email terverifikasi/.test(await pg.textContent('.verify-panel')) && (await state()).rows[0].emailVerified === 'Ya');
+    check('data tertunda di browser dibersihkan setelah terverifikasi', await pg.evaluate(() => !localStorage.getItem('nfl-2026-pending-v1')));
+    await pg.click('dialog button:has-text("Tutup")');
+    check('pengingat hilang setelah terverifikasi dan dialog ditutup', await pg.locator('.pending-note').count() === 0);
+
+    // Halaman /verifikasi/ tanpa token
+    const p4 = await ctx3.newPage();
+    watch(p4, 'verifikasi-tanpa-token');
+    await p4.goto(SITE + '/verifikasi/');
+    await p4.waitForSelector('h1:has-text("Minta Tautan Verifikasi")');
+    check('/verifikasi/ tanpa token dan tanpa pendaftaran tersimpan → formulir minta tautan lewat email', await p4.locator('#resend-email').count() === 1);
+    await p4.evaluate(() => localStorage.setItem('nfl-2026-pending-v1', JSON.stringify({ id: 'NFL26-AAAAAA', email: 'x@example.com', receipt: 'palsu.palsu', emailSent: true, sentAt: 0 })));
+    await p4.goto(SITE + '/verifikasi/');
+    await p4.waitForSelector('h1:has-text("Menunggu Verifikasi Email")');
+    await p4.click('button:has-text("Sudah verifikasi? Periksa status")');
+    await p4.waitForSelector('.verify-panel:has-text("tidak dikenali")');
+    check('tanda terima tak dikenal server → pesan jelas dan data lokal dibersihkan', await p4.evaluate(() => !localStorage.getItem('nfl-2026-pending-v1')));
+    await ctx3.close();
 
     // Tampilan ponsel
     const mctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

@@ -39,7 +39,7 @@ Siapa boleh apa: Apps Script berjalan **sebagai akun panitia** (membuat folder/D
    | `WHATSAPP_GROUP_URL` | opsional, tautan grup peserta |
    | `SENDER_NAME`, `REPLY_TO` | opsional |
    | `DAILY_REGISTRATION_LIMIT` | opsional, bawaan 300/hari |
-   | `MAX_TOTAL_UPLOAD_MB` | opsional, batas total lima berkas per pendaftar, bawaan 9,5 (esai motivasi 2 + esai inovasi 2 + CV 1,5 + twibbon 2 + bukti pembayaran 2) |
+   | `MAX_TOTAL_UPLOAD_MB` | opsional, batas total lima berkas per pendaftar, bawaan 9,5 (motivation letter 2 + esai inovasi 2 + CV 1,5 + twibbon 2 + bukti pembayaran 2) |
 
 4. Pilih fungsi **`setupSheet`** → Run (otorisasi akun; layar "belum diverifikasi" → *Advanced → Go to … (unsafe)* wajar untuk skrip milik sendiri). Ini memasang header, format teks (mencegah formula injection), validasi skor 1–10 dan dropdown status, pewarnaan, baris beku, dan trigger `onSheetEdit`.
 5. Muat ulang Spreadsheet → menu **NFL 2026 → Buat rahasia acak**: membuat `AUTH_SECRET` (tidak ditampilkan) dan `PANITIA_TOKEN` (**ditampilkan sekali** — salin sekarang dan bagikan ke panitia lewat kanal tertutup). Token tetap bisa dilihat di Script properties oleh pemilik skrip.
@@ -63,8 +63,8 @@ Isi variabel repo GitHub (Settings → Secrets and variables → Actions → **V
 1. `curl -sL "$URL" | head` → `{"ok":true,"data":{"service":"nfl-apps-script",…}}`.
 2. Uji CORS (harus ada `access-control-allow-origin`): `curl -sI -X POST "$URL" -H 'Content-Type: text/plain' -H 'Origin: https://nflugm.com' -d '{"action":"getConfig"}'` lalu ikuti redirect `Location` dengan `curl -sI -H 'Origin: https://nflugm.com' <Location>`.
 3. Buka situs → `/nfl-2026/`: status pendaftaran terbaca dari server.
-4. Daftar dengan email sendiri: baris baru di Sheet (*Menunggu Verifikasi Email*), folder + lima berkas (esai motivasi PDF, esai inovasi PDF, CV, twibbon, bukti pembayaran) di Drive, tautan video di kolom *Link Video (GDrive)*, email verifikasi masuk (cek Spam). Kolom WhatsApp tetap berbentuk `62…` (teks).
-5. Klik tautan email → **Konfirmasi Email** → Sheet: `Email Terverifikasi = Ya`, status *Menunggu Review*.
+4. Daftar dengan email sendiri: baris baru di Sheet (*Menunggu Verifikasi Email*), folder + lima berkas (motivation letter PDF, esai inovasi PDF, CV, twibbon, bukti pembayaran) di Drive, tautan video di kolom *Link Video (GDrive)*, email verifikasi masuk (cek Spam). Kolom WhatsApp tetap berbentuk `62…` (teks).
+5. Klik tautan email → **Konfirmasi Email** → Sheet: `Email Terverifikasi = Ya`, status *Menunggu Review*. Saat dialog "Aplikasi Anda Telah Diterima" masih terbuka di tab pendaftar, bagian verifikasinya berubah sendiri menjadi *Email terverifikasi* (≤ ±15 dtk). Uji juga: **Kirim ulang email** (tombol aktif lagi setelah 60 dtk), **Salah alamat email?** (ganti email, tautan lama menampilkan *Tautan Sudah Tidak Berlaku*), dan tautan kedaluwarsa (*Kirim Tautan Baru*).
 6. `/panitia/` → token → buka pendaftar → tab Esai, CV, Twibbon, dan Bukti Bayar tampil dan tautan video terbuka → beri skor 1–10 → Simpan; Sheet ter-update (total maksimal 30).
 7. Ubah *Status Seleksi* langsung di Sheet → portal ikut berubah ≤ ~10 dtk (badge **Live**).
 8. Set *Lolos* → kirim email hasil → kolom *Email Hasil Terkirim* terisi.
@@ -72,7 +72,7 @@ Isi variabel repo GitHub (Settings → Secrets and variables → Actions → **V
 
 ## Operasional dan batasan
 
-- **Kuota email** (`MailApp`): Gmail biasa 100/hari, Workspace 1.500/hari. Bila gagal, kolom *Status Email Verifikasi* berisi `Gagal …` dan panitia bisa **Kirim ulang** dari portal.
+- **Kuota email** (`MailApp`): Gmail biasa 100/hari, Workspace 1.500/hari. Bila gagal, kolom *Status Email Verifikasi* berisi `Gagal …`; panitia bisa **Kirim ulang** dari portal, atau memakai menu Spreadsheet **NFL 2026 → Kirim ulang verifikasi: yang gagal terkirim** untuk semua yang gagal sekaligus (jalankan setelah kuota harian pulih). Permintaan kirim ulang/ganti email dari pendaftar berhenti otomatis saat sisa kuota ≤ 20 agar pendaftaran baru tetap terlayani.
 - **Kuota Apps Script**: akun Gmail biasa sekitar 6 jam waktu eksekusi/hari. Polling portal hanya membaca satu penanda revisi (ringan) dan berhenti saat tab tersembunyi.
 - **Waktu kirim pendaftaran**: mengunggah lima berkas (hingga ±13 MB dalam base64) lalu membuat folder dan berkas di Drive butuh ±10–40 dtk, tergantung koneksi pendaftar; form menampilkan "Mengirim…". Maksimal 180 dtk sebelum dianggap gagal (data tidak hilang; ulangi kirim).
 - **Jangan** menyisipkan kolom di tengah atau mengubah urutan/judul header; kolom baru hanya di **paling kanan** (kontrak dengan `Code.gs`, diuji di `tests/gas/parity.test.ts`).
@@ -86,9 +86,11 @@ Isi variabel repo GitHub (Settings → Secrets and variables → Actions → **V
 Dipakai setiap kali `apps-script/Code.gs` berubah (mis. saat formulir menambah berkas/kolom). Pendaftar yang sudah ada **tidak** terpengaruh: kolom baru selalu di paling kanan dan baris lama dibiarkan.
 
 1. Di editor Apps Script: ganti isi `Code.gs` dengan [`apps-script/Code.gs`](../apps-script/Code.gs); **Project Settings → Show "appsscript.json"** lalu ganti isinya dengan [`apps-script/appsscript.json`](../apps-script/appsscript.json) (izin Google Docs tidak lagi diperlukan).
-2. Pilih fungsi **`setupSheet`** → Run. Ini aman diulang: memperbarui header (menambah *Link Esai Inovasi (PDF)* di kolom paling kanan dan mengganti judul *Link Esai (PDF)* menjadi *Link Esai Motivasi (PDF)*), validasi skor 1–10, dan perlindungan kolom, tanpa menghapus data.
+2. Pilih fungsi **`setupSheet`** → Run. Ini aman diulang: memperbarui header (menambah *Link Esai Inovasi (PDF)* di kolom paling kanan dan mengganti judul *Link Esai Motivasi (PDF)* menjadi *Link Motivation Letter (PDF)*; nama berkas baru di Drive juga memakai "Motivation Letter"), validasi skor 1–10, dan perlindungan kolom, tanpa menghapus data.
 3. **Deploy → Manage deployments → Edit → New version** (URL `/exec` tetap sama).
 4. Terbitkan situs versi baru **segera setelah** langkah 3 (merge ke `main` → workflow *Deploy*). Selama beberapa menit di antara keduanya pendaftaran dari situs lama ditolak server baru (dan sebaliknya); untuk menghindari galat, set `REGISTRATION_OPEN` = `false` lebih dulu, lalu kembalikan ke `true` setelah situs baru tayang.
 5. Uji dengan checklist bagian 5 (butir 4 dan 6 khususnya).
+
+**Urutan deploy untuk pembaruan verifikasi email:** Apps Script lebih dulu (langkah 1–3), baru situs. Situs baru terhadap Code.gs lama tetap berfungsi (tanpa tanda terima, dialog memakai teks biasa); Code.gs baru terhadap situs lama juga aman. Tautan verifikasi lama (tanpa penanda email) tetap diterima. Masa berlaku tautan kini 7 hari (sebelumnya 48 jam).
 
 Catatan perubahan skala nilai: skor lama 1–5 tetap valid pada skala 1–10 tetapi **tidak sebanding** dengan skor baru; nilai ulang bila perlu. Esai pendaftar lama (Google Docs) tetap tampil di portal sebagai PDF.

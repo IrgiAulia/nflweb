@@ -33,7 +33,7 @@ export function RegistrationSection() {
               <strong>Isi formulir</strong> dan lampirkan tautan video Google Drive.
             </li>
             <li>
-              <strong>Unggah</strong> esai motivasi dan esai inovasi (PDF), CV (PDF), bukti twibbon, dan bukti pembayaran.
+              <strong>Unggah</strong> motivation letter dan esai inovasi (PDF), CV (PDF), bukti twibbon, dan bukti pembayaran.
             </li>
             <li>
               <strong>Verifikasi email</strong> lewat tautan yang kami kirim otomatis.

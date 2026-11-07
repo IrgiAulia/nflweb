@@ -22,7 +22,7 @@
 
 .hero-tiles { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .hero-tile { position: absolute; left: var(--x); top: var(--y); width: var(--w, 150px); }
-.tile-face { overflow: hidden; border: 4px solid var(--surface); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-lg); transform: rotate(var(--r, 0deg)); }
+.tile-face { position: relative; overflow: hidden; border: 4px solid var(--surface); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-lg); transform: rotate(var(--r, 0deg)); }
 .tile-face img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 .hero-tile.is-stat .tile-face { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border: 1px solid var(--line); background: rgba(255, 253, 246, 0.96); backdrop-filter: blur(10px); }
 .hero-tile.is-stat strong { color: var(--brand); font-size: 1.9rem; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; }
@@ -56,6 +56,8 @@
 .program-frame img { object-fit: cover; }
 .program-frame::after { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(4, 45, 34, 0.55), transparent 50%); content: ''; }
 .program-badge { position: absolute; z-index: 2; left: 18px; bottom: 16px; padding: 6px 14px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.92); color: var(--ink); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; }
+.photo-tag { position: absolute; z-index: 2; top: 12px; left: 12px; padding: 5px 12px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.92); color: var(--ink); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.2; pointer-events: none; }
+.photo-tag.is-sm { top: 6px; left: 6px; padding: 3px 8px; font-size: 0.6rem; letter-spacing: 0.02em; }
 .program-copy { padding: clamp(8px, 2vw, 28px) clamp(8px, 2vw, 28px) clamp(8px, 2vw, 28px) 0; }
 .program-copy .h2 { font-size: clamp(2rem, 4vw, 3rem); }
 .program-lead { margin: 18px 0 0; color: var(--ink); font-size: 1.1rem; font-weight: 500; letter-spacing: -0.01em; line-height: 1.5; }

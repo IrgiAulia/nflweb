@@ -86,6 +86,22 @@ export interface RegisterResult {
   email: string;
   whatsappGroupUrl: string;
   emailSent: boolean;
+  /** Tanda terima untuk status/kirim ulang/ganti email; tidak ada pada server lama atau jawaban jebakan bot. */
+  receipt?: string;
+}
+/** Jawaban kirim ulang untuk pemegang tanda terima/tautan: `sent:false,status:'already'` berarti email sudah terverifikasi. */
+export interface ResendResult {
+  sent: boolean;
+  status?: 'already';
+  /** Alamat tersamar (mis. b***i@gmail.com) tempat tautan baru dikirim. */
+  email?: string;
+  retryAfter?: number;
+}
+export interface ChangeEmailResult {
+  email: string;
+  sent: boolean;
+  status?: 'already';
+  retryAfter?: number;
 }
 export interface LoginResult {
   session: string;
@@ -106,8 +122,14 @@ export interface FileData {
 // ───────────── Aksi publik ─────────────
 export const getConfig = () => api<ConfigData>('getConfig', {}, { timeoutMs: 15_000 });
 export const registerApplicant = (payload: Record<string, unknown>) => api<RegisterResult>('register', payload, { timeoutMs: 180_000 });
-export const verifyEmail = (token: string) => api<{ status: 'verified' | 'already'; name: string }>('verifyEmail', { token });
+export const verifyEmail = (token: string) => api<{ status: 'verified' | 'already'; name: string; id?: string }>('verifyEmail', { token });
+/** Kirim ulang lewat email yang diketik (jawaban sengaja generik: tidak membocorkan email mana yang terdaftar). */
 export const resendVerification = (email: string) => api<{ ok: true; message: string }>('resendVerification', { email });
+export const resendByReceipt = (receipt: string) => api<ResendResult>('resendVerification', { receipt }, { timeoutMs: 45_000 });
+/** Tautan email (juga yang sudah kedaluwarsa) cukup sebagai bukti untuk meminta tautan baru ke email terdaftar. */
+export const resendByToken = (token: string) => api<ResendResult>('resendVerification', { token }, { timeoutMs: 45_000 });
+export const checkVerification = (receipt: string) => api<{ verified: boolean }>('verificationStatus', { receipt }, { timeoutMs: 15_000 });
+export const changeEmail = (receipt: string, email: string) => api<ChangeEmailResult>('changeEmail', { receipt, email }, { timeoutMs: 45_000 });
 export const panitiaLogin = (token: string, name: string) => api<LoginResult>('panitiaLogin', { token, name });
 
 // ───────────── Aksi panitia (butuh sesi) ─────────────
