@@ -20,6 +20,7 @@ export const site = {
 
 /** Rekening pembayaran pendaftaran (tampil di formulir dan FAQ). */
 export const paymentInfo = {
+  fee: 'Rp150.001',
   bank: 'Bank Mandiri',
   accountNumber: '1370016308617',
   accountName: 'WELLA APRILLIANA PUTRI',
@@ -165,7 +166,7 @@ export const documents = [
   { title: 'CV', text: 'Format PDF, maksimal 1,5 MB, memuat pengalaman organisasi dan prestasi.' },
   { title: 'Video', text: 'Unggah video Anda ke Google Drive lalu lampirkan tautannya. Atur akses ke “Siapa saja yang memiliki link” agar panitia dapat membukanya.' },
   { title: 'Bukti twibbon', text: 'Tangkapan layar unggahan twibbon NFL 2026 di akun Instagram Anda (JPG/PNG/WebP, maksimal 2 MB).' },
-  { title: 'Bukti pembayaran', text: `Transfer ke ${paymentInfo.bank} ${paymentInfo.accountNumber} a.n. ${paymentInfo.accountName}, lalu unggah tangkapan layar atau PDF bukti transfer (JPG/PNG/WebP/PDF, maksimal 2 MB).` },
+  { title: 'Bukti pembayaran', text: `Biaya pendaftaran ${paymentInfo.fee}. Transfer ke ${paymentInfo.bank} ${paymentInfo.accountNumber} a.n. ${paymentInfo.accountName}, lalu unggah tangkapan layar atau PDF bukti transfer (JPG/PNG/WebP/PDF, maksimal 2 MB).` },
 ];
 
 export const faq = [
@@ -196,7 +197,7 @@ export const faq = [
   },
   {
     q: 'Ke mana pembayaran pendaftaran dikirim?',
-    a: `Transfer ke ${paymentInfo.bank}, nomor rekening ${paymentInfo.accountNumber} a.n. ${paymentInfo.accountName}. Simpan bukti transfer lalu unggah pada formulir pendaftaran.`,
+    a: `Biaya pendaftaran ${paymentInfo.fee}. Transfer ke ${paymentInfo.bank}, nomor rekening ${paymentInfo.accountNumber} a.n. ${paymentInfo.accountName}. Simpan bukti transfer lalu unggah pada formulir pendaftaran.`,
   },
   {
     q: 'Email verifikasi tidak masuk, apa yang harus dilakukan?',
@@ -208,11 +209,14 @@ export const faq = [
   },
 ];
 
-/** Foto sementara. Tambahkan file ke /public lalu daftarkan di sini. */
+/** Label pada semua foto dokumentasi: foto-foto ini berasal dari penyelenggaraan tahun lalu, bukan NFL 2026. */
+export const docLabel = 'NFL 2025';
+
+/** Dokumentasi NFL 2025. Tambahkan file ke /public lalu daftarkan di sini. */
 export const gallery = [
-  { src: '/gambar-1.jpeg', alt: 'Sekelompok mahasiswa dalam kegiatan bersama — foto ilustrasi', caption: 'Bertemu, berbagi cerita, dan tumbuh bersama' },
-  { src: '/gambar-2.jpeg', alt: 'Mahasiswa berkolaborasi dalam kegiatan kelompok — foto ilustrasi', caption: 'Ruang belajar yang membuka perspektif baru' },
-  { src: '/gambar-3.jpeg', alt: 'Suasana kegiatan pelajar di ruang acara — foto ilustrasi', caption: 'Merayakan ide dan keberagaman' },
-  { src: '/gambar-5.jpeg', alt: 'Suasana pembelajaran di dalam kelas — foto ilustrasi', caption: 'Membawa pulang pengalaman dan inspirasi' },
+  { src: '/gambar-1.jpeg', alt: 'Dokumentasi NFL 2025: sekelompok peserta dalam kegiatan bersama', caption: 'Bertemu, berbagi cerita, dan tumbuh bersama' },
+  { src: '/gambar-2.jpeg', alt: 'Dokumentasi NFL 2025: peserta berkolaborasi dalam kegiatan kelompok', caption: 'Ruang belajar yang membuka perspektif baru' },
+  { src: '/gambar-3.jpeg', alt: 'Dokumentasi NFL 2025: suasana kegiatan di ruang acara', caption: 'Merayakan ide dan keberagaman' },
+  { src: '/gambar-5.jpeg', alt: 'Dokumentasi NFL 2025: suasana pembelajaran di dalam kelas', caption: 'Membawa pulang pengalaman dan inspirasi' },
 ];
 

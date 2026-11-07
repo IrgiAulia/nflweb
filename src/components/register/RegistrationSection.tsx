@@ -3,7 +3,7 @@
 import { Reveal } from '@/components/motion/Reveal';
 import { RegistrationForm } from '@/components/register/RegistrationForm';
 import { SplitText } from '@/components/SplitText';
-import { site } from '@/content/site';
+import { paymentInfo, site } from '@/content/site';
 import { useRegistrationState } from '@/lib/client/registration-state';
 
 export function RegistrationSection() {
@@ -33,7 +33,7 @@ export function RegistrationSection() {
               <strong>Isi formulir</strong> dan lampirkan tautan video Google Drive.
             </li>
             <li>
-              <strong>Unggah</strong> esai motivasi dan esai inovasi (PDF), CV (PDF), bukti twibbon, dan bukti pembayaran.
+              <strong>Bayar</strong> biaya pendaftaran {paymentInfo.fee} lalu <strong>unggah</strong> esai motivasi dan esai inovasi (PDF), CV (PDF), bukti twibbon, dan bukti pembayaran.
             </li>
             <li>
               <strong>Verifikasi email</strong> lewat tautan yang kami kirim otomatis.

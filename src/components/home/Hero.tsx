@@ -6,7 +6,7 @@ import { m, useMotionValue, useScroll, useSpring, useTransform, type MotionStyle
 import { useRef, type CSSProperties } from 'react';
 import { CountUp } from '@/components/motion/CountUp';
 import { EASE } from '@/components/motion/Reveal';
-import { registerHref } from '@/content/site';
+import { docLabel, registerHref } from '@/content/site';
 
 const LINES = ['Nusantara', 'Future', 'Leaders'];
 
@@ -14,7 +14,7 @@ type Tile =
   | { kind: 'photo'; src: string; x: string; y: string; w: number; r: number; depth: number; float: number; hideMd?: boolean }
   | { kind: 'stat'; value: number; label: string; tone: 'gold' | 'green'; x: string; y: string; w: number; r: number; depth: number; float: number; hideMd?: boolean };
 
-/** Foto kecil (480×600) dari dokumentasi NFL + dua kartu angka. Posisi dalam % dari panggung hero. */
+/** Foto kecil (480×600) dari dokumentasi NFL 2025 (berlabel) + dua kartu angka. Posisi dalam % dari panggung hero. */
 const TILES: Tile[] = [
   { kind: 'photo', src: '/hero/tile-1.jpg', x: '1%', y: '3%', w: 150, r: -6, depth: 16, float: 7 },
   { kind: 'photo', src: '/hero/tile-2.jpg', x: '12%', y: '40%', w: 128, r: 5, depth: 30, float: 9, hideMd: true },
@@ -44,7 +44,10 @@ function HeroTile({ tile, index, mx, my }: { tile: Tile; index: number; mx: Moti
       >
         <div className="tile-face">
           {tile.kind === 'photo' ? (
-            <Image src={tile.src} alt="" width={480} height={600} sizes="150px" priority={index < 2} />
+            <>
+              <Image src={tile.src} alt="" width={480} height={600} sizes="150px" priority={index < 2} />
+              <span className="photo-tag is-sm">{docLabel}</span>
+            </>
           ) : (
             <>
               <strong>

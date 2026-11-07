@@ -122,6 +122,10 @@ async function main() {
       await page.locator('.status-pill, .hero-chip, .section-kicker, .issue-symbol, .scholarship-icon, .hero-tile.is-stat i').count() === 0
       && await page.evaluate(() => getComputedStyle(document.querySelector('.about-heading .h2'), '::after').content === 'none'));
     check('beranda: kartu isu tetap menampilkan lima isu bernomor', await page.locator('.issue-card').count() === 5 && /01/.test(await page.textContent('.issue-card')));
+    check('beranda: semua foto dokumentasi (4 foto hero, galeri, kartu program) berlabel "NFL 2025" dan tidak ada sisa "foto ilustrasi"',
+      await page.locator('.hero-tile .photo-tag').count() === 4 && (await page.locator('.hero-tile .photo-tag').allTextContents()).every((t) => t === 'NFL 2025')
+      && /^NFL 2025$/.test(await page.textContent('.gallery-stage .photo-tag')) && /NFL 2025/.test(await page.textContent('.program-badge'))
+      && !/foto ilustrasi/i.test(await page.content()) && !/NFL Camp · 2026/.test(await page.textContent('.program-frame')));
     const iconLinks = await page.$$eval('link[rel~="icon"], link[rel="apple-touch-icon"]', (els) => els.map((e) => e.getAttribute('href')));
     check('beranda: favicon (ico, png, apple-touch-icon) terpasang dan semuanya dapat dimuat',
       iconLinks.length >= 3 && (await Promise.all(iconLinks.map(async (h) => (await ctx.request.get(new URL(h, SITE).href)).status()))).every((s) => s === 200), JSON.stringify(iconLinks));
@@ -149,6 +153,7 @@ async function main() {
     await f('orgTerm', '2025/2026');
     check('formulir tidak punya kolom ketik esai; ada esai motivasi PDF, esai inovasi PDF, CV, twibbon, bukti pembayaran, dan tautan video',
       await page.locator('textarea').count() === 0 && await page.locator('input[type="file"]').count() === 5 && await page.locator('#videoUrl').count() === 1);
+    check('label biaya pendaftaran Rp150.001 tampil pada formulir', /Rp150\.001/.test(await page.textContent('body')));
     check('formulir memuat rekening pembayaran (Bank Mandiri, 1370016308617, a.n. WELLA APRILLIANA PUTRI) dan label esai inovasi 1000–1500 kata',
       /Bank Mandiri/.test(await page.textContent('.pay-box')) && /1370016308617/.test(await page.textContent('.pay-box')) && /WELLA APRILLIANA PUTRI/.test(await page.textContent('.pay-box'))
       && /Esai inovasi/.test(await page.textContent('#innovation-label')) && /1000–1500 kata/.test(await page.textContent('#innovation-label')));
