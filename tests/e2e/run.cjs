@@ -234,7 +234,7 @@ async function main() {
     await page.click('.pt-list .pt-item');
     await page.waitForURL(/\/panitia\/\?id=NFL26-/);
     await page.waitForFunction(() => document.querySelector('iframe.pt-viewer')?.getAttribute('src')?.startsWith('blob:'));
-    check('review: esai (PDF) terbuka lebih dulu sebagai blob lokal di iframe', /Esai/.test(await page.textContent('.pt-tabs [aria-selected="true"]')));
+    check('review: esai (PDF) terbuka lebih dulu sebagai blob lokal di iframe', /Motivation letter/.test(await page.textContent('.pt-tabs [aria-selected="true"]')));
     const videoHref = await page.getAttribute('a:has-text("Buka video")', 'href');
     check('review: tautan video Google Drive tampil dan dibuka di tab baru', videoHref === VIDEO && (await page.getAttribute('a:has-text("Buka video")', 'target')) === '_blank');
     await page.click('.pt-tabs button:has-text("Esai Inovasi")');
@@ -307,7 +307,7 @@ async function main() {
     check('desktop: kolom tengah paling lebar; halaman tidak menggulir (tiap kolom menggulir sendiri)', bd.width > bl.width && bd.width > bs.width && await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1));
     check('kiri: daftar + status; tengah: berkas (5 tab); kanan: penilaian',
       await page.locator('.pt-pane-list .pt-item').count() === 1 && await page.locator('.pt-pane-docs [role="tab"]').count() === 5 && await page.locator('.pt-pane-score .pt-score').count() === 3);
-    check('tab berkas: Esai motivasi, Esai inovasi, CV, Twibbon, Bukti bayar', (await page.locator('.pt-pane-docs [role="tab"]').allTextContents()).map((t) => t.trim().toLowerCase()).join('|') === 'esai motivasi|esai inovasi|cv|twibbon|bukti bayar');
+    check('tab berkas: Motivation letter, Esai inovasi, CV, Twibbon, Bukti bayar', (await page.locator('.pt-pane-docs [role="tab"]').allTextContents()).map((t) => t.trim().toLowerCase()).join('|') === 'motivation letter|esai inovasi|cv|twibbon|bukti bayar');
     check('tombol simpan tetap terlihat di kolom penilaian', await page.locator('.pt-score-actions').isVisible());
     await shot(page, 'panitia-tiga-kolom');
 

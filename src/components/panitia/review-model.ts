@@ -1,4 +1,4 @@
-import { FILE_RULES, type FileKind } from '@/lib/registration/files';
+import type { FileKind } from '@/lib/registration/files';
 import type { Registration, SelectionStatus } from '@/lib/registration/types';
 
 /** Bagian penilaian yang bisa diubah panitia (sama dengan ReviewPatch di API). */
@@ -31,13 +31,22 @@ export const fmtFull = (iso: string) => parse(iso)?.toLocaleString('id-ID', { da
 
 export const isHttp = (u: string) => u.startsWith('http');
 
-/** Label tab berkas. Esai/CV mengikuti label formulir pendaftaran (satu sumber); dua berkas gambar dipendekkan agar tab muat. */
+/** Label tab berkas (dipendekkan agar tab muat). */
 export const FILE_TAB_LABEL: Record<FileKind, string> = {
-  essay: FILE_RULES.essay.label,
-  innovation: FILE_RULES.innovation.label,
-  cv: FILE_RULES.cv.label,
+  essay: 'Motivation letter',
+  innovation: 'Esai inovasi',
+  cv: 'CV',
   twibbon: 'Twibbon',
   payment: 'Bukti bayar',
+};
+
+/** Judul penuh berkas (judul iframe/gambar dan nama berkas cadangan). */
+export const FILE_TITLE: Record<FileKind, string> = {
+  essay: 'Motivation letter',
+  innovation: 'Esai inovasi',
+  cv: 'CV',
+  twibbon: 'Bukti twibbon',
+  payment: 'Bukti pembayaran',
 };
 
 export const fileUrlOf = (r: Registration, kind: FileKind) =>

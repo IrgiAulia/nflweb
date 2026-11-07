@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { FILE_TAB_LABEL, fileUrlOf, fmtFull, isHttp, statusClass } from '@/components/panitia/review-model';
+import { FILE_TAB_LABEL, FILE_TITLE, fileUrlOf, fmtFull, isHttp, statusClass } from '@/components/panitia/review-model';
 import type { FileState } from '@/components/panitia/useFileCache';
-import { FILE_KINDS, FILE_RULES, type FileKind } from '@/lib/registration/files';
+import { FILE_KINDS, type FileKind } from '@/lib/registration/files';
 import type { Registration } from '@/lib/registration/types';
 
 interface Props {
@@ -36,7 +36,7 @@ export function DocumentPane({ reg, tab, onTab, getFile, loadFile, onPrev, onNex
 
   const wa = `https://wa.me/${reg.whatsapp.replace(/\D/g, '')}`;
   const ig = `https://instagram.com/${reg.instagram.replace(/^@/, '')}`;
-  const title = `${FILE_RULES[tab].label} ${reg.fullName}`;
+  const title = `${FILE_TITLE[tab]} ${reg.fullName}`;
 
   return (
     <>
@@ -87,7 +87,7 @@ export function DocumentPane({ reg, tab, onTab, getFile, loadFile, onPrev, onNex
 
       <section className="pt-viewer-box" id="pt-viewer" role="tabpanel" aria-labelledby={`pt-tab-${tab}`}>
         <div className="pt-viewer-bar">
-          <span className="pt-viewer-name">{file?.filename ?? FILE_RULES[tab].label}</span>
+          <span className="pt-viewer-name">{file?.filename ?? FILE_TITLE[tab]}</span>
           <span className="pt-viewer-links">
             {isHttp(reg.videoUrl) && <a className="pt-link" href={reg.videoUrl} target="_blank" rel="noopener noreferrer">Buka video ↗</a>}
             {file?.url && <a className="pt-link" href={file.url} target="_blank" rel="noopener noreferrer" download={file.filename}>Unduh / tab baru ↗</a>}
