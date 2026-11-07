@@ -22,7 +22,7 @@ interface Props {
 /** Jeda singkat sebelum mengunduh berkas, supaya menelusuri daftar dengan ↑/↓ tidak memicu satu unduhan per pendaftar. */
 const LOAD_DELAY_MS = 200;
 
-/** Panel tengah: identitas ringkas + tab berkas (esai motivasi, esai inovasi, CV, twibbon, bukti bayar) yang memenuhi tinggi layar. */
+/** Panel tengah: identitas ringkas + tab berkas (motivation letter, esai inovasi, CV, twibbon, bukti bayar) yang memenuhi tinggi layar. */
 export function DocumentPane({ reg, tab, onTab, getFile, loadFile, onPrev, onNext, onResendVerification, busy }: Props) {
   const url = fileUrlOf(reg, tab);
   const hasFile = isHttp(url);
