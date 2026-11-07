@@ -3,11 +3,12 @@
  * menyajikannya seperti Web App sungguhan: POST /exec → 302 → GET /echo/<id> (JSON). Dipakai juga untuk mencoba situs
  * secara lokal tanpa kredensial Google:  node tests/e2e/mock-apps-script.mjs   lalu  NEXT_PUBLIC_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec
  *
- * Endpoint kendali (hanya di mock): GET /__state, POST /__reset, POST /__advance {ms}, POST /__props {k:v}, POST /__down {down:boolean}
+ * Endpoint kendali (hanya di mock): GET /__state, POST /__reset, POST /__advance {ms}, POST /__props {k:v}, POST /__down {down:boolean},
+ * POST /__seed {names:[…]} (mendaftarkan pendaftar tambahan langsung ke backend)
  */
 import http from 'node:http';
 
-const { createGas } = await import('../gas/harness.ts');
+const { createGas, validPayload } = await import('../gas/harness.ts');
 
 const PORT = Number(process.env.PORT || 8787);
 let gas = createGas({ props: { RECAPTCHA_DISABLED: '' } });
@@ -65,6 +66,18 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/__advance') {
       offset += JSON.parse(await readBody(req)).ms;
       res.writeHead(200, cors).end('ok');
+      return;
+    }
+    if (url.pathname === '/__seed') {
+      gas.clock.now = Date.now() + offset;
+      const { names = [] } = JSON.parse((await readBody(req)) || '{}');
+      const failed = [];
+      names.forEach((fullName, i) => {
+        const slug = fullName.toLowerCase().replace(/[^a-z]+/g, '.');
+        const out = gas.call('register', validPayload(gas, { fullName, email: `${slug}${i}@example.com`, whatsapp: `08123450${String(i).padStart(4, '0')}`, schoolName: `SMA Negeri ${i + 2} Contoh`, province: 'Jawa Barat', city: 'Bandung' }));
+        if (!out.ok) failed.push(out);
+      });
+      res.writeHead(failed.length ? 500 : 200, cors).end(JSON.stringify({ failed }));
       return;
     }
     if (url.pathname === '/__props') {

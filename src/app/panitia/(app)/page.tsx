@@ -1,7 +1,7 @@
-import { Dashboard } from '@/components/panitia/Dashboard';
+import { Workspace } from '@/components/panitia/Workspace';
 
-export const metadata = { title: 'Antrean Pendaftar' };
+export const metadata = { title: 'Kurasi Pendaftar' };
 
 export default function PortalHome() {
-  return <Dashboard />;
+  return <Workspace />;
 }

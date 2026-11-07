@@ -1,13 +1,13 @@
 import { Suspense } from 'react';
-import { ReviewClient } from '@/components/panitia/ReviewClient';
+import { LegacyReviewRedirect } from '@/components/panitia/LegacyReviewRedirect';
 
-export const metadata = { title: 'Review Pendaftar' };
+export const metadata = { title: 'Kurasi Pendaftar' };
 
-// Situs statis tidak bisa membuat halaman per ID pendaftar saat build → ID dibaca dari query (?id=NFL26-XXXXXX).
+// Tautan lama /panitia/pendaftar/?id=… dialihkan ke ruang kurasi satu halaman (/panitia/?id=…).
 export default function ReviewPage() {
   return (
-    <Suspense fallback={<p className="pt-muted">Memuat…</p>}>
-      <ReviewClient />
+    <Suspense fallback={null}>
+      <LegacyReviewRedirect />
     </Suspense>
   );
 }

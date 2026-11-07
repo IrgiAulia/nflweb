@@ -48,5 +48,5 @@ Sertifikat dikeluarkan dan diperbarui **otomatis** oleh GitHub Pages (Let's Encr
 
 - GitHub Pages tidak bisa mengirim header HTTP khusus. CSP dipasang lewat `<meta>` (tanpa `frame-ancestors`); portal panitia menolak tampil dalam iframe lewat skrip. Header seperti HSTS dikelola GitHub.
 - `script-src 'unsafe-inline'` diperlukan oleh skrip hidrasi Next; tidak ada HTML buatan pengguna yang dirender (React meng-escape semua teks).
-- Rute dinamis tidak ada: ID pendaftar dan token verifikasi dibaca dari query (`/panitia/pendaftar/?id=…`, `/verifikasi/?token=…`).
+- Rute dinamis tidak ada: ID pendaftar dan token verifikasi dibaca dari query (`/panitia/?id=…`, `/verifikasi/?token=…`; tautan lama `/panitia/pendaftar/?id=…` dialihkan).
 - Batas GitHub Pages: situs ≤ 1 GB, ±100 GB transfer/bulan (soft) — jauh di atas kebutuhan.

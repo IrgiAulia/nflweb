@@ -75,6 +75,6 @@ export function clearSession(): void {
 
 /** Tujuan setelah login hanya boleh halaman portal yang dikenal (cegah open redirect). */
 export function safeNext(next: string | null | undefined): string {
-  if (typeof next === 'string' && /^\/panitia\/(pendaftar\/\?id=NFL26-[A-Z2-9]{6})?$/.test(next)) return next;
+  if (typeof next === 'string' && /^\/panitia\/(?:(?:pendaftar\/)?\?id=NFL26-[A-Z2-9]{6})?$/.test(next)) return next;
   return '/panitia/';
 }
