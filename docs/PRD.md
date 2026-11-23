@@ -89,11 +89,10 @@ Kolom form:
 
 | Bagian | Field | Validasi |
 |---|---|---|
-| Data diri | Nama lengkap, email aktif, WhatsApp, akun Instagram | Email valid + unik; WA format Indonesia |
-| Sekolah | Nama sekolah, kota/kabupaten, **provinsi** (38 provinsi), kelas | Wajib; provinsi menentukan **wilayah sesi Get To Know** secara otomatis |
-| Organisasi | Nama organisasi, jabatan (harus ketua/wakil sesuai kriteria), masa jabatan | Wajib |
-| Berkas & video | **Esai motivasi** (PDF ≤ 2 MB; panduan 450–800 kata, tidak dihitung otomatis), **CV** (PDF ≤ 1,5 MB), **Tautan video** (Google Drive, `drive.google.com`, ≤ 300 karakter), **Bukti twibbon** (JPG/PNG/WebP ≤ 2 MB, dikompresi di sisi klien) | Cek tipe via magic bytes + ukuran di Apps Script; tautan video dicek pola Drive saja (isinya tidak diunduh) |
+| Identitas | Nama lengkap, email aktif, WhatsApp, kelas (X/XI/XII), asal sekolah, nama organisasi, jabatan (teks bebas) | Wajib; email valid + unik; WA format Indonesia |
+| Pemberkasan | **Tautan postingan video TikTok**, **Esai** (PDF ≤ 2 MB), **Tautan Google Drive pemberkasan** (foto 3x4, surat rekomendasi, surat mandat; URL http(s)), **CV** (PDF ≤ 1,5 MB), **Motivation Letter** (PDF ≤ 1,5 MB), bukti upload twibbon, bukti follow Instagram, bukti follow TikTok, bukti repost poster (gambar JPG/PNG/WebP ≤ 1 MB, dikompresi di sisi klien) | Tipe via magic bytes + ukuran di Apps Script; tautan hanya dicek berupa URL (isinya tidak diunduh) |
 | Pembayaran | **Bukti pembayaran** (JPG/PNG/WebP/PDF ≤ 2 MB; gambar dikompresi di sisi klien) | Cek tipe via magic bytes + ukuran di Apps Script |
+| Ukuran jaket | S–XXXL (opsional) | Boleh dikosongkan |
 | Persetujuan | Data benar; persetujuan pemrosesan data pribadi | Wajib dicentang |
 
 - **F-5** Satu email = satu pendaftaran (cek di Spreadsheet).
@@ -216,4 +215,4 @@ Sisi situs (publik, saat build): `NEXT_PUBLIC_APPS_SCRIPT_URL`, `NEXT_PUBLIC_REC
 1. Pembuatan Spreadsheet/folder/Apps Script + reCAPTCHA oleh akun panitia (langkah di `docs/SETUP-GOOGLE.md`), serta akun pengirim email (Gmail biasa vs Workspace).
 2. Siapa saja yang menerima `PANITIA_TOKEN` dan lewat kanal apa.
 3. Tanggal registrasi, screening, pengumuman, dan lokasi camp; tautan grup WhatsApp resmi.
-4. Berkas wajib kini esai motivasi (PDF, 450–800 kata), esai inovasi (PDF, 1000–1500 kata), CV, twibbon, bukti pembayaran, dan tautan video; rentang kata esai hanya panduan di formulir (tidak dihitung otomatis). Rekening pembayaran (Bank Mandiri 1370016308617 a.n. WELLA APRILLIANA PUTRI) tampil di formulir dan FAQ; nominal biaya pendaftaran belum dicantumkan di situs.
+4. Pendaftaran mengikuti Google Form resmi (17 Nov 2026): delapan berkas (esai, CV, Motivation Letter, empat bukti media sosial, bukti pembayaran) dan dua tautan (video TikTok, Google Drive pemberkasan). Rekening pembayaran (Bank Mandiri 1370016308617 a.n. WELLA APRILLIANA PUTRI) tampil di formulir dan FAQ; nominal biaya pendaftaran belum dicantumkan di situs.

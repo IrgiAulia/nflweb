@@ -15,15 +15,13 @@ interface Props {
   /** Bukan berkas pertama/terakhir di daftar yang sedang tampil. */
   onPrev?: () => void;
   onNext?: () => void;
-  onResendVerification: () => void;
-  busy: boolean;
 }
 
 /** Jeda singkat sebelum mengunduh berkas, supaya menelusuri daftar dengan ↑/↓ tidak memicu satu unduhan per pendaftar. */
 const LOAD_DELAY_MS = 200;
 
-/** Panel tengah: identitas ringkas + tab berkas (esai motivasi, esai inovasi, CV, twibbon, bukti bayar) yang memenuhi tinggi layar. */
-export function DocumentPane({ reg, tab, onTab, getFile, loadFile, onPrev, onNext, onResendVerification, busy }: Props) {
+/** Panel tengah: identitas ringkas + tab berkas (esai, CV, Motivation Letter, bukti medsos, bukti bayar) yang memenuhi tinggi layar. */
+export function DocumentPane({ reg, tab, onTab, getFile, loadFile, onPrev, onNext }: Props) {
   const url = fileUrlOf(reg, tab);
   const hasFile = isHttp(url);
   const file = getFile(reg.id, tab);
@@ -35,7 +33,6 @@ export function DocumentPane({ reg, tab, onTab, getFile, loadFile, onPrev, onNex
   }, [reg.id, tab, hasFile, file, loadFile]);
 
   const wa = `https://wa.me/${reg.whatsapp.replace(/\D/g, '')}`;
-  const ig = `https://instagram.com/${reg.instagram.replace(/^@/, '')}`;
   const title = `${FILE_RULES[tab].label} ${reg.fullName}`;
 
   return (
@@ -52,28 +49,19 @@ export function DocumentPane({ reg, tab, onTab, getFile, loadFile, onPrev, onNex
         </div>
       </header>
 
-      {!reg.emailVerified && (
-        <p className="pt-note">
-          Email belum terverifikasi
-          {' '}
-          <button type="button" className="pt-link" onClick={onResendVerification} disabled={busy}>Kirim ulang email verifikasi</button>
-        </p>
-      )}
-
       <details className="pt-profile">
         <summary>
           <span>Profil & kontak</span>
-          <small>{reg.schoolName} · Kelas {reg.grade} · {reg.city}</small>
+          <small>{reg.schoolName} · Kelas {reg.grade}</small>
         </summary>
         <dl className="pt-dl">
-          <div><dt>Email</dt><dd>{reg.email} <span className={`pt-dot ${reg.emailVerified ? 'ok' : 'wait'}`}>{reg.emailVerified ? 'Terverifikasi' : 'Belum terverifikasi'}</span></dd></div>
+          <div><dt>Email</dt><dd>{reg.email}</dd></div>
           <div><dt>WhatsApp</dt><dd><a href={wa} target="_blank" rel="noopener noreferrer">+{reg.whatsapp}</a></dd></div>
-          <div><dt>Instagram</dt><dd><a href={ig} target="_blank" rel="noopener noreferrer">{reg.instagram}</a></dd></div>
           <div><dt>Sekolah</dt><dd>{reg.schoolName} · Kelas {reg.grade}</dd></div>
-          <div><dt>Lokasi</dt><dd>{reg.city}, {reg.province}</dd></div>
-          <div><dt>Wilayah Get To Know</dt><dd>{reg.region || '—'}</dd></div>
-          <div><dt>Organisasi</dt><dd>{reg.orgName} — {reg.orgPosition} ({reg.orgTerm})</dd></div>
-          <div><dt>Status email verifikasi</dt><dd>{reg.emailStatus || '—'}</dd></div>
+          <div><dt>Organisasi</dt><dd>{reg.orgName} — {reg.orgPosition}</dd></div>
+          <div><dt>Video TikTok</dt><dd>{isHttp(reg.videoUrl) ? <a href={reg.videoUrl} target="_blank" rel="noopener noreferrer">Buka tautan ↗</a> : '—'}</dd></div>
+          <div><dt>Drive pemberkasan</dt><dd>{isHttp(reg.folderUrl) ? <a href={reg.folderUrl} target="_blank" rel="noopener noreferrer">Foto 3x4, surat rekomendasi &amp; mandat ↗</a> : '—'}</dd></div>
+          <div><dt>Ukuran jaket</dt><dd>{reg.jacketSize || '—'}</dd></div>
         </dl>
       </details>
 
@@ -89,9 +77,9 @@ export function DocumentPane({ reg, tab, onTab, getFile, loadFile, onPrev, onNex
         <div className="pt-viewer-bar">
           <span className="pt-viewer-name">{file?.filename ?? FILE_RULES[tab].label}</span>
           <span className="pt-viewer-links">
-            {isHttp(reg.videoUrl) && <a className="pt-link" href={reg.videoUrl} target="_blank" rel="noopener noreferrer">Buka video ↗</a>}
+            {isHttp(reg.videoUrl) && <a className="pt-link" href={reg.videoUrl} target="_blank" rel="noopener noreferrer">Buka video TikTok ↗</a>}
             {file?.url && <a className="pt-link" href={file.url} target="_blank" rel="noopener noreferrer" download={file.filename}>Unduh / tab baru ↗</a>}
-            {isHttp(reg.folderUrl) && <a className="pt-link" href={reg.folderUrl} target="_blank" rel="noopener noreferrer">Folder Drive ↗</a>}
+            {isHttp(reg.folderUrl) && <a className="pt-link" href={reg.folderUrl} target="_blank" rel="noopener noreferrer">Drive pemberkasan ↗</a>}
           </span>
         </div>
         <div className="pt-viewer-body">

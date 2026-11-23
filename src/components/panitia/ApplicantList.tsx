@@ -4,7 +4,6 @@ import { memo, useEffect, useRef } from 'react';
 import { LiveBadge } from '@/components/panitia/LiveBadge';
 import { statusClass } from '@/components/panitia/review-model';
 import type { SortKey, useRegistrationFilter } from '@/components/panitia/useRegistrationFilter';
-import { REGIONS } from '@/lib/regions';
 import { MAX_TOTAL_SCORE, STATUSES, type Registration } from '@/lib/registration/types';
 
 type Filter = ReturnType<typeof useRegistrationFilter>;
@@ -40,10 +39,9 @@ const Item = memo(function Item({ r, selected, unsaved, flash, onSelect }: ItemP
           {unsaved && <i className="pt-unsaved" title="Penilaian belum disimpan" role="img" aria-label="Penilaian belum disimpan" />}
           <span className="pt-item-score">{r.totalScore == null ? '—' : `${r.totalScore}/${MAX_TOTAL_SCORE}`}</span>
         </span>
-        <span className="pt-item-sub">{r.schoolName}{r.province ? ` · ${r.province}` : ''}</span>
+        <span className="pt-item-sub">{r.schoolName} · Kelas {r.grade}</span>
         <span className="pt-item-meta">
           <span className={`pt-badge ${statusClass(r.status)}`}>{r.status}</span>
-          <span className={`pt-dot ${r.emailVerified ? 'ok' : 'wait'}`}>{r.emailVerified ? 'Email terverifikasi' : 'Email belum'}</span>
         </span>
       </button>
     </li>
@@ -52,7 +50,7 @@ const Item = memo(function Item({ r, selected, unsaved, flash, onSelect }: ItemP
 
 /** Sidebar kiri: daftar pendaftar + status seleksi, dengan pencarian, filter, dan urutan. ↑/↓ memindah pilihan. */
 export function ApplicantList({ filter, selectedId, unsavedIds, flashIds, loading, error, updatedAt, sheetUrl, onSelect }: Props) {
-  const { q, setQ, status, setStatus, region, setRegion, sort, setSort, counts, visible, filtering } = filter;
+  const { q, setQ, status, setStatus, sort, setSort, counts, visible, filtering } = filter;
   const listRef = useRef<HTMLUListElement>(null);
 
   // Jaga item terpilih tetap terlihat (mis. setelah tombol Sebelumnya/Berikutnya di panel tengah).
@@ -76,7 +74,7 @@ export function ApplicantList({ filter, selectedId, unsavedIds, flashIds, loadin
       <div className="pt-list-head">
         <div className="pt-list-title">
           <h2>Pendaftar</h2>
-          <span className="pt-muted pt-small">{counts.total} total · {counts.verified} email terverifikasi</span>
+          <span className="pt-muted pt-small">{counts.total} total</span>
         </div>
         <div className="pt-list-meta">
           <LiveBadge updatedAt={updatedAt} error={error} />
@@ -91,10 +89,6 @@ export function ApplicantList({ filter, selectedId, unsavedIds, flashIds, loadin
           {STATUSES.map((s) => <option key={s} value={s}>{s} ({counts.byStatus[s] ?? 0})</option>)}
         </select>
         <div className="pt-list-filters-row">
-          <select value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Filter wilayah">
-            <option value="">Semua wilayah</option>
-            {REGIONS.map((r) => <option key={r}>{r}</option>)}
-          </select>
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Urutkan">
             <option value="newest">Terbaru</option>
             <option value="oldest">Terlama</option>

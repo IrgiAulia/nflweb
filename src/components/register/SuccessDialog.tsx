@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 interface Props {
-  data: { id: string; email: string; emailSent: boolean; whatsappGroupUrl: string };
+  data: { id: string; email: string; whatsappGroupUrl: string };
   onClose: () => void;
 }
 
@@ -26,18 +26,10 @@ export function SuccessDialog({ data, onClose }: Props) {
       </div>
       <div className="success-body">
         <p className="success-id">ID: {data.id}</p>
-        <p>Terima kasih telah mendaftar Nusantara Future Leaders 2026. Berkas Anda sudah masuk ke sistem dan akan ditinjau panitia setelah email diverifikasi.</p>
+        <p>Terima kasih telah mendaftar Nusantara Future Leaders 2026. Berkas Anda sudah masuk ke sistem dan akan ditinjau panitia.</p>
         <ol className="success-steps">
           <li>
-            {data.emailSent ? (
-              <>
-                <strong>Buka email {data.email}</strong> dan tekan tombol <em>Verifikasi Email</em> dalam 48 jam. Cek folder spam bila belum terlihat.
-              </>
-            ) : (
-              <>
-                <strong>Email verifikasi belum berhasil dikirim otomatis.</strong> Pendaftaran Anda tetap tersimpan; panitia akan mengirim ulang, atau minta kirim ulang melalui halaman verifikasi.
-              </>
-            )}
+            <strong>Pantau email {data.email}</strong> dan Instagram @nfl.ugm untuk informasi dari panitia. Cek folder spam secara berkala.
           </li>
           <li>
             <strong>Simpan ID pendaftaran</strong> ini untuk menanyakan status kepada panitia.

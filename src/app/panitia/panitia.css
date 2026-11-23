@@ -36,7 +36,6 @@
 .pt-field input:focus, .pt-field select:focus, .pt-field textarea:focus, .pt-list-filters input:focus, .pt-list-filters select:focus { outline: none; border-color: var(--forest); box-shadow: 0 0 0 3px rgba(7, 84, 59, .12); }
 
 .pt-badge { display: inline-block; padding: 2px 9px; border-radius: 20px; background: #eee; color: #555; font-size: .68rem; font-weight: 600; white-space: nowrap; }
-.pt-badge.s-menunggu-verifikasi-email { background: var(--gold-soft); color: var(--muted); }
 .pt-badge.s-menunggu-review { background: #fff0be; color: #7a5a10; }
 .pt-badge.s-sedang-direview { background: #d9e8f5; color: #1f4f78; }
 .pt-badge.s-lolos { background: #d9ead3; color: #1d5a2b; }
@@ -65,7 +64,7 @@
 .pt-list-title h2 { margin: 0; color: var(--forest); font-size: 1.05rem; font-weight: 600; }
 .pt-list-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 .pt-list-filters { display: grid; gap: 8px; padding: 0 16px 8px; }
-.pt-list-filters-row { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+.pt-list-filters-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .pt-list-filters-row select { padding-inline: 10px; font-size: .82rem; }
 .pt-list-count { margin: 0; padding: 4px 18px 6px; color: var(--muted); font-size: .72rem; font-weight: 600; }
 .pt-list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0 8px 12px; overflow-y: auto; overscroll-behavior: contain; list-style: none; border-top: 1px solid var(--line-soft); }

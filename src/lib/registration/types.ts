@@ -1,4 +1,4 @@
-export const STATUSES = ['Menunggu Verifikasi Email', 'Menunggu Review', 'Sedang Direview', 'Lolos', 'Cadangan', 'Tidak Lolos'] as const;
+export const STATUSES = ['Menunggu Review', 'Sedang Direview', 'Lolos', 'Cadangan', 'Tidak Lolos'] as const;
 export type SelectionStatus = (typeof STATUSES)[number];
 export const FINAL_STATUSES: SelectionStatus[] = ['Lolos', 'Cadangan', 'Tidak Lolos'];
 
@@ -21,9 +21,6 @@ export interface Registration {
   essayUrl: string;
   cvUrl: string;
   twibbonUrl: string;
-  emailVerified: boolean;
-  verifiedAt: string;
-  emailStatus: string;
   scoreEssay: number | null;
   scoreLeadership: number | null;
   scoreContribution: number | null;
@@ -34,8 +31,13 @@ export interface Registration {
   updatedAt: string;
   decisionEmailSentAt: string;
   videoUrl: string;
+  jacketSize: string;
   paymentUrl: string;
   innovationUrl: string;
+  motivationUrl: string;
+  followIgUrl: string;
+  followTiktokUrl: string;
+  repostUrl: string;
 }
 
 export interface ReviewPatch {
@@ -52,7 +54,7 @@ export function computeTotal(a: number | null, b: number | null, c: number | nul
 }
 
 export const SCORE_CRITERIA = [
-  { key: 'scoreEssay', label: 'Esai motivasi & inovasi', hint: 'Kejelasan gagasan, kedalaman refleksi, kualitas inovasi, kaidah penulisan' },
+  { key: 'scoreEssay', label: 'Esai & Motivation Letter', hint: 'Kejelasan gagasan, kedalaman refleksi, kualitas isi, kaidah penulisan' },
   { key: 'scoreLeadership', label: 'Rekam jejak kepemimpinan', hint: 'Peran, capaian, dan konsistensi di organisasi (CV)' },
   { key: 'scoreContribution', label: 'Rencana kontribusi', hint: 'Dampak nyata yang akan dibawa untuk daerah/sekolah' },
 ] as const;

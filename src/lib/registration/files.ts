@@ -1,17 +1,27 @@
 /** Aturan berkas pendaftaran — dipakai klien (UX) dan server (penegakan). */
-export type FileKind = 'essay' | 'innovation' | 'cv' | 'twibbon' | 'payment';
+export type FileKind = 'essay' | 'cv' | 'motivation' | 'twibbon' | 'followIg' | 'followTiktok' | 'repost' | 'payment';
 
-/** Urutan berkas di formulir dan di portal panitia. */
-export const FILE_KINDS: FileKind[] = ['essay', 'innovation', 'cv', 'twibbon', 'payment'];
+/** Urutan berkas di formulir dan di portal panitia (mengikuti Google Form pendaftaran). */
+export const FILE_KINDS: FileKind[] = ['essay', 'cv', 'motivation', 'twibbon', 'followIg', 'followTiktok', 'repost', 'payment'];
 
 const MB = 1024 * 1024;
 const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+const imageRule = (label: string) => ({
+  label,
+  mimes: IMAGE_MIMES,
+  maxBytes: 1 * MB,
+  accept: 'image/jpeg,image/png,image/webp',
+  typeMessage: `${label} harus berupa gambar JPG, PNG, atau WebP`,
+});
 
 export const FILE_RULES: Record<FileKind, { label: string; mimes: string[]; maxBytes: number; accept: string; typeMessage: string }> = {
-  essay: { label: 'Esai motivasi', mimes: ['application/pdf'], maxBytes: 2 * MB, accept: 'application/pdf,.pdf', typeMessage: 'Esai motivasi harus berupa file PDF' },
-  innovation: { label: 'Esai inovasi', mimes: ['application/pdf'], maxBytes: 2 * MB, accept: 'application/pdf,.pdf', typeMessage: 'Esai inovasi harus berupa file PDF' },
+  essay: { label: 'Esai', mimes: ['application/pdf'], maxBytes: 2 * MB, accept: 'application/pdf,.pdf', typeMessage: 'Esai harus berupa file PDF' },
   cv: { label: 'CV', mimes: ['application/pdf'], maxBytes: 1.5 * MB, accept: 'application/pdf,.pdf', typeMessage: 'CV harus berupa file PDF' },
-  twibbon: { label: 'Bukti twibbon', mimes: IMAGE_MIMES, maxBytes: 2 * MB, accept: 'image/jpeg,image/png,image/webp', typeMessage: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP' },
+  motivation: { label: 'Motivation Letter', mimes: ['application/pdf'], maxBytes: 1.5 * MB, accept: 'application/pdf,.pdf', typeMessage: 'Motivation Letter harus berupa file PDF' },
+  twibbon: imageRule('Bukti twibbon'),
+  followIg: imageRule('Bukti follow Instagram'),
+  followTiktok: imageRule('Bukti follow TikTok'),
+  repost: imageRule('Bukti repost poster'),
   payment: {
     label: 'Bukti pembayaran',
     mimes: [...IMAGE_MIMES, 'application/pdf'],
@@ -22,7 +32,7 @@ export const FILE_RULES: Record<FileKind, { label: string; mimes: string[]; maxB
 };
 
 /** Gambar yang boleh dikecilkan otomatis di browser sebelum diunggah. */
-export const COMPRESSIBLE_KINDS: FileKind[] = ['twibbon', 'payment'];
+export const COMPRESSIBLE_KINDS: FileKind[] = ['twibbon', 'followIg', 'followTiktok', 'repost', 'payment'];
 
 /** Deteksi tipe sebenarnya dari byte awal — tidak mempercayai Content-Type kiriman klien. */
 export function sniffMime(bytes: Uint8Array): string | null {

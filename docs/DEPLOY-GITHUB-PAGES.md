@@ -9,7 +9,6 @@ Settings → Secrets and variables → Actions → tab **Variables**:
 | Variabel | Isi |
 |---|---|
 | `NEXT_PUBLIC_APPS_SCRIPT_URL` | URL Web App Apps Script (`https://script.google.com/macros/s/…/exec`) |
-| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | *site key* reCAPTCHA v3 |
 
 Workflow **menolak deploy** bila keduanya kosong/salah bentuk (mencegah situs tayang tanpa backend). Mengubah nilai ini = jalankan ulang workflow (Actions → *Deploy ke GitHub Pages* → Run workflow), karena ditanam saat build.
 

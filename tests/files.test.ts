@@ -18,19 +18,18 @@ describe('sniffMime (tidak percaya Content-Type klien)', () => {
 });
 
 describe('aturan berkas', () => {
-  it('batas ukuran sesuai PRD', () => {
-    expect(FILE_RULES.essay.maxBytes).toBe(2 * 1024 * 1024);
-    expect(FILE_RULES.innovation.maxBytes).toBe(2 * 1024 * 1024);
-    expect(FILE_RULES.cv.maxBytes).toBe(1.5 * 1024 * 1024);
-    expect(FILE_RULES.twibbon.maxBytes).toBe(2 * 1024 * 1024);
-    expect(FILE_RULES.payment.maxBytes).toBe(2 * 1024 * 1024);
+  it('batas ukuran: esai 2 MB, CV & Motivation Letter 1,5 MB, bukti gambar 1 MB, bukti pembayaran 2 MB', () => {
+    const MB = 1024 * 1024;
+    expect(FILE_RULES.essay.maxBytes).toBe(2 * MB);
+    expect(FILE_RULES.cv.maxBytes).toBe(1.5 * MB);
+    expect(FILE_RULES.motivation.maxBytes).toBe(1.5 * MB);
+    for (const k of ['twibbon', 'followIg', 'followTiktok', 'repost'] as const) expect(FILE_RULES[k].maxBytes, k).toBe(1 * MB);
+    expect(FILE_RULES.payment.maxBytes).toBe(2 * MB);
   });
-  it('lima berkas wajib; kedua esai & CV hanya PDF, twibbon hanya gambar, bukti pembayaran gambar atau PDF', () => {
-    expect(FILE_KINDS).toEqual(['essay', 'innovation', 'cv', 'twibbon', 'payment']);
-    expect(FILE_RULES.essay.mimes).toEqual(['application/pdf']);
-    expect(FILE_RULES.innovation.mimes).toEqual(['application/pdf']);
-    expect(FILE_RULES.cv.mimes).toEqual(['application/pdf']);
-    expect(FILE_RULES.twibbon.mimes).toEqual(['image/jpeg', 'image/png', 'image/webp']);
+  it('delapan berkas wajib (urutan Google Form); esai, CV & Motivation Letter hanya PDF, bukti medsos hanya gambar, bukti pembayaran gambar atau PDF', () => {
+    expect(FILE_KINDS).toEqual(['essay', 'cv', 'motivation', 'twibbon', 'followIg', 'followTiktok', 'repost', 'payment']);
+    for (const k of ['essay', 'cv', 'motivation'] as const) expect(FILE_RULES[k].mimes, k).toEqual(['application/pdf']);
+    for (const k of ['twibbon', 'followIg', 'followTiktok', 'repost'] as const) expect(FILE_RULES[k].mimes, k).toEqual(['image/jpeg', 'image/png', 'image/webp']);
     expect([...FILE_RULES.payment.mimes].sort()).toEqual(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
   });
   it('ekstensi dan format ukuran', () => {

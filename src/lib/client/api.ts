@@ -85,7 +85,6 @@ export interface RegisterResult {
   id: string;
   email: string;
   whatsappGroupUrl: string;
-  emailSent: boolean;
 }
 export interface LoginResult {
   session: string;
@@ -106,8 +105,6 @@ export interface FileData {
 // ───────────── Aksi publik ─────────────
 export const getConfig = () => api<ConfigData>('getConfig', {}, { timeoutMs: 15_000 });
 export const registerApplicant = (payload: Record<string, unknown>) => api<RegisterResult>('register', payload, { timeoutMs: 180_000 });
-export const verifyEmail = (token: string) => api<{ status: 'verified' | 'already'; name: string }>('verifyEmail', { token });
-export const resendVerification = (email: string) => api<{ ok: true; message: string }>('resendVerification', { email });
 export const panitiaLogin = (token: string, name: string) => api<LoginResult>('panitiaLogin', { token, name });
 
 // ───────────── Aksi panitia (butuh sesi) ─────────────
@@ -118,5 +115,4 @@ export const pollRegistration = (session: string, id: string, rev: string | null
 export const reviewRegistration = (session: string, id: string, patch: ReviewPatch, expectedUpdatedAt: string) =>
   api<{ registration: Registration }>('review', { id, patch, expectedUpdatedAt }, { session });
 export const getFile = (session: string, id: string, kind: FileKind) => api<FileData>('getFile', { id, kind }, { session, timeoutMs: 60_000 });
-export const resendToRegistrant = (session: string, id: string) => api<{ sent: true }>('resendToRegistrant', { id }, { session, timeoutMs: 60_000 });
 export const sendDecision = (session: string, id: string, force: boolean) => api<{ sent: true }>('sendDecision', { id, force }, { session, timeoutMs: 60_000 });

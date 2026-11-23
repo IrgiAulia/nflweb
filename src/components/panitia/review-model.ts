@@ -31,17 +31,20 @@ export const fmtFull = (iso: string) => parse(iso)?.toLocaleString('id-ID', { da
 
 export const isHttp = (u: string) => u.startsWith('http');
 
-/** Label tab berkas. Esai/CV mengikuti label formulir pendaftaran (satu sumber); dua berkas gambar dipendekkan agar tab muat. */
+/** Label tab berkas. Esai/CV mengikuti label formulir pendaftaran (satu sumber); label berkas gambar dipendekkan agar tab muat. */
 export const FILE_TAB_LABEL: Record<FileKind, string> = {
   essay: FILE_RULES.essay.label,
-  innovation: FILE_RULES.innovation.label,
   cv: FILE_RULES.cv.label,
+  motivation: 'Motivation Letter',
   twibbon: 'Twibbon',
+  followIg: 'Follow IG',
+  followTiktok: 'Follow TikTok',
+  repost: 'Repost',
   payment: 'Bukti bayar',
 };
 
 export const fileUrlOf = (r: Registration, kind: FileKind) =>
-  ({ essay: r.essayUrl, innovation: r.innovationUrl, cv: r.cvUrl, twibbon: r.twibbonUrl, payment: r.paymentUrl })[kind];
+  ({ essay: r.essayUrl, cv: r.cvUrl, motivation: r.motivationUrl, twibbon: r.twibbonUrl, followIg: r.followIgUrl, followTiktok: r.followTiktokUrl, repost: r.repostUrl, payment: r.paymentUrl })[kind];
 
 /** ID pendaftar yang sah (selaras dengan pembuatan ID di Apps Script). */
 export const REGISTRATION_ID = /^NFL26-[A-Z2-9]{6}$/;

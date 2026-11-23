@@ -9,7 +9,7 @@ import { REGISTRATION_ID, sameDraft, toDraft, type Draft } from '@/components/pa
 import { useFileCache } from '@/components/panitia/useFileCache';
 import { useLive } from '@/components/panitia/useLive';
 import { useRegistrationFilter } from '@/components/panitia/useRegistrationFilter';
-import { ApiFailure, pollRegistrations, resendToRegistrant, reviewRegistration, sendDecision } from '@/lib/client/api';
+import { ApiFailure, pollRegistrations, reviewRegistration, sendDecision } from '@/lib/client/api';
 import type { FileKind } from '@/lib/registration/files';
 import type { Registration } from '@/lib/registration/types';
 
@@ -143,13 +143,12 @@ export function Workspace() {
     setConflict(null);
   }
 
-  async function sendEmail(type: 'verification' | 'decision') {
+  async function sendEmail(type: 'decision') {
     if (!reg) return;
-    if (!window.confirm(type === 'verification' ? 'Kirim ulang email verifikasi ke pendaftar?' : 'Kirim email hasil seleksi ke pendaftar? Tindakan ini tidak dapat dibatalkan.')) return;
+    if (!window.confirm('Kirim email hasil seleksi ke pendaftar? Tindakan ini tidak dapat dibatalkan.')) return;
     setBusy(type);
     try {
-      if (type === 'verification') await resendToRegistrant(session, reg.id);
-      else await sendDecision(session, reg.id, Boolean(reg.decisionEmailSentAt));
+      await sendDecision(session, reg.id, Boolean(reg.decisionEmailSentAt));
       notify('ok', 'Email terkirim');
       void refresh();
     } catch (err) {
@@ -222,8 +221,6 @@ export function Workspace() {
             loadFile={files.load}
             onPrev={prevId ? () => select(prevId) : undefined}
             onNext={nextId ? () => select(nextId) : undefined}
-            onResendVerification={() => void sendEmail('verification')}
-            busy={busy === 'verification'}
           />
         ) : (
           <p className="pt-muted pt-pane-empty">{missing ? `Pendaftar ${pickedId} tidak ditemukan.` : loading ? 'Memuat data pendaftar…' : error && !data ? `Tidak dapat memuat pendaftar: ${error}` : 'Belum ada pendaftar.'}</p>

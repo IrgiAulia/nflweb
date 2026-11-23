@@ -5,31 +5,44 @@ import { z } from 'zod';
 import { compressImage } from '@/components/register/image';
 import { SuccessDialog } from '@/components/register/SuccessDialog';
 import { ApiFailure, registerApplicant } from '@/lib/client/api';
-import { loadRecaptcha, recaptchaToken } from '@/lib/client/recaptcha';
 import { COMPRESSIBLE_KINDS, FILE_KINDS, FILE_RULES, formatBytes, type FileKind } from '@/lib/registration/files';
-import { GRADES, POSITIONS, registrationSchema, type FieldErrors } from '@/lib/registration/schema';
-import { PROVINCES } from '@/lib/regions';
+import { GRADES, registrationSchema, type FieldErrors } from '@/lib/registration/schema';
 import { paymentInfo } from '@/content/site';
 
-const DRAFT_KEY = 'nfl-2026-draft-v1';
-const TEXT_FIELDS = ['fullName', 'email', 'whatsapp', 'instagram', 'schoolName', 'city', 'province', 'grade', 'orgName', 'orgPosition', 'orgTerm', 'videoUrl'] as const;
+const DRAFT_KEY = 'nfl-2026-draft-v2';
+const TEXT_FIELDS = ['fullName', 'email', 'whatsapp', 'grade', 'schoolName', 'orgName', 'orgPosition', 'videoUrl', 'folderUrl', 'jacketSize'] as const;
 type TextField = (typeof TEXT_FIELDS)[number];
 type Values = Record<TextField, string>;
-const EMPTY: Values = { fullName: '', email: '', whatsapp: '', instagram: '', schoolName: '', city: '', province: '', grade: '', orgName: '', orgPosition: '', orgTerm: '', videoUrl: '' };
+const EMPTY: Values = { fullName: '', email: '', whatsapp: '', grade: '', schoolName: '', orgName: '', orgPosition: '', videoUrl: '', folderUrl: '', jacketSize: '' };
+type FormErrorKey = keyof FieldErrors | TextField;
+type LocalFieldErrors = FieldErrors & Partial<Record<TextField, string>>;
 
-/** Teks tampilan tiap berkas di formulir (aturan tipe/ukuran ada di FILE_RULES). */
+// Ukuran dan angka mengikuti size chart jaket yang diberikan panitia.
+const JACKET_SIZES = [
+  { value: 'S', width: 49, length: 70, sleeve: 64 },
+  { value: 'M', width: 52, length: 72, sleeve: 66 },
+  { value: 'L', width: 56, length: 74, sleeve: 68 },
+  { value: 'XL', width: 60, length: 76, sleeve: 70 },
+  { value: 'XXL', width: 63, length: 78, sleeve: 72 },
+  { value: 'XXXL', width: 66, length: 78, sleeve: 72 },
+] as const;
+
+/** Teks tampilan tiap berkas di formulir (aturan tipe/ukuran ada di FILE_RULES); judul dan urutan mengikuti Google Form pendaftaran. */
+const IMAGE_EMPTY = 'Format JPG, PNG, atau WebP — otomatis dikecilkan bila terlalu besar';
 const FILE_UI: Record<FileKind, { title: string; note: string; empty: string }> = {
-  essay: { title: 'Esai motivasi (PDF)', note: 'motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya (450–800 kata)', empty: 'Format PDF' },
-  innovation: { title: 'Esai inovasi (PDF)', note: '1000–1500 kata', empty: 'Format PDF' },
-  cv: { title: 'CV (PDF)', note: '', empty: 'Format PDF' },
-  twibbon: { title: 'Bukti twibbon (tangkapan layar unggahan Instagram)', note: '', empty: 'Format JPG, PNG, atau WebP — otomatis dikecilkan bila terlalu besar' },
-  payment: { title: 'Bukti pembayaran (tangkapan layar atau PDF bukti transfer)', note: '', empty: 'Format JPG, PNG, WebP, atau PDF — gambar otomatis dikecilkan bila terlalu besar' },
+  essay: { title: 'Pengumpulan Esai (PDF)', note: '', empty: 'Format PDF' },
+  cv: { title: 'Curriculum Vitae (PDF)', note: '', empty: 'Format PDF' },
+  motivation: { title: 'Motivation Letter (PDF)', note: '', empty: 'Format PDF' },
+  twibbon: { title: 'Bukti upload twibbon NFL di Instagram', note: 'tangkapan layar', empty: IMAGE_EMPTY },
+  followIg: { title: 'Bukti follow Instagram NFL (@nfl.ugm)', note: 'tangkapan layar', empty: IMAGE_EMPTY },
+  followTiktok: { title: 'Bukti follow TikTok NFL (@nfl.ugm)', note: 'tangkapan layar', empty: IMAGE_EMPTY },
+  repost: { title: 'Bukti repost poster NFL', note: 'tangkapan layar', empty: IMAGE_EMPTY },
+  payment: { title: 'Bukti pembayaran biaya pendaftaran', note: 'tangkapan layar atau PDF bukti transfer', empty: 'Format JPG, PNG, WebP, atau PDF — gambar otomatis dikecilkan bila terlalu besar' },
 };
 
 interface SuccessData {
   id: string;
   email: string;
-  emailSent: boolean;
   whatsappGroupUrl: string;
 }
 
@@ -56,7 +69,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
   const [values, setValues] = useState<Values>(EMPTY);
   const [consent, setConsent] = useState(false);
   const [files, setFiles] = useState<Partial<Record<FileKind, File>>>({});
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [errors, setErrors] = useState<LocalFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<SuccessData | null>(null);
   const [copied, setCopied] = useState(false);
@@ -67,7 +80,6 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
   // Pulihkan draf teks (bukan berkas) agar isian tidak hilang bila tab tertutup.
   useEffect(() => {
     startedAt.current = Date.now();
-    loadRecaptcha().catch(() => undefined); // dimuat lebih awal agar token cepat tersedia; gagal dimuat ditangani saat kirim
     // Dipanggil setelah mount (bukan saat render) agar HTML server & klien tetap sama — tidak ada hydration mismatch.
     const t = window.setTimeout(() => {
       try {
@@ -116,7 +128,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
     if (submitting) return;
 
     const parsed = registrationSchema.safeParse({ ...values, consent });
-    const next: FieldErrors = {};
+    const next: LocalFieldErrors = {};
     if (!parsed.success) {
       const flat = z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined>;
       for (const [k, v] of Object.entries(flat)) if (v?.[0]) next[k as keyof FieldErrors] = v[0];
@@ -134,13 +146,12 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
     setSubmitting(true);
     setErrors({});
     try {
-      const [encoded, token] = await Promise.all([Promise.all(FILE_KINDS.map(async (kind) => ({ kind, base64: await toBase64(files[kind]!) }))), recaptchaToken('register')]);
+      const encoded = await Promise.all(FILE_KINDS.map(async (kind) => ({ kind, base64: await toBase64(files[kind]!) })));
       const data = await registerApplicant({
         ...Object.fromEntries(TEXT_FIELDS.map((k) => [k, values[k]])),
         consent: true,
         website: (formRef.current?.elements.namedItem('website') as HTMLInputElement | null)?.value ?? '', // honeypot: diisi bot, tidak terlihat manusia
         startedAt: startedAt.current,
-        recaptchaToken: token,
         files: encoded,
       });
       try {
@@ -148,7 +159,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
       } catch {
         /* abaikan */
       }
-      setSuccess({ id: data.id, email: values.email.trim().toLowerCase(), emailSent: Boolean(data.emailSent), whatsappGroupUrl: data.whatsappGroupUrl || whatsappGroupUrl });
+      setSuccess({ id: data.id, email: values.email.trim().toLowerCase(), whatsappGroupUrl: data.whatsappGroupUrl || whatsappGroupUrl });
       setValues(EMPTY);
       setFiles({});
       setConsent(false);
@@ -158,7 +169,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
         setErrors({ ...(e.fieldErrors as FieldErrors), form: e.message });
         formRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       } else {
-        setErrors({ form: 'Pendaftaran belum terkirim (verifikasi keamanan atau pembacaan berkas gagal). Muat ulang halaman lalu coba lagi — isian teks Anda tersimpan.' });
+        setErrors({ form: 'Pendaftaran belum terkirim (pembacaan berkas atau koneksi gagal). Muat ulang halaman lalu coba lagi — isian teks Anda tersimpan.' });
       }
     } finally {
       setSubmitting(false);
@@ -175,7 +186,7 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
     }
   }
 
-  const err = (k: keyof FieldErrors) => errors[k];
+  const err = (k: FormErrorKey) => errors[k];
   const fieldProps = (k: TextField) => ({ id: k, name: k, value: values[k], onChange: set(k), 'aria-invalid': err(k) ? true : undefined, 'aria-describedby': err(k) ? `${k}-err` : undefined });
 
   const renderFile = (kind: FileKind) => {
@@ -221,59 +232,25 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
 
         <fieldset className="form-fieldset">
           <legend>
-            <span>01</span> Data Diri
+            <span>01</span> Identitas
           </legend>
           <div className="form-grid">
             <div className="field full">
-              <label htmlFor="fullName">Nama lengkap</label>
+              <label htmlFor="fullName">
+                Nama lengkap <small>— contoh: Gilang Satya Al-Fayyadh</small>
+              </label>
               <input type="text" autoComplete="name" {...fieldProps('fullName')} />
               <FieldError name="fullName" message={errors.fullName} />
             </div>
             <div className="field">
               <label htmlFor="email">Email aktif</label>
               <input type="email" autoComplete="email" inputMode="email" {...fieldProps('email')} />
-              <span className="field-hint">Tautan verifikasi dikirim ke alamat ini.</span>
               <FieldError name="email" message={errors.email} />
             </div>
             <div className="field">
               <label htmlFor="whatsapp">Nomor WhatsApp</label>
-              <input type="tel" autoComplete="tel" inputMode="tel" placeholder="0812xxxxxxxx" {...fieldProps('whatsapp')} />
+              <input type="tel" autoComplete="tel" inputMode="tel" placeholder="0823xxxxxxxx" {...fieldProps('whatsapp')} />
               <FieldError name="whatsapp" message={errors.whatsapp} />
-            </div>
-            <div className="field full">
-              <label htmlFor="instagram">Akun Instagram</label>
-              <input type="text" placeholder="@username" autoCapitalize="none" {...fieldProps('instagram')} />
-              <FieldError name="instagram" message={errors.instagram} />
-            </div>
-          </div>
-        </fieldset>
-
-        <fieldset className="form-fieldset">
-          <legend>
-            <span>02</span> Sekolah
-          </legend>
-          <div className="form-grid">
-            <div className="field full">
-              <label htmlFor="schoolName">Nama sekolah</label>
-              <input type="text" {...fieldProps('schoolName')} />
-              <FieldError name="schoolName" message={errors.schoolName} />
-            </div>
-            <div className="field">
-              <label htmlFor="province">Provinsi</label>
-              <select {...fieldProps('province')}>
-                <option value="">Pilih provinsi</option>
-                {PROVINCES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-              <FieldError name="province" message={errors.province} />
-            </div>
-            <div className="field">
-              <label htmlFor="city">Kota/kabupaten</label>
-              <input type="text" {...fieldProps('city')} />
-              <FieldError name="city" message={errors.city} />
             </div>
             <div className="field">
               <label htmlFor="grade">Kelas</label>
@@ -287,62 +264,62 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
               </select>
               <FieldError name="grade" message={errors.grade} />
             </div>
-          </div>
-        </fieldset>
-
-        <fieldset className="form-fieldset">
-          <legend>
-            <span>03</span> Organisasi
-          </legend>
-          <div className="form-grid">
-            <div className="field full">
+            <div className="field">
+              <label htmlFor="schoolName">
+                Asal sekolah <small>— contoh: SMA Negeri 1 Mataram</small>
+              </label>
+              <input type="text" {...fieldProps('schoolName')} />
+              <FieldError name="schoolName" message={errors.schoolName} />
+            </div>
+            <div className="field">
               <label htmlFor="orgName">
-                Nama organisasi <small>(OSIS, MPK, Pramuka, PMR, dll.)</small>
+                Nama organisasi <small>— contoh: Organisasi Siswa Intra Sekolah (OSIS)</small>
               </label>
               <input type="text" {...fieldProps('orgName')} />
               <FieldError name="orgName" message={errors.orgName} />
             </div>
             <div className="field">
-              <label htmlFor="orgPosition">Jabatan</label>
-              <select {...fieldProps('orgPosition')}>
-                <option value="">Pilih jabatan</option>
-                {POSITIONS.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
+              <label htmlFor="orgPosition">
+                Jabatan di organisasi tersebut <small>— contoh: Ketua Umum</small>
+              </label>
+              <input type="text" {...fieldProps('orgPosition')} />
               <FieldError name="orgPosition" message={errors.orgPosition} />
             </div>
-            <div className="field">
-              <label htmlFor="orgTerm">Masa jabatan</label>
-              <input type="text" placeholder="mis. 2025/2026" {...fieldProps('orgTerm')} />
-              <FieldError name="orgTerm" message={errors.orgTerm} />
-            </div>
           </div>
         </fieldset>
 
         <fieldset className="form-fieldset">
           <legend>
-            <span>04</span> Berkas &amp; Video
+            <span>02</span> Pemberkasan
           </legend>
           <div className="form-grid">
-            {(['essay', 'innovation', 'cv'] as FileKind[]).map((kind) => renderFile(kind))}
             <div className="field full">
               <label htmlFor="videoUrl">
-                Tautan video <small>— unggah video ke Google Drive lalu tempel tautannya</small>
+                Tautan postingan video TikTok <small>— tempel tautan (link) postingan video Anda</small>
               </label>
-              <input type="text" inputMode="url" autoCapitalize="none" autoComplete="off" placeholder="https://drive.google.com/file/d/…" {...fieldProps('videoUrl')} />
-              <span className="field-hint">Atur akses video ke &ldquo;Siapa saja yang memiliki link&rdquo; agar panitia dapat membukanya.</span>
+              <input type="text" inputMode="url" autoCapitalize="none" autoComplete="off" placeholder="https://" {...fieldProps('videoUrl')} />
               <FieldError name="videoUrl" message={errors.videoUrl} />
             </div>
+            {renderFile('essay')}
+            <div className="field full">
+              <label htmlFor="folderUrl">
+                Tautan Google Drive pemberkasan <small>— foto 3x4, surat rekomendasi, dan surat mandat. Pastikan aksesnya sudah terbuka untuk semua orang.</small>
+              </label>
+              <input type="text" inputMode="url" autoCapitalize="none" autoComplete="off" placeholder="https://drive.google.com/…" {...fieldProps('folderUrl')} />
+              <FieldError name="folderUrl" message={errors.folderUrl} />
+            </div>
+            {renderFile('cv')}
+            {renderFile('motivation')}
             {renderFile('twibbon')}
+            {renderFile('followIg')}
+            {renderFile('followTiktok')}
+            {renderFile('repost')}
           </div>
         </fieldset>
 
         <fieldset className="form-fieldset">
           <legend>
-            <span>05</span> Pembayaran
+            <span>03</span> Pembayaran
           </legend>
           <div className="form-grid">
             <div className="field full">
@@ -384,7 +361,80 @@ export function RegistrationForm({ whatsappGroupUrl }: { whatsappGroupUrl: strin
 
         <fieldset className="form-fieldset">
           <legend>
-            <span>06</span> Persetujuan
+            <span>04</span> Ukuran Jaket <small>(opsional)</small>
+          </legend>
+          <div className="form-grid">
+            <div className="field full">
+              <p className="label" id="jacket-size-label">Pilih ukuran jaket</p>
+              <figure style={{ margin: '8px auto 16px', width: '100%', maxWidth: 440 }}>
+                <img
+                  src="/images/size-chart-jacket.png"
+                  alt="Tabel ukuran jaket: ukuran S sampai XXXL, dengan informasi lebar, panjang, dan panjang lengan."
+                  loading="lazy"
+                  style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 12 }}
+                />
+                <figcaption className="field-hint" style={{ textAlign: 'center', marginTop: 8 }}>
+                  Panduan ukuran jaket dari panitia.
+                </figcaption>
+              </figure>
+
+              <span className="field-hint" id="jacket-size-hint" style={{ marginBottom: 12 }}>
+                Opsional: jaket diberikan untuk peserta yang lolos nanti. Klik salah satu ukuran. Angka lebar, panjang, dan panjang lengan di bawah mengikuti size chart.
+              </span>
+              <div
+                role="radiogroup"
+                aria-labelledby="jacket-size-label"
+                aria-describedby="jacket-size-hint"
+                style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 10 }}
+              >
+                {JACKET_SIZES.map((size, index) => {
+                  const selected = values.jacketSize === size.value;
+                  return (
+                    <label
+                      key={size.value}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                        minWidth: 0,
+                        padding: '12px 14px',
+                        border: `1px solid ${selected ? '#075b43' : '#dfd8c8'}`,
+                        borderRadius: 12,
+                        background: selected ? '#e5efe8' : '#fffdf7',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                        <input
+                          type="radio"
+                          name="jacketSize"
+                          value={size.value}
+                          checked={selected}
+                          onChange={() => setValues((current) => ({ ...current, jacketSize: size.value }))}
+                          style={{ accentColor: '#075b43' }}
+                        />
+                        <strong style={{ fontSize: 17 }}>{size.value}</strong>
+                      </span>
+                      <small style={{ paddingLeft: 25, lineHeight: 1.5, color: '#66766d' }}>
+                        Lebar {size.width} · Panjang {size.length} · Lengan {size.sleeve}
+                      </small>
+                    </label>
+                  );
+                })}
+              </div>
+              {values.jacketSize && (
+                <button type="button" className="pay-copy" style={{ marginTop: 10 }} onClick={() => setValues((current) => ({ ...current, jacketSize: '' }))}>
+                  Kosongkan pilihan
+                </button>
+              )}
+              <FieldError name="jacketSize" message={errors.jacketSize} />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="form-fieldset">
+          <legend>
+            <span>05</span> Persetujuan
           </legend>
           <label className="consent">
             <input type="checkbox" name="consent" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErrors((er) => ({ ...er, consent: undefined })); }} aria-invalid={err('consent') ? true : undefined} />

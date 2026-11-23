@@ -13,13 +13,13 @@ export function About() {
           <p className="about-tagline">
             Pemimpin muda yang
             <br />
-            <strong>berakar dan bergerak.</strong>
+            berakar dan bergerak.
           </p>
         </Reveal>
         <Reveal className="about-copy" delay={0.1}>
           <p>
             Nusantara Future Leaders (NFL) merupakan program pelatihan kepemimpinan nasional yang diselenggarakan oleh Serikat Mahasiswa UGM. NFL mempertemukan{' '}
-            <strong>100 ketua organisasi pelajar tingkat SMA/sederajat</strong> dari berbagai daerah di Indonesia untuk belajar, berdiskusi, dan membangun jejaring.
+            100 ketua organisasi pelajar tingkat SMA/sederajat dari berbagai daerah di Indonesia untuk belajar, berdiskusi, dan berjejaring.
           </p>
           <p>
             Melalui ruang kolaborasi dan eksplorasi isu strategis, NFL mendorong lahirnya pemimpin muda yang tetap berakar pada daerahnya, terbuka pada keberagaman, serta berani bergerak menghadirkan perubahan bagi bangsa.

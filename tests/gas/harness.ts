@@ -146,7 +146,6 @@ export function createGas(opts: GasOptions = {}) {
       PANITIA_TOKEN: 'panitia-token-0123456789abcdef',
       ROOT_FOLDER_ID: 'ROOTFOLDERID0000000001',
       SITE_URL: 'https://nflugm.com',
-      RECAPTCHA_SECRET: 'recaptcha-secret',
       WHATSAPP_GROUP_URL: 'https://chat.whatsapp.com/abc',
       ...opts.props,
     }),
@@ -379,14 +378,18 @@ export const PDF_B64 = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.from('x'
 export const PNG_B64 = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(300, 7)]).toString('base64');
 export const JPG_B64 = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(300, 1)]).toString('base64');
 
-export const VIDEO_URL = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing';
+export const VIDEO_URL = 'https://www.tiktok.com/@budi.s/video/7300000000000000000';
+export const FOLDER_URL = 'https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz?usp=sharing';
 
-/** Kelima berkas wajib: esai motivasi (PDF), esai inovasi (PDF), CV (PDF), twibbon (PNG), bukti pembayaran (JPG). */
+/** Delapan berkas wajib: esai, CV, Motivation Letter (PDF), empat bukti medsos (PNG), bukti pembayaran (JPG). */
 export const validFiles = (over: Record<string, string> = {}) => [
   { kind: 'essay', base64: over.essay ?? PDF_B64 },
-  { kind: 'innovation', base64: over.innovation ?? PDF_B64 },
   { kind: 'cv', base64: over.cv ?? PDF_B64 },
+  { kind: 'motivation', base64: over.motivation ?? PDF_B64 },
   { kind: 'twibbon', base64: over.twibbon ?? PNG_B64 },
+  { kind: 'followIg', base64: over.followIg ?? PNG_B64 },
+  { kind: 'followTiktok', base64: over.followTiktok ?? PNG_B64 },
+  { kind: 'repost', base64: over.repost ?? PNG_B64 },
   { kind: 'payment', base64: over.payment ?? JPG_B64 },
 ];
 
@@ -395,19 +398,16 @@ export function validPayload(gas: Gas, over: Record<string, unknown> = {}) {
     fullName: 'Budi Santoso',
     email: 'budi@example.com',
     whatsapp: '081234567890',
-    instagram: '@budi.s',
     schoolName: 'SMA Negeri 1 Makassar',
-    city: 'Makassar',
-    province: 'Sulawesi Selatan',
     grade: 'XII',
     orgName: 'OSIS',
-    orgPosition: 'Ketua',
-    orgTerm: '2025/2026',
+    orgPosition: 'Ketua Umum',
     videoUrl: VIDEO_URL,
+    folderUrl: FOLDER_URL,
+    jacketSize: 'L',
     consent: true,
     website: '',
     startedAt: gas.clock.now - 60_000,
-    recaptchaToken: 'token-ok',
     files: validFiles(),
     ...over,
   };

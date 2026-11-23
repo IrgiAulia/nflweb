@@ -1,6 +1,6 @@
 /**
  * Uji e2e di Chromium terhadap build statis (out/) + Apps Script palsu (Code.gs asli di harness).
- *   npm run build   (dengan NEXT_PUBLIC_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec NEXT_PUBLIC_RECAPTCHA_SITE_KEY=e2e-site-key)
+ *   npm run build   (dengan NEXT_PUBLIC_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec)
  *   npm run e2e
  * Butuh paket `playwright` (di lingkungan ini sudah terpasang global) dan Node >= 22.18 (menjalankan harness .ts langsung).
  */
@@ -49,7 +49,8 @@ function staticServer() {
 
 const control = (p, body) => fetch(MOCK + p, { method: 'POST', body: JSON.stringify(body ?? {}) });
 const state = () => fetch(MOCK + '/__state').then((r) => r.json());
-const VIDEO = 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing';
+const VIDEO = 'https://www.tiktok.com/@budi.s/video/7300000000000000000';
+const FOLDER = 'https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz?usp=sharing';
 const pdfBytes = (label) => Buffer.concat([Buffer.from(`%PDF-1.4\n1 0 obj<<>>endobj\n% ${label}\ntrailer<<>>\n%%EOF\n`), Buffer.alloc(500, 32)]);
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
@@ -57,13 +58,13 @@ async function main() {
   if (!fs.existsSync(path.join(OUT, 'index.html'))) throw new Error('out/ belum ada — jalankan npm run build lebih dulu');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nfl-e2e-'));
   const essayPath = path.join(tmp, 'esai-budi.pdf');
-  const innoPath = path.join(tmp, 'esai-inovasi-budi.pdf');
+  const motivPath = path.join(tmp, 'motivation-letter-budi.pdf');
   const cvPath = path.join(tmp, 'cv-budi.pdf');
   const twPath = path.join(tmp, 'twibbon.png');
   const payPath = path.join(tmp, 'bukti-transfer.png');
   const wrongPath = path.join(tmp, 'bukan-pdf.png');
   fs.writeFileSync(essayPath, pdfBytes('esai'));
-  fs.writeFileSync(innoPath, pdfBytes('inovasi'));
+  fs.writeFileSync(motivPath, pdfBytes('motivation letter'));
   fs.writeFileSync(cvPath, pdfBytes('cv'));
   fs.writeFileSync(twPath, PNG);
   fs.writeFileSync(payPath, PNG);
@@ -84,9 +85,6 @@ async function main() {
     await ctx.route('**/*', (route) => {
       const u = route.request().url();
       if (u.startsWith(SITE) || u.startsWith(MOCK) || u.startsWith('blob:') || u.startsWith('data:')) return route.continue();
-      if (u.startsWith('https://www.google.com/recaptcha/api.js')) {
-        return route.fulfill({ contentType: 'text/javascript', body: 'window.grecaptcha={ready:function(f){f()},execute:function(){return Promise.resolve("e2e-captcha-token")}};' });
-      }
       if (u.startsWith('https://fonts.googleapis.com')) return route.fulfill({ contentType: 'text/css', body: '' });
       return route.abort(); // jaringan luar dimatikan (foto Unsplash, font)
     });
@@ -143,37 +141,35 @@ async function main() {
     await f('fullName', 'Budi Santoso');
     await f('email', 'budi@example.com');
     await f('whatsapp', '0812-3456-7890');
-    await f('instagram', '@budi.s');
     await f('schoolName', 'SMA Negeri 1 Makassar');
-    await page.selectOption('#province', 'Sulawesi Selatan');
-    await f('city', 'Makassar');
     await page.selectOption('#grade', 'XII');
     await f('orgName', 'OSIS');
-    await page.selectOption('#orgPosition', 'Ketua');
-    await f('orgTerm', '2025/2026');
-    check('formulir tidak punya kolom ketik esai; ada esai motivasi PDF, esai inovasi PDF, CV, twibbon, bukti pembayaran, dan tautan video',
-      await page.locator('textarea').count() === 0 && await page.locator('input[type="file"]').count() === 5 && await page.locator('#videoUrl').count() === 1);
+    await f('orgPosition', 'Ketua Umum');
+    check('formulir mengikuti Google Form: tanpa Instagram/provinsi/kota/masa jabatan; ada tautan video TikTok, tautan Drive pemberkasan, dan 8 berkas',
+      await page.locator('textarea').count() === 0 && await page.locator('input[type="file"]').count() === 8 && await page.locator('#videoUrl').count() === 1 && await page.locator('#folderUrl').count() === 1
+      && await page.locator('#instagram, #province, #city, #orgTerm, input[name="innovation"]').count() === 0);
     check('label biaya pendaftaran Rp150.001 tampil pada formulir', /Rp150\.001/.test(await page.textContent('body')));
-    check('formulir memuat rekening pembayaran (Bank Mandiri, 1370016308617, a.n. WELLA APRILLIANA PUTRI) dan label esai inovasi 1000–1500 kata',
+    check('formulir memuat rekening pembayaran (Bank Mandiri, 1370016308617, a.n. WELLA APRILLIANA PUTRI) dan berkas Motivation Letter',
       /Bank Mandiri/.test(await page.textContent('.pay-box')) && /1370016308617/.test(await page.textContent('.pay-box')) && /WELLA APRILLIANA PUTRI/.test(await page.textContent('.pay-box'))
-      && /Esai inovasi/.test(await page.textContent('#innovation-label')) && /1000–1500 kata/.test(await page.textContent('#innovation-label')));
+      && /Motivation Letter/.test(await page.textContent('#motivation-label')));
     check('esai (PDF) hanya menerima PDF; bukti pembayaran menerima gambar atau PDF',
       /pdf/.test(await page.getAttribute('input[name="essay"]', 'accept')) && !/image/.test(await page.getAttribute('input[name="essay"]', 'accept'))
       && /image\/png/.test(await page.getAttribute('input[name="payment"]', 'accept')) && /pdf/.test(await page.getAttribute('input[name="payment"]', 'accept')));
     await shot(page, 'formulir-berkas');
     await page.setInputFiles('input[name="essay"]', wrongPath);
     await page.waitForSelector('#essay-err');
-    check('validasi klien: PNG dipilih sebagai esai ditolak ("Esai motivasi harus berupa file PDF")', /Esai motivasi harus berupa file PDF/.test(await page.textContent('#essay-err')));
+    check('validasi klien: PNG dipilih sebagai esai ditolak ("Esai harus berupa file PDF")', /Esai harus berupa file PDF/.test(await page.textContent('#essay-err')));
     await page.setInputFiles('input[name="essay"]', essayPath);
-    await page.setInputFiles('input[name="innovation"]', innoPath);
     await page.setInputFiles('input[name="cv"]', cvPath);
-    await page.setInputFiles('input[name="twibbon"]', twPath);
-    await f('videoUrl', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await page.setInputFiles('input[name="motivation"]', motivPath);
+    for (const kind of ['twibbon', 'followIg', 'followTiktok', 'repost']) await page.setInputFiles(`input[name="${kind}"]`, twPath);
+    await f('videoUrl', 'bukan tautan');
+    await f('folderUrl', FOLDER);
     await page.check('input[name="consent"]');
     await page.click('button[type="submit"]');
     await page.waitForSelector('#payment-err');
     check('validasi klien: bukti pembayaran wajib diunggah (tanpa memanggil server)', /Bukti pembayaran wajib diunggah/.test(await page.textContent('#payment-err')) && (await state()).rows.length === 0);
-    check('validasi klien: tautan video selain Google Drive ditolak', /Google Drive/.test(await page.textContent('#videoUrl-err')));
+    check('validasi klien: tautan video yang bukan URL ditolak', /URL/.test(await page.textContent('#videoUrl-err')));
     await page.setInputFiles('input[name="payment"]', payPath);
     await f('videoUrl', VIDEO);
     await page.click('button[type="submit"]');
@@ -183,39 +179,12 @@ async function main() {
     check('modal sukses memuat tautan grup WhatsApp dari server', await page.locator('dialog a[href^="https://chat.whatsapp.com"]').count() === 1);
     await shot(page, 'pendaftaran-sukses');
     let st = await state();
-    check('baris tersimpan di sheet dengan status "Menunggu Verifikasi Email"', st.rows.length === 1 && st.rows[0].status === 'Menunggu Verifikasi Email' && st.rows[0].whatsapp === '6281234567890', JSON.stringify(st.rows[0]));
-    check('email verifikasi terkirim ke pendaftar dengan tautan https://nflugm.com/verifikasi/', st.outbox.length === 1 && st.outbox[0].to === 'budi@example.com' && /https:\/\/nflugm\.com\/verifikasi\/\?token=/.test(st.outbox[0].body));
-    check('lima berkas tersimpan (tautan Drive tercatat) dan tautan video disimpan', ['essayUrl', 'innovationUrl', 'cvUrl', 'twibbonUrl', 'paymentUrl'].every((k) => /drive\.google\.com/.test(st.rows[0][k])) && st.rows[0].videoUrl === VIDEO, JSON.stringify(st.rows[0]));
-    check('draf lokal dibersihkan setelah sukses', await page.evaluate(() => !localStorage.getItem('nfl-2026-draft-v1')));
+    check('baris tersimpan di sheet dengan status "Menunggu Review"', st.rows.length === 1 && st.rows[0].status === 'Menunggu Review' && st.rows[0].whatsapp === '6281234567890', JSON.stringify(st.rows[0]));
+    check('tidak ada email verifikasi yang dikirim', st.outbox.length === 0);
+    check('delapan berkas tersimpan (tautan Drive tercatat), tautan video dan Drive pemberkasan disimpan, ukuran jaket kosong (opsional)',
+      ['essayUrl', 'cvUrl', 'motivationUrl', 'twibbonUrl', 'followIgUrl', 'followTiktokUrl', 'repostUrl', 'paymentUrl'].every((k) => /drive\.google\.com/.test(st.rows[0][k])) && st.rows[0].videoUrl === VIDEO && st.rows[0].folderUrl === FOLDER && st.rows[0].jacketSize === '', JSON.stringify(st.rows[0]));
+    check('draf lokal dibersihkan setelah sukses', await page.evaluate(() => !localStorage.getItem('nfl-2026-draft-v2')));
     await page.click('dialog button:has-text("Tutup")');
-
-    console.log('\n[Verifikasi email]');
-    const link = st.outbox[0].body.match(/https:\/\/nflugm\.com\/verifikasi\/\?token=\S+/)[0].replace('https://nflugm.com', SITE);
-    await page.goto(link);
-    await page.waitForSelector('button:has-text("Konfirmasi Email")');
-    check('membuka tautan TIDAK memverifikasi otomatis (aman dari pemindai tautan)', (await state()).rows[0].emailVerified === 'Belum');
-    await page.click('button:has-text("Konfirmasi Email")');
-    await page.waitForSelector('h1:has-text("Email Berhasil Diverifikasi")');
-    check('tombol konfirmasi memverifikasi email', (await state()).rows[0].emailVerified === 'Ya');
-    await shot(page, 'verifikasi-sukses');
-    await page.goto(link);
-    await page.click('button:has-text("Konfirmasi Email")');
-    await page.waitForSelector('h1:has-text("Email Sudah Terverifikasi")');
-    check('verifikasi ulang → "sudah terverifikasi"', true);
-    await page.goto(SITE + '/verifikasi/?token=abc.def');
-    await page.click('button:has-text("Konfirmasi Email")');
-    await page.waitForSelector('h1:has-text("Tautan Tidak Valid")');
-    check('token rusak → "Tautan Tidak Valid" + form kirim ulang', await page.locator('#resend-email').count() === 1);
-    await page.fill('#resend-email', 'tidak-ada@example.com');
-    await page.click('button:has-text("Kirim Ulang Tautan")');
-    await page.waitForSelector('.field-hint[role="status"]');
-    check('kirim ulang untuk email tak terdaftar: pesan netral & tidak ada email keluar', /Jika email tersebut terdaftar/.test(await page.textContent('.field-hint[role="status"]')) && (await state()).outbox.length === 1);
-    await control('/__down', { down: true });
-    await page.goto(link);
-    await page.click('button:has-text("Konfirmasi Email")');
-    await page.waitForSelector('h1:has-text("Verifikasi Belum Berhasil")');
-    check('Apps Script mati/balas HTML → pesan ramah, tidak crash', true);
-    await control('/__down', { down: false });
 
     console.log('\n[Portal panitia]');
     await page.goto(SITE + '/panitia/');
@@ -241,17 +210,19 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('iframe.pt-viewer')?.getAttribute('src')?.startsWith('blob:'));
     check('review: esai (PDF) terbuka lebih dulu sebagai blob lokal di iframe', /Esai/.test(await page.textContent('.pt-tabs [aria-selected="true"]')));
     const videoHref = await page.getAttribute('a:has-text("Buka video")', 'href');
-    check('review: tautan video Google Drive tampil dan dibuka di tab baru', videoHref === VIDEO && (await page.getAttribute('a:has-text("Buka video")', 'target')) === '_blank');
-    await page.click('.pt-tabs button:has-text("Esai Inovasi")');
-    await page.waitForFunction(() => /Esai inovasi/.test(document.querySelector('iframe.pt-viewer')?.getAttribute('title') || ''));
-    check('review: esai inovasi (PDF) dimuat sebagai blob lokal di iframe', true);
+    check('review: tautan video TikTok tampil dan dibuka di tab baru', videoHref === VIDEO && (await page.getAttribute('a:has-text("Buka video")', 'target')) === '_blank');
+    check('review: tautan Drive pemberkasan pendaftar tampil', (await page.getAttribute('a:has-text("Drive pemberkasan")', 'href')) === FOLDER);
     await page.click('.pt-tabs button:has-text("CV")');
     await page.waitForFunction(() => /CV/.test(document.querySelector('iframe.pt-viewer')?.getAttribute('title') || ''));
     check('review: CV dimuat sebagai blob lokal di iframe', true);
-    await page.click('.pt-tabs button:has-text("Twibbon")');
-    await page.waitForSelector('img.pt-image');
-    await page.waitForFunction(() => document.querySelector('img.pt-image')?.naturalWidth > 0);
-    check('review: gambar twibbon tampil dari blob', true);
+    await page.click('.pt-tabs button:has-text("Motivation Letter")');
+    await page.waitForFunction(() => /Motivation Letter/.test(document.querySelector('iframe.pt-viewer')?.getAttribute('title') || ''));
+    check('review: Motivation Letter (PDF) dimuat sebagai blob lokal di iframe', true);
+    for (const [tab, alt] of [['Twibbon', /twibbon/], ['Follow IG', /Instagram/], ['Follow TikTok', /TikTok/], ['Repost', /repost/]]) {
+      await page.click(`.pt-tabs button:has-text("${tab}")`);
+      await page.waitForFunction((src) => new RegExp(src, 'i').test(document.querySelector('img.pt-image')?.getAttribute('alt') || '') && document.querySelector('img.pt-image')?.naturalWidth > 0, alt.source);
+      check(`review: gambar ${tab} tampil dari blob`, true);
+    }
     await page.click('.pt-tabs button:has-text("Bukti Bayar")');
     await page.waitForFunction(() => /pembayaran/.test(document.querySelector('img.pt-image')?.getAttribute('alt') || '') && document.querySelector('img.pt-image')?.naturalWidth > 0);
     check('review: bukti pembayaran tampil dari blob', true);
@@ -297,12 +268,12 @@ async function main() {
     await page.click('button:has-text("Kirim email hasil seleksi")');
     await page.waitForSelector('.pt-toast:has-text("Email terkirim")');
     st = await state();
-    check('email hasil seleksi terkirim ke pendaftar', st.outbox.length === 2 && /lolos/i.test(st.outbox[1].subject) && st.rows[0].decisionEmailSentAt !== '');
+    check('email hasil seleksi terkirim ke pendaftar', st.outbox.length === 1 && /lolos/i.test(st.outbox[0].subject) && st.rows[0].decisionEmailSentAt !== '');
     await page.waitForSelector('button:has-text("kirim lagi")', { timeout: 15000 });
     page.once('dialog', (d) => d.accept());
     await page.click('button:has-text("kirim lagi")');
     await page.waitForSelector('.pt-toast:has-text("Email terkirim")');
-    check('"kirim lagi" memakai force dan benar-benar mengirim', (await state()).outbox.length === 3);
+    check('"kirim lagi" memakai force dan benar-benar mengirim', (await state()).outbox.length === 2);
 
     console.log('\n[Ruang kurasi tiga kolom]');
     const box = (sel) => page.locator(sel).boundingBox();
@@ -310,9 +281,9 @@ async function main() {
     check('desktop: tiga kolom berjajar kiri→kanan (daftar · berkas · penilaian) dengan tinggi yang sama',
       bl.x < bd.x && bd.x < bs.x && Math.abs(bl.y - bd.y) < 2 && Math.abs(bd.y - bs.y) < 2 && Math.abs(bl.height - bd.height) < 2 && Math.abs(bd.height - bs.height) < 2, JSON.stringify([bl, bd, bs]));
     check('desktop: kolom tengah paling lebar; halaman tidak menggulir (tiap kolom menggulir sendiri)', bd.width > bl.width && bd.width > bs.width && await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1));
-    check('kiri: daftar + status; tengah: berkas (5 tab); kanan: penilaian',
-      await page.locator('.pt-pane-list .pt-item').count() === 1 && await page.locator('.pt-pane-docs [role="tab"]').count() === 5 && await page.locator('.pt-pane-score .pt-score').count() === 3);
-    check('tab berkas: Esai motivasi, Esai inovasi, CV, Twibbon, Bukti bayar', (await page.locator('.pt-pane-docs [role="tab"]').allTextContents()).map((t) => t.trim().toLowerCase()).join('|') === 'esai motivasi|esai inovasi|cv|twibbon|bukti bayar');
+    check('kiri: daftar + status; tengah: berkas (8 tab); kanan: penilaian',
+      await page.locator('.pt-pane-list .pt-item').count() === 1 && await page.locator('.pt-pane-docs [role="tab"]').count() === 8 && await page.locator('.pt-pane-score .pt-score').count() === 3);
+    check('tab berkas: Esai, CV, Motivation Letter, Twibbon, Follow IG, Follow TikTok, Repost, Bukti bayar', (await page.locator('.pt-pane-docs [role="tab"]').allTextContents()).map((t) => t.trim().toLowerCase()).join('|') === 'esai|cv|motivation letter|twibbon|follow ig|follow tiktok|repost|bukti bayar');
     check('tombol simpan tetap terlihat di kolom penilaian', await page.locator('.pt-score-actions').isVisible());
     await shot(page, 'panitia-tiga-kolom');
 
@@ -321,7 +292,7 @@ async function main() {
     await page.waitForFunction(() => document.querySelectorAll('.pt-list .pt-item').length === 4, null, { timeout: 25000 });
     check('pendaftar baru muncul di sidebar lewat polling live tanpa muat ulang', /4 pendaftar/.test(await page.textContent('.pt-list-count')));
     check('item daftar menampilkan status seleksi (Lolos untuk Budi, Menunggu Review untuk lainnya)',
-      /Lolos/.test(await page.textContent('.pt-item[data-id] .pt-badge.s-lolos')) && await page.locator('.pt-item .pt-badge.s-menunggu-verifikasi-email, .pt-item .pt-badge.s-menunggu-review').count() === 3);
+      /Lolos/.test(await page.textContent('.pt-item[data-id] .pt-badge.s-lolos')) && await page.locator('.pt-item .pt-badge.s-menunggu-review').count() === 3);
     await page.selectOption('.pt-list-filters select[aria-label="Filter status"]', 'Lolos');
     check('filter status "Lolos" menyisakan satu pendaftar', await page.locator('.pt-list .pt-item').count() === 1 && /1 dari 4/.test(await page.textContent('.pt-list-count')));
     await page.selectOption('.pt-list-filters select[aria-label="Filter status"]', '');

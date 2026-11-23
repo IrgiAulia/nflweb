@@ -146,26 +146,26 @@ export const phases = [
 
 /** Tahapan seleksi. Tanggal yang belum ditetapkan dibiarkan "Akan diumumkan". */
 export const selectionSteps = [
-  { step: '01', title: 'Registrasi', date: 'Akan diumumkan', text: 'Isi formulir, unggah esai motivasi dan esai inovasi (PDF), CV, bukti twibbon, dan bukti pembayaran, lalu lampirkan tautan video Google Drive.' },
-  { step: '02', title: 'Verifikasi Email', date: 'Maks. 48 jam setelah daftar', text: 'Konfirmasi alamat email lewat tautan yang kami kirim otomatis.' },
-  { step: '03', title: 'Screening', date: 'Akan diumumkan', text: 'Panitia meninjau esai, video, rekam jejak kepemimpinan, dan kelengkapan berkas.' },
-  { step: '04', title: 'Pengumuman', date: 'Akan diumumkan', text: 'Hasil seleksi dikirim lewat email terdaftar.' },
-  { step: '05', title: 'NFL Camp', date: '19–23 Des 2026', text: 'Berkumpul, belajar, dan bergerak bersama 100 pemimpin muda.' },
+  { step: '01', title: 'Registrasi', date: 'Akan diumumkan', text: 'Isi formulir, lampirkan tautan video TikTok dan Google Drive pemberkasan, lalu unggah esai, CV, Motivation Letter, bukti media sosial (twibbon, follow, repost), dan bukti pembayaran.' },
+  { step: '02', title: 'Screening', date: 'Akan diumumkan', text: 'Panitia meninjau esai, Motivation Letter, video, rekam jejak kepemimpinan, dan kelengkapan berkas.' },
+  { step: '03', title: 'Pengumuman', date: 'Akan diumumkan', text: 'Hasil seleksi dikirim lewat email terdaftar.' },
+  { step: '04', title: 'NFL Camp', date: '19–23 Des 2026', text: 'Berkumpul, belajar, dan bergerak bersama 100 pemimpin muda.' },
 ];
 
 export const requirements = [
   'Siswa SMA/sederajat dari seluruh Indonesia.',
-  'Ketua organisasi pelajar (OSIS, MPK, Pramuka, PMR, atau organisasi pelajar lain) yang masih menjabat.',
+  'Aktif di organisasi pelajar (OSIS, MPK, Pramuka, PMR, atau organisasi pelajar lain). NFL terbuka untuk yang sedang menjabat maupun tidak sedang menjabat.',
   'Bersedia mengikuti seluruh rangkaian NFL, termasuk Camp pada 19–23 Desember 2026.',
   'Memiliki alamat email dan nomor WhatsApp aktif.',
 ];
 
 export const documents = [
-  { title: 'Esai motivasi', text: 'Format PDF, maksimal 2 MB, 450–800 kata: motivasi mengikuti NFL dan kontribusi nyata yang akan dibawa setelahnya.' },
-  { title: 'Esai inovasi', text: 'Format PDF, maksimal 2 MB, 1000–1500 kata.' },
+  { title: 'Esai', text: 'Format PDF, maksimal 2 MB.' },
   { title: 'CV', text: 'Format PDF, maksimal 1,5 MB, memuat pengalaman organisasi dan prestasi.' },
-  { title: 'Video', text: 'Unggah video Anda ke Google Drive lalu lampirkan tautannya. Atur akses ke “Siapa saja yang memiliki link” agar panitia dapat membukanya.' },
-  { title: 'Bukti twibbon', text: 'Tangkapan layar unggahan twibbon NFL 2026 di akun Instagram Anda (JPG/PNG/WebP, maksimal 2 MB).' },
+  { title: 'Motivation Letter', text: 'Format PDF, maksimal 1,5 MB.' },
+  { title: 'Tautan video TikTok', text: 'Tempel tautan postingan video TikTok Anda.' },
+  { title: 'Tautan Google Drive pemberkasan', text: 'Berisi foto 3x4, surat rekomendasi, dan surat mandat. Pastikan akses folder terbuka untuk semua orang.' },
+  { title: 'Bukti media sosial', text: 'Tangkapan layar bukti upload twibbon NFL di Instagram, follow Instagram @nfl.ugm, follow TikTok @nfl.ugm, dan repost poster NFL (JPG/PNG/WebP, maksimal 1 MB per gambar).' },
   { title: 'Bukti pembayaran', text: `Biaya pendaftaran ${paymentInfo.fee}. Transfer ke ${paymentInfo.bank} ${paymentInfo.accountNumber} a.n. ${paymentInfo.accountName}, lalu unggah tangkapan layar atau PDF bukti transfer (JPG/PNG/WebP/PDF, maksimal 2 MB).` },
 ];
 
@@ -189,19 +189,15 @@ export const faq = [
   },
   {
     q: 'Bagaimana cara mendaftar NFL 2026?',
-    a: 'Isi formulir pada bagian Pendaftaran di halaman ini, unggah esai motivasi dan esai inovasi (PDF), CV, bukti twibbon, dan bukti pembayaran, serta lampirkan tautan video Google Drive. Setelah mengirim, buka email Anda dan tekan tautan verifikasi agar pendaftaran dapat diproses.',
+    a: 'Isi formulir pada bagian Pendaftaran di halaman ini, lampirkan tautan video TikTok dan Google Drive pemberkasan, serta unggah esai, CV, Motivation Letter (PDF), bukti media sosial, dan bukti pembayaran. Sebelum mendaftar, mohon mencermati guidebook di http://bit.ly/GuidebookNFL2026.',
   },
   {
     q: 'Berkas apa saja yang harus saya kumpulkan?',
-    a: 'Lima berkas dan satu tautan: esai motivasi (PDF, 450–800 kata), esai inovasi (PDF, 1000–1500 kata), CV (PDF), tangkapan layar twibbon yang sudah diunggah di Instagram, dan bukti pembayaran, ditambah tautan video yang Anda unggah ke Google Drive.',
+    a: 'Delapan berkas dan dua tautan: esai, CV, dan Motivation Letter (PDF); bukti upload twibbon, follow Instagram, follow TikTok, dan repost poster (tangkapan layar); serta bukti pembayaran. Ditambah tautan postingan video TikTok dan tautan Google Drive pemberkasan (foto 3x4, surat rekomendasi, surat mandat).',
   },
   {
     q: 'Ke mana pembayaran pendaftaran dikirim?',
     a: `Biaya pendaftaran ${paymentInfo.fee}. Transfer ke ${paymentInfo.bank}, nomor rekening ${paymentInfo.accountNumber} a.n. ${paymentInfo.accountName}. Simpan bukti transfer lalu unggah pada formulir pendaftaran.`,
-  },
-  {
-    q: 'Email verifikasi tidak masuk, apa yang harus dilakukan?',
-    a: 'Periksa folder spam/promosi. Jika belum ada, buka halaman verifikasi dari tautan pada layar sukses atau minta kirim ulang di halaman tersebut, atau hubungi panitia lewat email di bagian kontak.',
   },
   {
     q: 'Bagaimana jika saya masih punya pertanyaan lain?',

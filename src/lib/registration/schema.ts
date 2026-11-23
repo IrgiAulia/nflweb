@@ -1,9 +1,8 @@
 import { z } from 'zod';
-import { PROVINCES } from '@/lib/regions';
 import type { FileKind } from '@/lib/registration/files';
 
 export const GRADES = ['X', 'XI', 'XII'] as const;
-export const POSITIONS = ['Ketua', 'Wakil Ketua', 'Pengurus Inti Lainnya'] as const;
+export const JACKET_SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as const;
 
 /** 0812… / +62812… / 62812… → 62812… */
 export function normalizeWhatsapp(raw: string): string {
@@ -12,16 +11,11 @@ export function normalizeWhatsapp(raw: string): string {
   return digits;
 }
 
-export function normalizeInstagram(raw: string): string {
-  const handle = raw.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '');
-  return handle ? '@' + handle : '';
-}
-
 /**
- * Tautan Google Drive (file, folder, atau `open?id=` / `uc?id=`) di domain drive.google.com saja. Aturan yang sama
- * dipakai Code.gs; diuji tests/gas/parity.test.ts.
+ * Tautan (video TikTok, folder Google Drive pemberkasan): cukup URL http(s) yang valid.
+ * Aturan yang sama dipakai Code.gs; diuji tests/gas/parity.test.ts.
  */
-export const DRIVE_LINK_RE = /^https:\/\/drive\.google\.com\/(?:[^\s?#]*\/(?:d|folders)\/[A-Za-z0-9_-]{10,}|(?:open|uc)\?(?:[^\s#]*&)?id=[A-Za-z0-9_-]{10,})\S*$/;
+export const VIDEO_LINK_RE = /^https?:\/\/[^\s\/$.?#][^\s]*\.[^\s]{2,}$/i;
 export const VIDEO_URL_MAX = 300;
 
 const text = (label: string, min = 2, max = 120) =>
@@ -39,24 +33,23 @@ export const registrationSchema = z.object({
     .trim()
     .transform(normalizeWhatsapp)
     .refine((v) => /^628\d{7,12}$/.test(v), 'Gunakan nomor WhatsApp Indonesia, mis. 0812xxxxxxx'),
-  instagram: z
-    .string({ error: 'Akun Instagram wajib diisi' })
-    .trim()
-    .transform(normalizeInstagram)
-    .refine((v) => /^@[A-Za-z0-9._]{1,30}$/.test(v), 'Akun Instagram tidak valid, mis. @nfl.ugm'),
-  schoolName: text('Nama sekolah', 3, 120),
-  city: text('Kota/kabupaten', 2, 80),
-  province: z.enum(PROVINCES as [string, ...string[]], { error: 'Pilih provinsi' }),
+  schoolName: text('Asal sekolah', 3, 120),
   grade: z.enum(GRADES, { error: 'Pilih kelas' }),
   orgName: text('Nama organisasi', 2, 100),
-  orgPosition: z.enum(POSITIONS, { error: 'Pilih jabatan' }),
-  orgTerm: text('Masa jabatan', 4, 30),
+  orgPosition: text('Jabatan', 2, 100),
+  jacketSize: z.enum([...JACKET_SIZES, ''], { error: 'Ukuran jaket tidak valid' }).default(''), // opsional, seperti di Google Form
   videoUrl: z
-    .string({ error: 'Tautan video wajib diisi' })
+    .string({ error: 'Tautan video TikTok wajib diisi' })
     .trim()
-    .min(1, 'Tautan video wajib diisi')
-    .max(VIDEO_URL_MAX, 'Tautan video terlalu panjang')
-    .regex(DRIVE_LINK_RE, 'Gunakan tautan Google Drive (drive.google.com) ke video Anda'),
+    .min(1, 'Tautan video TikTok wajib diisi')
+    .max(VIDEO_URL_MAX, 'Tautan terlalu panjang')
+    .regex(VIDEO_LINK_RE, 'Masukkan tautan (URL) yang valid, mis. https://…'),
+  folderUrl: z
+    .string({ error: 'Tautan Google Drive pemberkasan wajib diisi' })
+    .trim()
+    .min(1, 'Tautan Google Drive pemberkasan wajib diisi')
+    .max(VIDEO_URL_MAX, 'Tautan terlalu panjang')
+    .regex(VIDEO_LINK_RE, 'Masukkan tautan (URL) yang valid, mis. https://drive.google.com/…'),
   consent: z.literal(true, { error: 'Anda perlu menyetujui pernyataan ini' }),
 });
 

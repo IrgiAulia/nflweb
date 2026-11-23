@@ -9,88 +9,76 @@
  * Panduan lengkap: docs/SETUP-GOOGLE.md
  *
  * Script Properties (Project Settings → Script properties). Wajib:
- *   AUTH_SECRET        ≥ 16 karakter acak: kunci tanda tangan token verifikasi & sesi panitia
+ *   AUTH_SECRET        ≥ 16 karakter acak: kunci tanda tangan sesi panitia
  *   PANITIA_TOKEN      ≥ 20 karakter acak: token universal masuk portal /panitia (kosong = portal tertutup)
  *   ROOT_FOLDER_ID     ID folder Drive induk berkas pendaftar
- *   SITE_URL           mis. https://nflugm.com (dipakai tautan verifikasi; tautan lain ditolak)
- *   RECAPTCHA_SECRET   secret key reCAPTCHA v3 (atau RECAPTCHA_DISABLED=true hanya untuk uji)
  * Opsional:
  *   REGISTRATION_OPEN       "true" (bawaan) / "false"
  *   REGISTRATION_DEADLINE   ISO 8601, mis. 2026-11-20T23:59:00+07:00
  *   WHATSAPP_GROUP_URL      tautan grup WhatsApp peserta
  *   SENDER_NAME, REPLY_TO   pengirim & alamat balasan email
  *   SHEET_TAB               nama tab (bawaan "Pendaftar")
- *   RECAPTCHA_MIN_SCORE     ambang skor (bawaan 0.5)
- *   ALLOWED_HOSTNAMES       daftar hostname yang diterima reCAPTCHA, dipisah koma (bawaan: host SITE_URL + www)
- *   MAX_TOTAL_UPLOAD_MB     batas total unggahan lima berkas (bawaan 9.5)
+ *   MAX_TOTAL_UPLOAD_MB     batas total unggahan delapan berkas (bawaan 11)
  *   DAILY_REGISTRATION_LIMIT  batas pendaftaran per hari (bawaan 300)
  *
  * Fungsi yang bisa dijalankan dari editor / menu Spreadsheet: setupSheet, generateSecrets, checkSetup.
  */
 
 // ───────────── Konstanta (sinkron dengan src/lib/registration/*, diuji tests/gas/parity.test.ts) ─────────────
-var STATUSES = ['Menunggu Verifikasi Email', 'Menunggu Review', 'Sedang Direview', 'Lolos', 'Cadangan', 'Tidak Lolos'];
+var STATUSES = ['Menunggu Review', 'Sedang Direview', 'Lolos', 'Cadangan', 'Tidak Lolos'];
 var FINAL = ['Lolos', 'Cadangan', 'Tidak Lolos'];
 var COLUMNS = [
   ['id', 'ID'], ['createdAt', 'Waktu Daftar'], ['fullName', 'Nama Lengkap'], ['email', 'Email'],
-  ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['schoolName', 'Sekolah'], ['city', 'Kota/Kabupaten'],
-  ['province', 'Provinsi'], ['region', 'Wilayah'], ['grade', 'Kelas'], ['orgName', 'Organisasi'],
-  ['orgPosition', 'Jabatan'], ['orgTerm', 'Masa Jabatan'], ['folderUrl', 'Link Folder'], ['essayUrl', 'Link Esai Motivasi (PDF)'],
-  ['cvUrl', 'Link CV'], ['twibbonUrl', 'Link Twibbon'], ['emailVerified', 'Email Terverifikasi'],
-  ['verifiedAt', 'Waktu Verifikasi'], ['emailStatus', 'Status Email Verifikasi'], ['scoreEssay', 'Skor Esai'],
+  ['whatsapp', 'WhatsApp'], ['instagram', '(tidak dipakai) Instagram'], ['schoolName', 'Asal Sekolah'], ['city', '(tidak dipakai) Kota/Kabupaten'],
+  ['province', '(tidak dipakai) Provinsi'], ['region', '(tidak dipakai) Wilayah'], ['grade', 'Kelas'], ['orgName', 'Nama Organisasi'],
+  ['orgPosition', 'Jabatan di Organisasi'], ['orgTerm', '(tidak dipakai) Masa Jabatan'], ['folderUrl', 'Link Google Drive Pemberkasan'], ['essayUrl', 'Link Esai (PDF)'],
+  ['cvUrl', 'Link CV'], ['twibbonUrl', 'Link Twibbon'], ['emailVerified', '(tidak dipakai) Email Terverifikasi'],
+  ['verifiedAt', '(tidak dipakai) Waktu Verifikasi'], ['emailStatus', '(tidak dipakai) Status Email Verifikasi'], ['scoreEssay', 'Skor Esai'],
   ['scoreLeadership', 'Skor Kepemimpinan'], ['scoreContribution', 'Skor Kontribusi'], ['totalScore', 'Total Skor'],
   ['status', 'Status Seleksi'], ['notes', 'Catatan Reviewer'], ['reviewedBy', 'Direview Oleh'],
   ['updatedAt', 'Diperbarui Pada'], ['decisionEmailSentAt', 'Email Hasil Terkirim'],
   // Kolom baru hanya boleh di paling kanan (sheet yang sudah berisi data tidak boleh bergeser).
-  ['videoUrl', 'Link Video (GDrive)'], ['paymentUrl', 'Link Bukti Pembayaran'], ['innovationUrl', 'Link Esai Inovasi (PDF)']
+  ['videoUrl', 'Link Video TikTok'], ['paymentUrl', 'Link Bukti Pembayaran'], ['innovationUrl', '(tidak dipakai) Link Esai Inovasi (PDF)'], ['jacketSize', 'Ukuran Jaket'],
+  ['motivationUrl', 'Link Motivation Letter (PDF)'], ['followIgUrl', 'Link Bukti Follow Instagram'], ['followTiktokUrl', 'Link Bukti Follow TikTok'], ['repostUrl', 'Link Bukti Repost Poster']
 ];
 var NUMERIC_KEYS = ['scoreEssay', 'scoreLeadership', 'scoreContribution', 'totalScore'];
 
 var GRADES = ['X', 'XI', 'XII'];
-var POSITIONS = ['Ketua', 'Wakil Ketua', 'Pengurus Inti Lainnya'];
+var JACKET_SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 var MIN_SCORE = 1;
 var MAX_SCORE = 10;
 var MAX_TOTAL_SCORE = 30; // tiga kriteria × MAX_SCORE
 var VIDEO_URL_MAX = 300;
-// Tautan Google Drive (file, folder, open?id=, uc?id=) di drive.google.com saja — cermin DRIVE_LINK_RE di src/lib/registration/schema.ts.
-var DRIVE_LINK_RE = /^https:\/\/drive\.google\.com\/(?:[^\s?#]*\/(?:d|folders)\/[A-Za-z0-9_-]{10,}|(?:open|uc)\?(?:[^\s#]*&)?id=[A-Za-z0-9_-]{10,})\S*$/;
+// Tautan (video TikTok, folder Drive pemberkasan): cukup URL http(s) yang valid — cermin VIDEO_LINK_RE di src/lib/registration/schema.ts.
+var VIDEO_LINK_RE = /^https?:\/\/[^\s\/$.?#][^\s]*\.[^\s]{2,}$/i;
 var MB = 1024 * 1024;
 var IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
-var FILE_KINDS = ['essay', 'innovation', 'cv', 'twibbon', 'payment'];
+var FILE_KINDS = ['essay', 'cv', 'motivation', 'twibbon', 'followIg', 'followTiktok', 'repost', 'payment'];
+function imageRule_(label, fileLabel) {
+  return { label: label, fileLabel: fileLabel, mimes: IMAGE_MIMES, maxBytes: 1 * MB, typeMessage: label + ' harus berupa gambar JPG, PNG, atau WebP' };
+}
 // label = nama di pesan galat; fileLabel = nama berkas di Drive.
 var FILE_RULES = {
-  essay: { label: 'Esai motivasi', fileLabel: 'Esai Motivasi', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai motivasi harus berupa file PDF' },
-  innovation: { label: 'Esai inovasi', fileLabel: 'Esai Inovasi', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai inovasi harus berupa file PDF' },
+  essay: { label: 'Esai', fileLabel: 'Esai', mimes: ['application/pdf'], maxBytes: 2 * MB, typeMessage: 'Esai harus berupa file PDF' },
   cv: { label: 'CV', fileLabel: 'CV', mimes: ['application/pdf'], maxBytes: 1.5 * MB, typeMessage: 'CV harus berupa file PDF' },
-  twibbon: { label: 'Bukti twibbon', fileLabel: 'Twibbon', mimes: IMAGE_MIMES, maxBytes: 2 * MB, typeMessage: 'Bukti twibbon harus berupa gambar JPG, PNG, atau WebP' },
+  motivation: { label: 'Motivation Letter', fileLabel: 'Motivation Letter', mimes: ['application/pdf'], maxBytes: 1.5 * MB, typeMessage: 'Motivation Letter harus berupa file PDF' },
+  twibbon: imageRule_('Bukti twibbon', 'Twibbon'),
+  followIg: imageRule_('Bukti follow Instagram', 'Follow Instagram'),
+  followTiktok: imageRule_('Bukti follow TikTok', 'Follow TikTok'),
+  repost: imageRule_('Bukti repost poster', 'Repost Poster'),
   payment: { label: 'Bukti pembayaran', fileLabel: 'Bukti Pembayaran', mimes: IMAGE_MIMES.concat(['application/pdf']), maxBytes: 2 * MB, typeMessage: 'Bukti pembayaran harus berupa gambar JPG, PNG, WebP, atau file PDF' }
 };
 var GOOGLE_DOC_MIME = 'application/vnd.google-apps.document'; // esai pendaftar lama (sebelum esai berupa PDF)
 var EXT_BY_MIME = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
-var VERIFY_TTL_SECONDS = 48 * 3600;
 var SESSION_TTL_SECONDS = 8 * 3600;
 var MIN_FILL_MS = 10000;
 var MIN_TOKEN_LENGTH = 20;
 var LOGIN_MAX_FAILS = 10;
 var LOGIN_WINDOW_SECONDS = 900;
-var RESEND_COOLDOWN_SECONDS = 120;
 var ID_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 var ID_RE = /^NFL26-[A-Z2-9]{6}$/;
 var TZ = 'Asia/Jakarta';
-
-var PROVINCE_REGION = (function () {
-  var groups = {
-    'Sumatera': ['Aceh', 'Sumatera Utara', 'Sumatera Barat', 'Riau', 'Kepulauan Riau', 'Jambi', 'Sumatera Selatan', 'Kepulauan Bangka Belitung', 'Bengkulu', 'Lampung'],
-    'Jawa': ['DKI Jakarta', 'Banten', 'Jawa Barat', 'Jawa Tengah', 'DI Yogyakarta', 'Jawa Timur'],
-    'Kalimantan': ['Kalimantan Barat', 'Kalimantan Tengah', 'Kalimantan Selatan', 'Kalimantan Timur', 'Kalimantan Utara'],
-    'Sulawesi & Papua': ['Sulawesi Utara', 'Gorontalo', 'Sulawesi Tengah', 'Sulawesi Barat', 'Sulawesi Selatan', 'Sulawesi Tenggara', 'Papua', 'Papua Barat', 'Papua Barat Daya', 'Papua Selatan', 'Papua Tengah', 'Papua Pegunungan'],
-    'Nusa Tenggara, Bali, dan Maluku': ['Bali', 'Nusa Tenggara Barat', 'Nusa Tenggara Timur', 'Maluku', 'Maluku Utara']
-  };
-  var map = {};
-  Object.keys(groups).forEach(function (region) { groups[region].forEach(function (p) { map[p] = region; }); });
-  return map;
-})();
 
 // ───────────── Utilitas umum ─────────────
 function ApiError_(code, message, extra) {
@@ -199,8 +187,6 @@ function doGet() {
 var PUBLIC_ACTIONS = {
   getConfig: function () { return getConfig_(); },
   register: function (p) { return register_(p); },
-  verifyEmail: function (p) { return verifyEmail_(p); },
-  resendVerification: function (p) { return resendVerificationPublic_(p); },
   panitiaLogin: function (p) { return panitiaLogin_(p); }
 };
 
@@ -209,7 +195,6 @@ var PANITIA_ACTIONS = {
   get: function (p) { return getRegistration_(p); },
   review: function (p, s) { return review_(p, s); },
   getFile: function (p) { return getFile_(p); },
-  resendToRegistrant: function (p, s) { return resendToRegistrant_(p, s); },
   sendDecision: function (p) { return sendDecision_(p); }
 };
 
@@ -267,11 +252,6 @@ function normalizeWhatsapp_(raw) {
   return digits.indexOf('0') === 0 ? '62' + digits.slice(1) : digits;
 }
 
-function normalizeInstagram_(raw) {
-  var handle = String(raw).trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[\/?].*$/, '').replace(/^@/, '');
-  return handle ? '@' + handle : '';
-}
-
 function validateRegistration_(raw) {
   var errors = {};
   var v = {};
@@ -300,31 +280,26 @@ function validateRegistration_(raw) {
     if (!/^628\d{7,12}$/.test(v.whatsapp)) errors.whatsapp = 'Gunakan nomor WhatsApp Indonesia, mis. 0812xxxxxxx';
   }
 
-  if (!isStr(raw.instagram)) errors.instagram = 'Akun Instagram wajib diisi';
-  else {
-    v.instagram = normalizeInstagram_(raw.instagram.trim());
-    if (!/^@[A-Za-z0-9._]{1,30}$/.test(v.instagram)) errors.instagram = 'Akun Instagram tidak valid, mis. @nfl.ugm';
-  }
-
-  text('schoolName', 'Nama sekolah', 3, 120);
-  text('city', 'Kota/kabupaten', 2, 80);
-  if (!isStr(raw.province) || !Object.prototype.hasOwnProperty.call(PROVINCE_REGION, raw.province)) errors.province = 'Pilih provinsi';
-  else v.province = raw.province;
+  text('schoolName', 'Asal sekolah', 3, 120);
   if (GRADES.indexOf(raw.grade) < 0) errors.grade = 'Pilih kelas';
   else v.grade = raw.grade;
   text('orgName', 'Nama organisasi', 2, 100);
-  if (POSITIONS.indexOf(raw.orgPosition) < 0) errors.orgPosition = 'Pilih jabatan';
-  else v.orgPosition = raw.orgPosition;
-  text('orgTerm', 'Masa jabatan', 4, 30);
+  text('orgPosition', 'Jabatan', 2, 100);
+  // Ukuran jaket opsional (kosong = belum memilih).
+  var jacket = raw.jacketSize === undefined || raw.jacketSize === null ? '' : raw.jacketSize;
+  if (jacket !== '' && JACKET_SIZES.indexOf(jacket) < 0) errors.jacketSize = 'Ukuran jaket tidak valid';
+  else v.jacketSize = jacket;
 
-  if (!isStr(raw.videoUrl)) errors.videoUrl = 'Tautan video wajib diisi';
-  else {
-    var videoUrl = raw.videoUrl.trim();
-    v.videoUrl = videoUrl;
-    if (!videoUrl) errors.videoUrl = 'Tautan video wajib diisi';
-    else if (videoUrl.length > VIDEO_URL_MAX) errors.videoUrl = 'Tautan video terlalu panjang';
-    else if (!DRIVE_LINK_RE.test(videoUrl)) errors.videoUrl = 'Gunakan tautan Google Drive (drive.google.com) ke video Anda';
+  function link(key, label, tail) {
+    if (!isStr(raw[key])) { errors[key] = label + ' wajib diisi'; return; }
+    var u = raw[key].trim();
+    v[key] = u;
+    if (!u) errors[key] = label + ' wajib diisi';
+    else if (u.length > VIDEO_URL_MAX) errors[key] = 'Tautan terlalu panjang';
+    else if (!VIDEO_LINK_RE.test(u)) errors[key] = 'Masukkan tautan (URL) yang valid, mis. ' + tail;
   }
+  link('videoUrl', 'Tautan video TikTok', 'https://…');
+  link('folderUrl', 'Tautan Google Drive pemberkasan', 'https://drive.google.com/…');
 
   if (raw.consent !== true) errors.consent = 'Anda perlu menyetujui pernyataan ini';
   return { values: v, errors: errors };
@@ -352,7 +327,7 @@ function base64ByteLength_(b64) {
 
 /** Batas total unggahan (byte mentah, sebelum base64). */
 function maxTotalUploadBytes_() {
-  return Math.max(0.5, Number(prop_('MAX_TOTAL_UPLOAD_MB', '9.5')) || 9.5) * MB;
+  return Math.max(0.5, Number(prop_('MAX_TOTAL_UPLOAD_MB', '11')) || 11) * MB;
 }
 
 /** Batas ukuran badan permintaan: total berkas dalam base64 (×4/3) + ruang untuk isian teks. */
@@ -385,38 +360,6 @@ function validateFiles_(rawFiles, errors) {
   return out;
 }
 
-// ───────────── reCAPTCHA v3 ─────────────
-function allowedHostnames_() {
-  var explicit = prop_('ALLOWED_HOSTNAMES').split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
-  if (explicit.length) return explicit;
-  var m = prop_('SITE_URL').match(/^https?:\/\/([^\/:]+)/i);
-  if (!m) return [];
-  var host = m[1].toLowerCase();
-  return [host, host.indexOf('www.') === 0 ? host.slice(4) : 'www.' + host];
-}
-
-function verifyRecaptcha_(token, action) {
-  if (prop_('RECAPTCHA_DISABLED').toLowerCase() === 'true') return;
-  var secret = prop_('RECAPTCHA_SECRET');
-  if (!secret) throw fail_('captcha_unconfigured', 'Pendaftaran belum dapat diproses (verifikasi keamanan belum dikonfigurasi). Hubungi panitia.');
-  if (typeof token !== 'string' || !token || token.length > 4096) throw fail_('captcha', 'Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.');
-  var body;
-  try {
-    var res = UrlFetchApp.fetch('https://www.google.com/recaptcha/api/siteverify', { method: 'post', payload: { secret: secret, response: token }, muteHttpExceptions: true });
-    body = JSON.parse(res.getContentText());
-  } catch (err) {
-    console.error('reCAPTCHA: ' + err);
-    throw fail_('captcha', 'Verifikasi keamanan belum berhasil. Coba lagi beberapa saat lagi.');
-  }
-  var minScore = Number(prop_('RECAPTCHA_MIN_SCORE', '0.5'));
-  var hosts = allowedHostnames_();
-  var hostOk = hosts.length === 0 || hosts.indexOf(String(body.hostname || '').toLowerCase()) >= 0;
-  if (!body.success || body.action !== action || !(Number(body.score) >= minScore) || !hostOk) {
-    console.warn('reCAPTCHA ditolak: ' + JSON.stringify({ success: body.success, action: body.action, score: body.score, hostname: body.hostname, errors: body['error-codes'] }));
-    throw fail_('captcha', 'Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.');
-  }
-}
-
 // ───────────── Sheet: baca/tulis baris ─────────────
 /** Sheet baru bawaan hanya 26 kolom × 1000 baris; pastikan cukup untuk 30 kolom dan baris yang akan ditulis. */
 function ensureGrid_(sh, minRows) {
@@ -434,12 +377,13 @@ function sheet_() {
 
 function blankRegistration_(id, v, nowIso) {
   return {
-    id: id, createdAt: nowIso, fullName: v.fullName, email: v.email, whatsapp: v.whatsapp, instagram: v.instagram,
-    schoolName: v.schoolName, city: v.city, province: v.province, region: PROVINCE_REGION[v.province] || '', grade: v.grade,
-    orgName: v.orgName, orgPosition: v.orgPosition, orgTerm: v.orgTerm, folderUrl: '', essayUrl: '', cvUrl: '', twibbonUrl: '',
+    id: id, createdAt: nowIso, fullName: v.fullName, email: v.email, whatsapp: v.whatsapp, instagram: '',
+    schoolName: v.schoolName, city: '', province: '', region: '', grade: v.grade,
+    orgName: v.orgName, orgPosition: v.orgPosition, orgTerm: '', folderUrl: v.folderUrl, essayUrl: '', cvUrl: '', twibbonUrl: '',
     emailVerified: false, verifiedAt: '', emailStatus: '', scoreEssay: null, scoreLeadership: null, scoreContribution: null,
-    totalScore: null, status: 'Menunggu Verifikasi Email', notes: '', reviewedBy: '', updatedAt: nowIso, decisionEmailSentAt: '',
-    videoUrl: v.videoUrl, paymentUrl: '', innovationUrl: ''
+    totalScore: null, status: 'Menunggu Review', notes: '', reviewedBy: '', updatedAt: nowIso, decisionEmailSentAt: '',
+    videoUrl: v.videoUrl, paymentUrl: '', innovationUrl: '', jacketSize: v.jacketSize,
+    motivationUrl: '', followIgUrl: '', followTiktokUrl: '', repostUrl: ''
   };
 }
 
@@ -472,7 +416,8 @@ function regFromRow_(row) {
     totalScore: computeTotal_(s1, s2, s3),
     status: STATUSES.indexOf(statusRaw) >= 0 ? statusRaw : 'Menunggu Review',
     notes: str_(o.notes), reviewedBy: str_(o.reviewedBy), updatedAt: str_(o.updatedAt) || str_(o.createdAt),
-    decisionEmailSentAt: str_(o.decisionEmailSentAt), videoUrl: str_(o.videoUrl), paymentUrl: str_(o.paymentUrl), innovationUrl: str_(o.innovationUrl)
+    decisionEmailSentAt: str_(o.decisionEmailSentAt), videoUrl: str_(o.videoUrl), paymentUrl: str_(o.paymentUrl), innovationUrl: str_(o.innovationUrl), jacketSize: str_(o.jacketSize),
+    motivationUrl: str_(o.motivationUrl), followIgUrl: str_(o.followIgUrl), followTiktokUrl: str_(o.followTiktokUrl), repostUrl: str_(o.repostUrl)
   };
 }
 
@@ -533,25 +478,6 @@ function panitiaToken_() {
   return t.length >= MIN_TOKEN_LENGTH ? t : null;
 }
 
-function createVerifyToken_(rid) {
-  var payload = b64uEncodeString_(JSON.stringify({ rid: rid, exp: Math.floor(nowMs_() / 1000) + VERIFY_TTL_SECONDS }));
-  return payload + '.' + hmac_('verify', payload, authSecret_());
-}
-
-function checkVerifyToken_(token) {
-  var parts = String(token || '').split('.');
-  if (parts.length !== 2 || !parts[0] || !parts[1]) return { ok: false, reason: 'invalid' };
-  if (!safeEqual_(parts[1], hmac_('verify', parts[0], authSecret_()))) return { ok: false, reason: 'invalid' };
-  try {
-    var data = JSON.parse(b64uDecodeToString_(parts[0]));
-    if (typeof data.rid !== 'string' || typeof data.exp !== 'number') return { ok: false, reason: 'invalid' };
-    if (data.exp * 1000 < nowMs_()) return { ok: false, reason: 'expired', rid: data.rid };
-    return { ok: true, rid: data.rid };
-  } catch (err) {
-    return { ok: false, reason: 'invalid' };
-  }
-}
-
 /** Kunci sesi = AUTH_SECRET + PANITIA_TOKEN: mengganti token otomatis membuat semua sesi lama tidak valid. */
 function sessionKey_() {
   var token = panitiaToken_();
@@ -610,13 +536,11 @@ function register_(p) {
   if (!isOpen_()) throw fail_('closed', 'Pendaftaran NFL 2026 sedang ditutup.');
 
   // Honeypot: bot mengisi kolom tersembunyi → pura-pura sukses agar tidak memicu percobaan ulang.
-  if (String(p.website || '').trim() !== '') return { id: 'NFL26-XXXXXX', email: '', whatsappGroupUrl: '', emailSent: false };
+  if (String(p.website || '').trim() !== '') return { id: 'NFL26-XXXXXX', email: '', whatsappGroupUrl: '' };
   var startedAt = Number(p.startedAt);
   if (!isFinite(startedAt) || nowMs_() - startedAt < MIN_FILL_MS) {
     throw fail_('too_fast', 'Formulir terkirim terlalu cepat. Periksa kembali isian Anda lalu kirim ulang.');
   }
-
-  verifyRecaptcha_(p.recaptchaToken, 'register');
 
   var checked = validateRegistration_(p);
   var errors = checked.errors;
@@ -662,96 +586,31 @@ function register_(p) {
     throw fail_('save_failed', 'Pendaftaran belum dapat disimpan. Coba lagi beberapa saat lagi.');
   }
 
-  // 3) Catat tautan berkas, lalu kirim email verifikasi (kegagalan email tidak menggagalkan pendaftaran).
-  var emailSent = false;
-  var emailStatus;
-  try {
-    sendVerificationEmail_(reg.email, reg.fullName, reg.id, verifyUrlFor_(reg.id));
-    emailSent = true;
-    emailStatus = 'Terkirim ' + nowIso_();
-  } catch (err) {
-    emailStatus = ('Gagal: ' + (err && err.message ? err.message : err)).slice(0, 200);
-    console.error('Email verifikasi gagal: ' + emailStatus);
-  }
+  // 3) Catat tautan berkas ke baris pendaftar.
   lockedRun_(function () {
     var sh = sheet_();
     var found = findRow_(sh, reg.id);
     if (!found) return;
     var next = found.reg;
-    next.folderUrl = assets.folderUrl;
-    next.essayUrl = assets.essayUrl;
-    next.cvUrl = assets.cvUrl;
-    next.twibbonUrl = assets.twibbonUrl;
-    next.paymentUrl = assets.paymentUrl;
-    next.innovationUrl = assets.innovationUrl;
-    next.emailStatus = emailStatus;
+    // folderUrl = tautan Drive pemberkasan buatan pendaftar (tidak ditimpa); berkas unggahan masing-masing punya kolom tautan.
+    FILE_KINDS.forEach(function (kind) { next[kind + 'Url'] = assets[kind + 'Url']; });
     writeRow_(sh, found.row, next);
     bumpRev_();
   });
-  return { id: reg.id, email: reg.email, whatsappGroupUrl: prop_('WHATSAPP_GROUP_URL').trim(), emailSent: emailSent };
+  return { id: reg.id, email: reg.email, whatsappGroupUrl: prop_('WHATSAPP_GROUP_URL').trim() };
 }
 
 function createAssets_(reg, files) {
   var root = DriveApp.getFolderById(prop_('ROOT_FOLDER_ID'));
   var safeName = String(reg.fullName || '').replace(/[\\\/:*?"<>|]/g, ' ').slice(0, 60);
   var folder = root.createFolder(reg.id + ' - ' + safeName);
-  var out = { folderUrl: folder.getUrl(), essayUrl: '', cvUrl: '', twibbonUrl: '', paymentUrl: '', innovationUrl: '' };
+  var out = {};
+  FILE_KINDS.forEach(function (kind) { out[kind + 'Url'] = ''; });
   files.forEach(function (f) {
     var name = reg.id + ' - ' + FILE_RULES[f.kind].fileLabel + ' - ' + safeName + '.' + (EXT_BY_MIME[f.mime] || 'bin');
     out[f.kind + 'Url'] = folder.createFile(Utilities.newBlob(f.bytes, f.mime, name)).getUrl();
   });
   return out;
-}
-
-function verifyUrlFor_(rid) {
-  var site = prop_('SITE_URL').trim().replace(/\/+$/, '');
-  if (!/^https?:\/\//i.test(site)) throw new Error('SITE_URL belum diatur');
-  return site + '/verifikasi/?token=' + encodeURIComponent(createVerifyToken_(rid));
-}
-
-function verifyEmail_(p) {
-  var check = checkVerifyToken_(p.token);
-  if (!check.ok) throw fail_(check.reason, check.reason === 'expired' ? 'Tautan verifikasi sudah kedaluwarsa.' : 'Tautan verifikasi tidak valid.', { status: check.reason });
-  return lockedRun_(function () {
-    var sh = sheet_();
-    var found = findRow_(sh, check.rid);
-    if (!found) throw fail_('invalid', 'Tautan verifikasi tidak valid.', { status: 'invalid' });
-    var reg = found.reg;
-    var first = reg.fullName.split(' ')[0];
-    if (reg.emailVerified) return { status: 'already', name: first };
-    var now = nowIso_();
-    reg.emailVerified = true;
-    reg.verifiedAt = now;
-    if (reg.status === 'Menunggu Verifikasi Email') reg.status = 'Menunggu Review';
-    reg.updatedAt = now;
-    writeRow_(sh, found.row, reg);
-    bumpRev_();
-    return { status: 'verified', name: first };
-  });
-}
-
-var GENERIC_RESEND = { ok: true, message: 'Jika email tersebut terdaftar dan belum terverifikasi, tautan verifikasi baru sudah dikirim.' };
-
-function resendVerificationPublic_(p) {
-  var email = typeof p.email === 'string' ? p.email.trim().toLowerCase() : '';
-  if (!email || email.length > 160 || !EMAIL_RE.test(email)) throw fail_('validation', 'Email tidak valid');
-  var cache = CacheService.getScriptCache();
-  var key = 'resend_' + b64uEncodeBytes_(sha256_(email));
-  if (cache.get(key)) throw fail_('rate', 'Terlalu sering. Tunggu beberapa menit sebelum mencoba lagi.');
-  cache.put(key, '1', RESEND_COOLDOWN_SECONDS);
-  var allowed = lockedRun_(function () { return dailyCount_('RESEND', 200); });
-  if (!allowed) throw fail_('rate', 'Terlalu sering. Tunggu beberapa menit sebelum mencoba lagi.');
-  try {
-    var found = lockedRun_(function () { return (readAll_(sheet_()).filter(function (x) { return x.reg.email === email; })[0]) || null; });
-    if (found && !found.reg.emailVerified) {
-      sendVerificationEmail_(found.reg.email, found.reg.fullName, found.reg.id, verifyUrlFor_(found.reg.id));
-      setField_(found.reg.id, 'emailStatus', 'Terkirim ulang ' + nowIso_());
-    }
-  } catch (err) {
-    console.error('resend gagal: ' + err);
-  }
-  // Respons selalu sama agar tidak membocorkan email mana yang terdaftar.
-  return GENERIC_RESEND;
 }
 
 function setField_(id, key, value) {
@@ -871,20 +730,6 @@ function getFile_(p) {
   return { mime: mime, filename: blob.getName(), base64: Utilities.base64Encode(bytes) };
 }
 
-function resendToRegistrant_(p, session) {
-  var id = requireId_(p);
-  var found = findRow_(sheet_(), id);
-  if (!found) throw fail_('not_found', 'Pendaftar tidak ditemukan');
-  if (found.reg.emailVerified) throw fail_('conflict_state', 'Email sudah terverifikasi.');
-  try {
-    sendVerificationEmail_(found.reg.email, found.reg.fullName, found.reg.id, verifyUrlFor_(found.reg.id));
-  } catch (err) {
-    throw fail_('email_failed', 'Email gagal dikirim: ' + (err && err.message ? err.message : err));
-  }
-  setField_(id, 'emailStatus', 'Terkirim ulang ' + nowIso_() + ' oleh ' + session.name);
-  return { sent: true };
-}
-
 function sendDecision_(p) {
   var id = requireId_(p);
   var found = findRow_(sheet_(), id);
@@ -922,19 +767,6 @@ function layout_(heading, innerHtml, ctaLabel, ctaUrl, noteHtml) {
     '<div style="padding:28px;font-size:15px;line-height:1.65">' + innerHtml + cta + (noteHtml || '') + '</div>' +
     '<div style="padding:16px 28px;background:#032d22;color:#fff5db;font-size:12px">Berakar pada daerah, bergerak untuk Indonesia.<br>Serikat Mahasiswa UGM</div>' +
     '</div></div>';
-}
-
-function sendVerificationEmail_(to, name, registrationId, verifyUrl) {
-  var site = prop_('SITE_URL').trim().replace(/\/+$/, '');
-  if (!site || String(verifyUrl).indexOf(site + '/') !== 0) throw new Error('Tautan verifikasi tidak berasal dari SITE_URL');
-  var html = layout_('Verifikasi email pendaftaran',
-    '<p>Halo <strong>' + esc_(name) + '</strong>,</p>' +
-    '<p>Terima kasih telah mendaftar Nusantara Future Leaders 2026. Berkas Anda sudah kami terima dengan ID pendaftaran <strong>' + esc_(registrationId) + '</strong>.</p>' +
-    '<p>Satu langkah lagi: verifikasi alamat email ini agar pendaftaran Anda dapat diproses panitia. Tautan berlaku <strong>48 jam</strong>.</p>',
-    'Verifikasi Email', verifyUrl,
-    '<p style="font-size:12px;color:#66776b;word-break:break-all">Tombol tidak berfungsi? Salin tautan ini ke browser:<br>' + esc_(verifyUrl) + '</p>');
-  var plain = 'Halo ' + name + ',\n\nTerima kasih telah mendaftar NFL 2026 (ID ' + registrationId + ').\nVerifikasi email Anda (berlaku 48 jam):\n' + verifyUrl + '\n\nJika Anda tidak merasa mendaftar, abaikan email ini.';
-  sendMail_(to, 'Verifikasi email pendaftaran NFL 2026 (' + registrationId + ')', plain, html);
 }
 
 function sendDecisionEmail_(to, name, id, decision) {
@@ -998,7 +830,7 @@ function setupSheet() {
     if (pr.getDescription() === 'Diisi otomatis oleh website') pr.remove();
   });
   sh.getRange(2, 1, max, colIndex_('emailStatus')).protect().setDescription('Diisi otomatis oleh website').setWarningOnly(true);
-  sh.getRange(2, colIndex_('videoUrl'), max, 2).protect().setDescription('Diisi otomatis oleh website').setWarningOnly(true);
+  sh.getRange(2, colIndex_('videoUrl'), max, colIndex_('repostUrl') - colIndex_('videoUrl') + 1).protect().setDescription('Diisi otomatis oleh website').setWarningOnly(true);
 
   sh.setColumnWidths(1, headers.length, 150);
   sh.setColumnWidth(colIndex_('notes'), 360);
@@ -1056,9 +888,6 @@ function checkSetup() {
   if (prop_('AUTH_SECRET').length < 16) problems.push('AUTH_SECRET belum ada/terlalu pendek (jalankan "Buat rahasia acak").');
   if (!panitiaToken_()) problems.push('PANITIA_TOKEN belum ada/kurang dari ' + MIN_TOKEN_LENGTH + ' karakter (portal tertutup).');
   try { DriveApp.getFolderById(prop_('ROOT_FOLDER_ID')).getName(); } catch (err) { problems.push('ROOT_FOLDER_ID kosong atau folder tidak dapat diakses.'); }
-  if (!/^https:\/\//.test(prop_('SITE_URL'))) problems.push('SITE_URL harus berawalan https://');
-  if (!prop_('RECAPTCHA_SECRET') && prop_('RECAPTCHA_DISABLED').toLowerCase() !== 'true') problems.push('RECAPTCHA_SECRET belum diisi (pendaftaran akan ditolak).');
-  if (prop_('RECAPTCHA_DISABLED').toLowerCase() === 'true') problems.push('PERINGATAN: RECAPTCHA_DISABLED=true. Matikan sebelum publik.');
   var msg = (problems.length ? 'Perlu diperbaiki:\n- ' + problems.join('\n- ') : 'Semua pengaturan wajib sudah terisi.') +
     '\n\nSisa kuota email hari ini: ' + MailApp.getRemainingDailyQuota() + '\nPendaftaran: ' + (isOpen_() ? 'DIBUKA' : 'DITUTUP');
   try { SpreadsheetApp.getUi().alert(msg); } catch (err) { console.log(msg); }

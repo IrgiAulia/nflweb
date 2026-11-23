@@ -48,7 +48,6 @@ export function ScorePanel({ reg, expectedUpdatedAt, draft, dirty, saving, remot
             </span>
           </div>
         )}
-        {!reg.emailVerified && <p className="pt-note">Email pendaftar belum terverifikasi. Penilaian tetap bisa diisi, tetapi pastikan pendaftar sudah memverifikasi sebelum diputuskan.</p>}
 
         {SCORE_CRITERIA.map((c) => (
           <fieldset className="pt-score" key={c.key}>

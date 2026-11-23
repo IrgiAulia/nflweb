@@ -11,18 +11,6 @@ export function SiteFooter() {
           <Link href="/" aria-label="Kembali ke beranda">
             <Image className="footer-logo" src="/logo-nfl.png" width={503} height={153} alt="Nusantara Future Leaders" />
           </Link>
-          <p>
-            Berakar pada daerah,
-            <br />
-            bergerak untuk Indonesia.
-          </p>
-          <Image
-            className="footer-institutions"
-            src="/header-logos.png"
-            width={2048}
-            height={214}
-            alt="Logo Universitas Gadjah Mada, SEMA UGM, Departemen Hubungan Luar, dan Nusantara Future Leaders"
-          />
         </div>
         <div className="footer-links">
           <h3>Jelajahi</h3>

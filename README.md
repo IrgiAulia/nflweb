@@ -3,7 +3,7 @@
 Website resmi NFL 2026: **Next.js 16 + TypeScript** yang di-*export* menjadi **situs statis** untuk **GitHub Pages** (`nflugm.com`), tanpa server Node.js. Pendaftaran, verifikasi email, dan portal panitia dilayani satu skrip **Google Apps Script** yang terikat ke Google Spreadsheet.
 
 - Rencana produk: [`docs/PRD.md`](docs/PRD.md)
-- Setup Google (Spreadsheet, Apps Script, reCAPTCHA): [`docs/SETUP-GOOGLE.md`](docs/SETUP-GOOGLE.md)
+- Setup Google (Spreadsheet, Apps Script): [`docs/SETUP-GOOGLE.md`](docs/SETUP-GOOGLE.md)
 - Deploy, cutover, domain, HTTPS: [`docs/DEPLOY-GITHUB-PAGES.md`](docs/DEPLOY-GITHUB-PAGES.md)
 
 ## Halaman
@@ -34,13 +34,13 @@ Token portal untuk mock: `panitia-token-0123456789abcdef`. Email yang "terkirim"
 | `npm run build` | Build statis → folder `out/` |
 | `npm run lint` · `npm run typecheck` | ESLint · TypeScript (strict) |
 | `npm test` | Uji unit + uji `Code.gs` asli di sandbox (`tests/gas`) |
-| `npm run e2e` | Uji browser Chromium terhadap `out/` + mock Apps Script (build dengan `NEXT_PUBLIC_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec NEXT_PUBLIC_RECAPTCHA_SITE_KEY=e2e-site-key`; butuh paket `playwright`) |
+| `npm run e2e` | Uji browser Chromium terhadap `out/` + mock Apps Script (build dengan `NEXT_PUBLIC_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec`; butuh paket `playwright`) |
 
 ## Arsitektur singkat
 
 ```text
 Browser ─► GitHub Pages (out/, HTTPS otomatis)
-   └────► Apps Script Web App ─► Spreadsheet · Drive · MailApp · reCAPTCHA
+   └────► Apps Script Web App ─► Spreadsheet · Drive · MailApp
 ```
 
 Semua rahasia ada di *Script properties* Apps Script; situs statis hanya memuat nilai publik (`NEXT_PUBLIC_*`). Detail dan batasan (tanpa IP pengunjung, CSP lewat `<meta>`, dll.) ada di PRD bagian 7 dan 9.
@@ -57,7 +57,7 @@ src/
 ├── components/     home · program · register · panitia · motion
 ├── content/site.ts Seluruh konten yang bisa diedit
 └── lib/
-    ├── client/     api.ts (satu-satunya pintu ke Apps Script), session, reCAPTCHA, status pendaftaran
+    ├── client/     api.ts (satu-satunya pintu ke Apps Script), session, status pendaftaran
     ├── registration/  skema zod (validasi di browser), aturan berkas, tipe
     └── csp.ts      Content-Security-Policy untuk <meta>
 apps-script/        Code.gs + appsscript.json (ditempel ke Spreadsheet)

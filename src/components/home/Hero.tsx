@@ -115,7 +115,7 @@ export function Hero() {
             ))}
           </h1>
           <m.p data-m="" className="hero-subtitle" {...fade(0.6)}>
-            Berakar pada daerah, bergerak untuk Indonesia.
+            Mengakar pada Budaya, Bergerak untuk Nusantara.
           </m.p>
           <m.div data-m="" className="hero-actions" {...fade(0.72)}>
             <Link className="button" href={registerHref}>

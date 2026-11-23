@@ -30,18 +30,22 @@ export function RegistrationSection() {
           </div>
           <ol className="step-list">
             <li>
-              <strong>Isi formulir</strong> dan lampirkan tautan video Google Drive.
+              <strong>Isi formulir</strong> dan lampirkan tautan video TikTok serta Google Drive pemberkasan.
             </li>
             <li>
-              <strong>Bayar</strong> biaya pendaftaran {paymentInfo.fee} lalu <strong>unggah</strong> esai motivasi dan esai inovasi (PDF), CV (PDF), bukti twibbon, dan bukti pembayaran.
-            </li>
-            <li>
-              <strong>Verifikasi email</strong> lewat tautan yang kami kirim otomatis.
+              <strong>Bayar</strong> biaya pendaftaran {paymentInfo.fee} lalu <strong>unggah</strong> esai, CV, dan Motivation Letter (PDF), bukti media sosial, dan bukti pembayaran.
             </li>
             <li>
               <strong>Tunggu screening</strong> dan pengumuman dari panitia.
             </li>
           </ol>
+          <p className="register-note">NFL terbuka untuk yang sedang menjabat maupun tidak sedang menjabat.</p>
+          <p className="register-note">
+            Sebelum mendaftar, mohon mencermati guidebook melalui tautan berikut:{' '}
+            <a href="http://bit.ly/GuidebookNFL2026" target="_blank" rel="noopener noreferrer">
+              http://bit.ly/GuidebookNFL2026
+            </a>
+          </p>
         </Reveal>
 
         {/* Pembungkus Reveal tetap sama di semua status agar animasi masuk tidak hilang saat isinya berganti. */}

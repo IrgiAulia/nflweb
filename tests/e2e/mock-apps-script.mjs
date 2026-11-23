@@ -11,7 +11,7 @@ import http from 'node:http';
 const { createGas, validPayload } = await import('../gas/harness.ts');
 
 const PORT = Number(process.env.PORT || 8787);
-let gas = createGas({ props: { RECAPTCHA_DISABLED: '' } });
+let gas = createGas();
 let offset = 0; // geser waktu (mis. lewati batas sesi 8 jam / jeda minimal pengisian)
 let down = false;
 const results = new Map();
@@ -57,7 +57,7 @@ http.createServer(async (req, res) => {
       return;
     }
     if (url.pathname === '/__reset') {
-      gas = createGas({ props: { RECAPTCHA_DISABLED: '' } });
+      gas = createGas();
       offset = 0;
       down = false;
       res.writeHead(200, cors).end('ok');
@@ -74,7 +74,7 @@ http.createServer(async (req, res) => {
       const failed = [];
       names.forEach((fullName, i) => {
         const slug = fullName.toLowerCase().replace(/[^a-z]+/g, '.');
-        const out = gas.call('register', validPayload(gas, { fullName, email: `${slug}${i}@example.com`, whatsapp: `08123450${String(i).padStart(4, '0')}`, schoolName: `SMA Negeri ${i + 2} Contoh`, province: 'Jawa Barat', city: 'Bandung' }));
+        const out = gas.call('register', validPayload(gas, { fullName, email: `${slug}${i}@example.com`, whatsapp: `08123450${String(i).padStart(4, '0')}`, schoolName: `SMA Negeri ${i + 2} Contoh`}));
         if (!out.ok) failed.push(out);
       });
       res.writeHead(failed.length ? 500 : 200, cors).end(JSON.stringify({ failed }));
