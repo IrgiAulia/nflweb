@@ -96,6 +96,7 @@ h1, h2, h3, p { margin-top: 0; }
 .button-light { background: var(--surface); color: var(--forest-dark); }
 .button-light:hover { background: #fff; box-shadow: 0 10px 28px -10px rgba(255, 255, 255, 0.45); }
 .button-sm { min-height: 40px; padding: 0 18px; font-size: 0.86rem; }
+.button.is-closed { opacity: 0.55; cursor: not-allowed; box-shadow: none; transform: none; pointer-events: none; }
 .button[disabled] { opacity: 0.55; cursor: progress; box-shadow: none; transform: none; }
 .text-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.82rem; font-weight: 500; letter-spacing: 0.04em; transition: border-color 0.2s; }
 .text-link:hover { border-color: var(--brand); }

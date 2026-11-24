@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { registrationClosed } from '@/content/site';
 import { getConfig } from '@/lib/client/api';
 
 export interface RegistrationState {
@@ -11,7 +12,9 @@ export interface RegistrationState {
   whatsappGroupUrl: string;
 }
 
-const INITIAL: RegistrationState = { phase: 'loading', open: true, deadlineLabel: '', whatsappGroupUrl: '' };
+const INITIAL: RegistrationState = registrationClosed
+  ? { phase: 'ready', open: false, deadlineLabel: '', whatsappGroupUrl: '' }
+  : { phase: 'loading', open: true, deadlineLabel: '', whatsappGroupUrl: '' };
 
 let inflight: Promise<RegistrationState> | null = null;
 
@@ -37,6 +40,7 @@ function fetchState(): Promise<RegistrationState> {
 export function useRegistrationState(): RegistrationState {
   const [state, setState] = useState<RegistrationState>(INITIAL);
   useEffect(() => {
+    if (registrationClosed) return; // ditutup dari sisi situs: tak perlu menanyakan Apps Script
     let alive = true;
     void fetchState().then((s) => alive && setState(s));
     return () => {

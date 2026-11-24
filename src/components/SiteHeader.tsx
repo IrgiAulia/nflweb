@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence, m, useMotionValueEvent, useScroll } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { nav, registerHref } from '@/content/site';
+import { nav, registerClosedLabel, registerHref, registrationClosed } from '@/content/site';
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -32,9 +32,15 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="header-cta">
-          <Link className="button button-gold button-sm" href={registerHref}>
-            Daftar <span aria-hidden="true">↗</span>
-          </Link>
+          {registrationClosed ? (
+            <span className="button button-gold button-sm is-closed" aria-disabled="true">
+              {registerClosedLabel}
+            </span>
+          ) : (
+            <Link className="button button-gold button-sm" href={registerHref}>
+              Daftar <span aria-hidden="true">↗</span>
+            </Link>
+          )}
           <button
             className="menu-toggle"
             type="button"
@@ -65,9 +71,15 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
-              <Link className="button button-gold" href={registerHref} onClick={() => setOpen(false)}>
-                Daftar <span aria-hidden="true">↗</span>
-              </Link>
+              {registrationClosed ? (
+                <span className="button button-gold is-closed" aria-disabled="true">
+                  {registerClosedLabel}
+                </span>
+              ) : (
+                <Link className="button button-gold" href={registerHref} onClick={() => setOpen(false)}>
+                  Daftar <span aria-hidden="true">↗</span>
+                </Link>
+              )}
             </m.nav>
           )}
         </AnimatePresence>

@@ -6,7 +6,7 @@ import { m, useMotionValue, useScroll, useSpring, useTransform, type MotionStyle
 import { useRef, type CSSProperties } from 'react';
 import { CountUp } from '@/components/motion/CountUp';
 import { EASE } from '@/components/motion/Reveal';
-import { docLabel, registerHref } from '@/content/site';
+import { docLabel, registerClosedLabel, registerHref, registrationClosed } from '@/content/site';
 
 const LINES = ['Nusantara', 'Future', 'Leaders'];
 
@@ -118,9 +118,15 @@ export function Hero() {
             Mengakar pada Budaya, Bergerak untuk Nusantara.
           </m.p>
           <m.div data-m="" className="hero-actions" {...fade(0.72)}>
-            <Link className="button" href={registerHref}>
-              Daftar Sekarang <span aria-hidden="true">↗</span>
-            </Link>
+            {registrationClosed ? (
+              <span className="button is-closed" aria-disabled="true">
+                {registerClosedLabel}
+              </span>
+            ) : (
+              <Link className="button" href={registerHref}>
+                Daftar Sekarang <span aria-hidden="true">↗</span>
+              </Link>
+            )}
             <Link className="button button-outline" href="/#tentang">
               Jelajahi NFL <span aria-hidden="true">↓</span>
             </Link>

@@ -29,6 +29,10 @@ export const paymentInfo = {
 export const programPath = '/nfl-2026';
 export const registerHref = `${programPath}#register`;
 
+/** Saklar tutup pendaftaran dari sisi situs: true = formulir disembunyikan dan semua tombol "Daftar" dinonaktifkan, tanpa menunggu Apps Script. */
+export const registrationClosed = true;
+export const registerClosedLabel = 'Pendaftaran Ditutup';
+
 export const nav = [
   { label: 'Tentang', href: '/#tentang' },
   { label: 'Isu', href: '/#isu' },
@@ -189,7 +193,7 @@ export const faq = [
   },
   {
     q: 'Bagaimana cara mendaftar NFL 2026?',
-    a: 'Isi formulir pada bagian Pendaftaran di halaman ini, lampirkan tautan video TikTok dan Google Drive pemberkasan, serta unggah esai, CV, Motivation Letter (PDF), bukti media sosial, dan bukti pembayaran. Sebelum mendaftar, mohon mencermati guidebook di http://bit.ly/GuidebookNFL2026.',
+    a: 'Pendaftaran NFL 2026 sudah ditutup. Ketentuan sebelumnya: isi formulir pada bagian Pendaftaran di halaman ini, lampirkan tautan video TikTok dan Google Drive pemberkasan, serta unggah esai, CV, Motivation Letter (PDF), bukti media sosial, dan bukti pembayaran. Sebelum mendaftar, mohon mencermati guidebook di http://bit.ly/GuidebookNFL2026.',
   },
   {
     q: 'Berkas apa saja yang harus saya kumpulkan?',
