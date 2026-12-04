@@ -302,13 +302,22 @@
 .gugus-detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .gugus-detail-card { padding: clamp(24px, 3vw, 32px); scroll-margin-top: calc(var(--header-h) + 24px); transition: border-color 0.25s, box-shadow 0.25s; }
 .gugus-detail-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-lg); }
-.gugus-detail-card:last-child { grid-column: 1 / -1; }
+.gugus-detail-card:last-child { grid-column: 1 / -1; width: calc((100% - 16px) / 2); justify-self: center; }
 .gugus-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .gugus-detail-top .phase-marker { width: 44px; height: 44px; background: var(--brand-soft); border-color: transparent; color: var(--brand); box-shadow: none; font-size: 0.85rem; }
 .gugus-issue-pill { padding: 5px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--gold-soft); color: var(--gold-ink); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.03em; }
 .gugus-detail-card h2 { margin: 0 0 10px; color: var(--ink); font-size: clamp(1.25rem, 2.2vw, 1.55rem); font-weight: 600; letter-spacing: -0.02em; }
 .gugus-detail-card p { margin: 0; color: var(--ink-soft); font-size: 0.94rem; line-height: 1.65; }
+.gugus-detail-card .gugus-guides-label { margin: clamp(22px, 3vw, 30px) 0 10px; padding-top: clamp(18px, 2.4vw, 24px); border-top: 1px solid var(--line-soft); color: var(--ink); font-size: 0.9rem; font-weight: 600; text-align: left; }
+.gugus-guides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 2vw, 24px); margin-top: 0; padding-top: 0; }
+.gugus-guide { min-width: 0; margin: 0; }
+.gugus-guide-frame { position: relative; width: 100%; max-width: 235px; aspect-ratio: 1597 / 2112; margin: 0 auto 10px; }
+.gugus-guide-background, .gugus-guide-photo { object-fit: contain; }
+.gugus-guide-background { z-index: 0; }
+.gugus-guide-photo { z-index: 1; }
+.gugus-guide figcaption { color: var(--ink); font-size: 0.84rem; font-weight: 600; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .gugus-card { padding: 18px 16px 20px; }
   .gugus-detail-grid { grid-template-columns: 1fr; }
+  .gugus-detail-card:last-child { width: 100%; }
 }
