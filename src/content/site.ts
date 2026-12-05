@@ -63,9 +63,12 @@ export const issues = [
   { title: 'Ekonomi' },
 ];
 
+/** Lima gugus; `tone` = warna palet tiap gugus, `banner` = poster resmi dari Figma "NFL - RESMI". */
 export const gugusList = [
   {
     slug: 'mosolaki',
+    tone: 'navy',
+    banner: '/gugus/banner/mosolaki.jpg',
     name: 'MOSOLAKI',
     issue: 'Teknologi',
     description:
@@ -77,6 +80,8 @@ export const gugusList = [
   },
   {
     slug: 'tonaas',
+    tone: 'magenta',
+    banner: '/gugus/banner/tonaas.jpg',
     name: 'TONAAS',
     issue: 'Sosial Budaya',
     description:
@@ -88,6 +93,8 @@ export const gugusList = [
   },
   {
     slug: 'pangarsa',
+    tone: 'gold',
+    banner: '/gugus/banner/pangarsa.jpg',
     name: 'PANGARSA',
     issue: 'Pendidikan',
     description:
@@ -99,6 +106,8 @@ export const gugusList = [
   },
   {
     slug: 'datuk',
+    tone: 'forest',
+    banner: '/gugus/banner/datuk.jpg',
     name: 'DATUK',
     issue: 'Lingkungan',
     description:
@@ -110,6 +119,8 @@ export const gugusList = [
   },
   {
     slug: 'damang',
+    tone: 'orange',
+    banner: '/gugus/banner/damang.jpg',
     name: 'DAMANG',
     issue: 'Ekonomi',
     description:
@@ -279,4 +290,10 @@ export const gallery = [
   { src: '/gambar-3.jpeg', alt: 'Dokumentasi NFL 2025: suasana kegiatan di ruang acara', caption: 'Merayakan ide dan keberagaman' },
   { src: '/gambar-5.jpeg', alt: 'Dokumentasi NFL 2025: suasana pembelajaran di dalam kelas', caption: 'Membawa pulang pengalaman dan inspirasi' },
 ];
+
+/**
+ * Latar slideshow hero: foto dokumentasi yang sama dengan `gallery`, diperkecil ke lebar 1920px
+ * (public/hero/slide-*.jpg) agar ringan. Urutan = urutan tayang.
+ */
+export const heroSlides = gallery.map((g, i) => ({ ...g, src: `/hero/slide-${i + 1}.jpg` }));
 
