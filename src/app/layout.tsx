@@ -31,7 +31,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${poppins.variable} ${heroFont.variable}`}>
+    <html lang="id" className={`${poppins.variable} ${heroFont.variable}`} suppressHydrationWarning>
       <head>
         {/* GitHub Pages tidak bisa mengirim header HTTP, jadi CSP dipasang lewat <meta> (frame-ancestors tidak berlaku di meta). Dilewati saat `next dev`. */}
         {CSP && <meta httpEquiv="Content-Security-Policy" content={CSP} />}

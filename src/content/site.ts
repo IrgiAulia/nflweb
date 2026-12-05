@@ -27,6 +27,8 @@ export const paymentInfo = {
 };
 
 export const programPath = '/nfl-2026';
+export const activitiesPath = '/aktivitas';
+export const gugusPath = '/aktivitas/gugus';
 export const registerHref = `${programPath}#register`;
 
 /** Saklar tutup pendaftaran dari sisi situs: true = formulir disembunyikan dan semua tombol "Daftar" dinonaktifkan, tanpa menunggu Apps Script. */
@@ -35,8 +37,8 @@ export const registerClosedLabel = 'Pendaftaran Ditutup';
 
 export const nav = [
   { label: 'Tentang', href: '/#tentang' },
-  { label: 'Isu', href: '/#isu' },
   { label: 'Program', href: '/#program' },
+  { label: 'Aktivitas', href: activitiesPath },
   { label: 'FAQ', href: `${programPath}#faq` },
 ];
 
@@ -59,6 +61,64 @@ export const issues = [
   { title: 'Sosial Budaya' },
   { title: 'Teknologi' },
   { title: 'Ekonomi' },
+];
+
+export const gugusList = [
+  {
+    slug: 'mosolaki',
+    name: 'MOSOLAKI',
+    issue: 'Teknologi',
+    description:
+      'Terinspirasi dari pemimpin adat masyarakat Lio yang dikenal akan kebijaksanaan dan tanggung jawabnya. Mosolaki melambangkan semangat inovasi, keberanian menghadapi perubahan, serta pemanfaatan teknologi untuk kemajuan masyarakat.',
+    guides: [
+      { name: 'Rahma Mulyadi', photo: '/gugus/pemandu-optimized/Mosalaki/Rahma%20Mulyadi.svg' },
+      { name: 'Brenda Dwi Artika', photo: '/gugus/pemandu-optimized/Mosalaki/Brenda%20Dwi%20Artika.svg' },
+    ],
+  },
+  {
+    slug: 'tonaas',
+    name: 'TONAAS',
+    issue: 'Sosial Budaya',
+    description:
+      'Berasal dari tradisi masyarakat Minahasa, Tonaas merepresentasikan sosok pemimpin yang berwibawa dan bijaksana. Filosofinya mencerminkan semangat menjaga identitas budaya, merawat keberagaman, dan memperkuat persatuan.',
+    guides: [
+      { name: 'Hasya Irdina Putri', photo: '/gugus/pemandu-optimized/Tonaas/Hasya%20Irdina%20Putri.svg' },
+      { name: 'Rela Fami Safila', photo: '/gugus/pemandu-optimized/Tonaas/Rela%20Fami%20Safila.svg' },
+    ],
+  },
+  {
+    slug: 'pangarsa',
+    name: 'PANGARSA',
+    issue: 'Pendidikan',
+    description:
+      'Dalam bahasa Jawa, Pangarsa berarti pemimpin. Nama ini melambangkan sosok yang mampu menjadi teladan dan memberikan arah, sebagaimana pendidikan menjadi fondasi dalam membentuk generasi berpengetahuan dan berkarakter.',
+    guides: [
+      { name: 'Nazhira Aisyah Kylanervillea', photo: '/gugus/pemandu-optimized/Pangarsa/Nazhira%20Aisyah%20Kylanervillea.svg' },
+      { name: 'Laurel Althea Buluara', photo: '/gugus/pemandu-optimized/Pangarsa/Laurel%20Althea%20Buluara.svg' },
+    ],
+  },
+  {
+    slug: 'datuk',
+    name: 'DATUK',
+    issue: 'Lingkungan',
+    description:
+      'Terinspirasi dari gelar pemimpin adat Minangkabau yang bertanggung jawab terhadap masyarakatnya. Datuk mencerminkan kepedulian, tanggung jawab, dan komitmen dalam menjaga kelestarian alam bagi generasi mendatang.',
+    guides: [
+      { name: 'Moh. Galih Satria Permadi', photo: '/gugus/pemandu-optimized/Datuk/Moh.%20Galih%20Satria%20Permadi.svg' },
+      { name: 'Maya Dwi Hapsari', photo: '/gugus/pemandu-optimized/Datuk/Maya%20Dwi%20Hapsari.svg' },
+    ],
+  },
+  {
+    slug: 'damang',
+    name: 'DAMANG',
+    issue: 'Ekonomi',
+    description:
+      'Berasal dari tradisi masyarakat Dayak, Damang merupakan pemimpin adat yang menjunjung keadilan dan keseimbangan. Filosofinya merepresentasikan semangat membangun kemandirian ekonomi dan kesejahteraan yang inklusif bagi masyarakat.',
+    guides: [
+      { name: 'Sofie Alma Kusumadewi', photo: '/gugus/pemandu-optimized/Damang/Sofie%20Alma%20Kusumadewi.svg' },
+      { name: 'Achmad Rasya Miftahhudin', photo: '/gugus/pemandu-optimized/Damang/Achmad%20Rasya%20Miftahhudin.svg' },
+    ],
+  },
 ];
 
 export const benefits = ['Penginapan', 'Konsumsi', 'Transportasi', 'Training Kit', 'Merchandise', 'Sertifikat'];

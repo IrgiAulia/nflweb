@@ -124,7 +124,8 @@
 .deck-card h3 { position: relative; margin: 0 0 12px; color: var(--ink); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; letter-spacing: -0.03em; }
 .deck-card p { position: relative; max-width: 460px; margin: 0 0 22px; color: var(--muted); }
 .activity-chips { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
-.activity-chips span { padding: 7px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--bg); color: var(--ink-soft); font-size: 0.8rem; font-weight: 500; }
+.activity-chips span, .activity-chips a { padding: 7px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--bg); color: var(--ink-soft); font-size: 0.8rem; font-weight: 500; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+.activity-chips a:hover, .activity-chips a:focus-visible { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
 
 /* ---------- Benefit (blok gelap) ---------- */
 .benefits-panel { position: relative; isolation: isolate; overflow: hidden; width: min(1200px, calc(100% - 32px)); margin: 0 auto; padding: clamp(32px, 6vw, 72px); border-radius: var(--r-xl); background: var(--forest); color: #fff; }
@@ -282,3 +283,41 @@
 
 .register-note { margin: 18px 0 0; color: var(--muted); font-size: 0.95rem; line-height: 1.6; }
 .register-note a { color: var(--brand); font-weight: 600; word-break: break-all; }
+
+/* ---------- Halaman Aktivitas & Gugus ---------- */
+.activities-top { padding: clamp(36px, 5vw, 56px) 0 clamp(64px, 9vw, 112px); }
+.activities-header { margin-bottom: clamp(24px, 3vw, 36px); text-align: left; }
+.activities-page-title { font-size: clamp(2rem, 4vw, 3.1rem); text-align: left; }
+.gugus-card { padding: 22px 24px 24px; }
+.gugus-card-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.gugus-card-head h2 { margin: 0; color: var(--ink); font-size: clamp(1.05rem, 2vw, 1.25rem); font-weight: 600; letter-spacing: -0.02em; }
+.gugus-arrow-btn { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border: 1px solid var(--brand); border-radius: 50%; background: var(--brand); color: #fff; font-size: 1.05rem; line-height: 1; transition: background 0.2s, border-color 0.2s, transform 0.25s var(--ease); }
+.gugus-arrow-btn:hover, .gugus-arrow-btn:focus-visible { border-color: var(--forest-deep); background: var(--forest-deep); transform: translateX(2px); }
+
+.gugus-page { padding: clamp(36px, 6vw, 72px) 0 clamp(64px, 8vw, 96px); }
+.gugus-page-header { max-width: 720px; margin-bottom: clamp(28px, 4vw, 44px); }
+.gugus-back-link { margin-bottom: 22px; }
+.gugus-back-link:hover span { transform: translateX(-4px); }
+.gugus-page-intro { max-width: 600px; margin: 16px 0 0; color: var(--muted); font-size: 1rem; }
+.gugus-detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.gugus-detail-card { padding: clamp(24px, 3vw, 32px); scroll-margin-top: calc(var(--header-h) + 24px); transition: border-color 0.25s, box-shadow 0.25s; }
+.gugus-detail-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-lg); }
+.gugus-detail-card:last-child { grid-column: 1 / -1; width: calc((100% - 16px) / 2); justify-self: center; }
+.gugus-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.gugus-detail-top .phase-marker { width: 44px; height: 44px; background: var(--brand-soft); border-color: transparent; color: var(--brand); box-shadow: none; font-size: 0.85rem; }
+.gugus-issue-pill { padding: 5px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--gold-soft); color: var(--gold-ink); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.03em; }
+.gugus-detail-card h2 { margin: 0 0 10px; color: var(--ink); font-size: clamp(1.25rem, 2.2vw, 1.55rem); font-weight: 600; letter-spacing: -0.02em; }
+.gugus-detail-card p { margin: 0; color: var(--ink-soft); font-size: 0.94rem; line-height: 1.65; }
+.gugus-detail-card .gugus-guides-label { margin: clamp(22px, 3vw, 30px) 0 10px; padding-top: clamp(18px, 2.4vw, 24px); border-top: 1px solid var(--line-soft); color: var(--ink); font-size: 0.9rem; font-weight: 600; text-align: left; }
+.gugus-guides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 2vw, 24px); margin-top: 0; padding-top: 0; }
+.gugus-guide { min-width: 0; margin: 0; }
+.gugus-guide-frame { position: relative; width: 100%; max-width: 235px; aspect-ratio: 1597 / 2112; margin: 0 auto 10px; }
+.gugus-guide-background, .gugus-guide-photo { object-fit: contain; }
+.gugus-guide-background { z-index: 0; }
+.gugus-guide-photo { z-index: 1; }
+.gugus-guide figcaption { color: var(--ink); font-size: 0.84rem; font-weight: 600; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .gugus-card { padding: 18px 16px 20px; }
+  .gugus-detail-grid { grid-template-columns: 1fr; }
+  .gugus-detail-card:last-child { width: 100%; }
+}

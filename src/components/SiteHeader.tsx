@@ -3,12 +3,19 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence, m, useMotionValueEvent, useScroll } from 'motion/react';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { nav, registerClosedLabel, registerHref, registrationClosed } from '@/content/site';
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const pathname = (usePathname() ?? '/').replace(/\/+$/, '') || '/';
+  const isCurrentPage = (href: string) => {
+    if (href.includes('#')) return false;
+    const target = href.replace(/\/+$/, '') || '/';
+    return pathname === target || (target !== '/' && pathname.startsWith(`${target}/`));
+  };
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, 'change', (v) => setScrolled(v > 12));
 
@@ -26,7 +33,7 @@ export function SiteHeader() {
         </Link>
         <nav className="main-nav" id="mainNav" aria-label="Navigasi utama">
           {nav.map((item) => (
-            <Link key={item.href} href={item.href}>
+            <Link key={item.href} href={item.href} aria-current={isCurrentPage(item.href) ? 'page' : undefined}>
               {item.label}
             </Link>
           ))}
@@ -67,7 +74,7 @@ export function SiteHeader() {
               transition={{ duration: 0.2 }}
             >
               {nav.map((item) => (
-                <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
+                <Link key={item.href} href={item.href} aria-current={isCurrentPage(item.href) ? 'page' : undefined} onClick={() => setOpen(false)}>
                   {item.label}
                 </Link>
               ))}
