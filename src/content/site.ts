@@ -66,13 +66,13 @@ export const issues = [
 /** Lima gugus; `tone` = warna palet tiap gugus, `banner` = poster resmi dari Figma "NFL - RESMI". */
 export const gugusList = [
   {
-    slug: 'mosolaki',
+    slug: 'mosalaki',
     tone: 'navy',
-    banner: '/gugus/banner/mosolaki.jpg',
-    name: 'MOSOLAKI',
+    banner: '/gugus/banner/mosalaki.jpg',
+    name: 'MOSALAKI',
     issue: 'Teknologi',
     description:
-      'Terinspirasi dari pemimpin adat masyarakat Lio yang dikenal akan kebijaksanaan dan tanggung jawabnya. Mosolaki melambangkan semangat inovasi, keberanian menghadapi perubahan, serta pemanfaatan teknologi untuk kemajuan masyarakat.',
+      'Terinspirasi dari pemimpin adat masyarakat Lio yang dikenal akan kebijaksanaan dan tanggung jawabnya. Mosalaki melambangkan semangat inovasi, keberanian menghadapi perubahan, serta pemanfaatan teknologi untuk kemajuan masyarakat.',
     guides: [
       { name: 'Rahma Mulyadi', photo: '/gugus/pemandu-optimized/Mosalaki/Rahma%20Mulyadi.svg' },
       { name: 'Brenda Dwi Artika', photo: '/gugus/pemandu-optimized/Mosalaki/Brenda%20Dwi%20Artika.svg' },

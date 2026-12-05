@@ -6,7 +6,7 @@ import { activitiesPath, gugusList } from "@/content/site";
 export const metadata: Metadata = {
   title: "Gugus NFL Camp 2026 — Filosofi & Isu Strategis",
   description:
-    "Mengenal lima gugus NFL Camp 2026: Mosolaki (Teknologi), Tonaas (Sosial Budaya), Pangarsa (Pendidikan), Datuk (Lingkungan), dan Damang (Ekonomi).",
+    "Mengenal lima gugus NFL Camp 2026: Mosalaki (Teknologi), Tonaas (Sosial Budaya), Pangarsa (Pendidikan), Datuk (Lingkungan), dan Damang (Ekonomi).",
   alternates: { canonical: "/aktivitas/gugus" },
 };
 
