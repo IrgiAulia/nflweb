@@ -1,7 +1,6 @@
 /**
  * ===================================================================
  * AREA EDIT KONTEN — ubah teks, tautan, foto, dan testimoni di sini.
- * Tanggal yang belum ditetapkan panitia sengaja ditulis "Akan diumumkan".
  * ===================================================================
  */
 
@@ -37,7 +36,7 @@ export const registerClosedLabel = 'Pendaftaran Ditutup';
 
 export const nav = [
   { label: 'Tentang', href: '/#tentang' },
-  { label: 'Program', href: '/#program' },
+  { label: 'Program', href: programPath },
   { label: 'Aktivitas', href: activitiesPath },
   { label: 'FAQ', href: `${programPath}#faq` },
 ];
@@ -45,7 +44,7 @@ export const nav = [
 /** Tautan footer — sama dengan situs lama (4 tautan) agar tata letak footer tidak berubah. */
 export const footerNav = [
   { label: 'Tentang', href: '/#tentang' },
-  { label: 'Program', href: '/#program' },
+  { label: 'Program', href: programPath },
   { label: 'FAQ', href: `${programPath}#faq` },
 ];
 
@@ -178,7 +177,6 @@ export const phases = [
         date: '02 · 03 · 05 · 06 · 08 Nov 2026',
         title: 'Get to Know',
         description: 'Sesi pengenalan Nusantara Future Leaders: mengenal NFL, tujuan program, serta rangkaian kegiatan yang akan dijalani peserta.',
-        open: true,
         regional: [
           { date: '02 Nov 2026', region: 'Pulau Sulawesi & Papua' },
           { date: '03 Nov 2026', region: 'Pulau Nusa Tenggara, Bali, dan Maluku' },
@@ -191,7 +189,6 @@ export const phases = [
         date: '06 & 13 Des 2026',
         title: 'Pre Class',
         description: 'Talkshow online bersama narasumber untuk mengulas kepemimpinan, organisasi, dan isu-isu yang diangkat dalam NFL.',
-        note: 'Detail narasumber dan jadwal sesi akan diumumkan.',
       },
     ],
   },
@@ -219,17 +216,17 @@ export const phases = [
   },
 ];
 
-/** Tahapan seleksi. Tanggal yang belum ditetapkan dibiarkan "Akan diumumkan". */
+/** Tahapan seleksi. */
 export const selectionSteps = [
-  { step: '01', title: 'Registrasi', date: 'Akan diumumkan', text: 'Isi formulir, lampirkan tautan video TikTok dan Google Drive pemberkasan, lalu unggah esai, CV, Motivation Letter, bukti media sosial (twibbon, follow, repost), dan bukti pembayaran.' },
-  { step: '02', title: 'Screening', date: 'Akan diumumkan', text: 'Panitia meninjau esai, Motivation Letter, video, rekam jejak kepemimpinan, dan kelengkapan berkas.' },
-  { step: '03', title: 'Pengumuman', date: 'Akan diumumkan', text: 'Hasil seleksi dikirim lewat email terdaftar.' },
+  { step: '01', title: 'Registrasi', date: '', text: 'Isi formulir, lampirkan tautan video TikTok dan Google Drive pemberkasan, lalu unggah esai, CV, Motivation Letter, bukti media sosial (twibbon, follow, repost), dan bukti pembayaran.' },
+  { step: '02', title: 'Screening', date: '', text: 'Panitia meninjau esai, Motivation Letter, video, rekam jejak kepemimpinan, dan kelengkapan berkas.' },
+  { step: '03', title: 'Pengumuman', date: '', text: 'Hasil seleksi dikirim lewat email terdaftar.' },
   { step: '04', title: 'NFL Camp', date: '19–23 Des 2026', text: 'Berkumpul, belajar, dan bergerak bersama 100 pemimpin muda.' },
 ];
 
 export const requirements = [
   'Siswa SMA/sederajat dari seluruh Indonesia.',
-  'Aktif di organisasi pelajar (OSIS, MPK, Pramuka, PMR, atau organisasi pelajar lain). NFL terbuka untuk yang sedang menjabat maupun tidak sedang menjabat.',
+  'Aktif di organisasi pelajar (OSIS, MPK, Pramuka, PMR, atau organisasi pelajar lain).',
   'Bersedia mengikuti seluruh rangkaian NFL, termasuk Camp pada 19–23 Desember 2026.',
   'Memiliki alamat email dan nomor WhatsApp aktif.',
 ];

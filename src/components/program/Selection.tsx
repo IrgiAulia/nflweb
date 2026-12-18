@@ -9,7 +9,6 @@ export function Selection() {
       <div className="section-container">
         <Reveal className="section-heading">
           <SplitText className="h2" parts={[{ text: 'Timeline ' }, { text: 'NFL 2026', em: true }]} />
-          <p className="section-intro">Rangkaian tanggal penting seleksi. Tanggal yang belum tertera akan diumumkan panitia lewat kanal resmi.</p>
         </Reveal>
         <Stagger as="ol" className="selection-steps">
           {selectionSteps.map((s) => (
@@ -18,7 +17,7 @@ export function Selection() {
                 <span>{s.step}</span>
               </div>
               <h3>{s.title}</h3>
-              <span className="selection-date">{s.date}</span>
+              {s.date && <span className="selection-date">{s.date}</span>}
               <p>{s.text}</p>
             </StaggerItem>
           ))}

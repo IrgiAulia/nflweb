@@ -174,13 +174,15 @@
 .phase-heading p { max-width: 240px; margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.55; }
 .phase-events { display: grid; gap: 12px; }
 .event-detail { border: 2px solid var(--edge); border-radius: var(--r-lg); background: var(--surface); box-shadow: 4px 4px 0 var(--edge); transition: box-shadow 0.2s var(--ease), transform 0.2s var(--ease); }
-.event-detail:hover, .event-detail[open] { box-shadow: 6px 6px 0 var(--edge); transform: translate(-2px, -2px); }
+.event-detail:hover, .event-detail[open], .event-detail.is-open { box-shadow: 6px 6px 0 var(--edge); transform: translate(-2px, -2px); }
 .event-detail summary { position: relative; display: grid; grid-template-columns: minmax(130px, 0.7fr) 1fr 28px; gap: 16px; align-items: center; min-height: 72px; padding: 16px 22px; list-style: none; cursor: pointer; }
+.event-detail-summary { position: relative; display: grid; grid-template-columns: minmax(130px, 0.7fr) 1fr 28px; gap: 16px; align-items: center; min-height: 72px; padding: 16px 22px; }
 .event-detail summary::-webkit-details-marker { display: none; }
 .event-date { color: var(--gold-ink); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; }
-.event-detail summary strong { color: var(--ink); font-size: 0.98rem; font-weight: 600; letter-spacing: -0.015em; }
+.event-detail summary strong, .event-detail-summary strong { color: var(--ink); font-size: 0.98rem; font-weight: 600; letter-spacing: -0.015em; }
+.summary-toggle { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .summary-plus, .faq-item summary span { display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; border: 2px solid var(--edge); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 1.1rem; line-height: 1; transition: transform 0.3s var(--ease), background 0.2s, color 0.2s; }
-.event-detail[open] .summary-plus, .faq-item[open] summary span { transform: rotate(45deg); background: var(--magenta); color: #fff; }
+.event-detail[open] .summary-plus, .event-detail.is-open .summary-plus, .faq-item[open] summary span { background: var(--magenta); color: #fff; }
 .event-description { margin: 0; padding: 0 22px 20px; color: var(--muted); font-size: 0.9rem; }
 .regional-schedule { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 22px 22px; }
 .regional-schedule div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--bg); }
@@ -198,7 +200,7 @@
 }
 
 /* ---------- Tahapan seleksi ---------- */
-.selection-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.selection-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1120px; gap: 14px; margin: 0 auto; padding: 0; list-style: none; }
 .selection-step { position: relative; padding: 24px 20px 22px; transition: box-shadow 0.25s var(--ease), transform 0.25s var(--bounce); }
 .selection-step:hover { box-shadow: 8px 8px 0 var(--edge); transform: translate(-3px, -3px); }
 .selection-step .phase-marker { width: 44px; height: 44px; margin-bottom: 18px; background: var(--gold); color: var(--ink); font-size: 0.85rem; }
@@ -276,9 +278,10 @@
   .phase-marker { width: 42px; height: 42px; font-size: 0.8rem; }
   .phase-events { grid-column: 2; }
   .phase-heading p { max-width: 100%; }
-  .event-detail summary { grid-template-columns: 1fr 28px; gap: 4px 12px; padding: 14px 16px; }
-  .event-detail summary .event-date { grid-column: 1; }
-  .event-detail summary strong { grid-column: 1; grid-row: 2; }
+  .event-detail summary, .event-detail-summary { grid-template-columns: 1fr 28px; gap: 4px 12px; padding: 14px 16px; }
+  .event-detail summary .event-date, .event-detail-summary .event-date { grid-column: 1; }
+  .event-detail summary strong, .event-detail-summary strong { grid-column: 1; grid-row: 2; }
+  .summary-toggle { grid-column: 2; grid-row: 1 / span 2; }
   .summary-plus { grid-column: 2; grid-row: 1 / span 2; }
   .event-description { padding: 0 16px 16px; }
   .regional-schedule { grid-template-columns: 1fr; margin: 0 16px 16px; }
