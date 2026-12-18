@@ -19,7 +19,7 @@ export function About() {
     <section className="section about-section" id="tentang">
       <div className="orn-layer" aria-hidden="true">
         {ORNAMENTS.map((o, i) => (
-          <FloatingOrnament key={o.name} spec={o} index={i} />
+          <FloatingOrnament key={o.name} spec={o} index={i} immediate />
         ))}
       </div>
       <div className="section-container about-grid">

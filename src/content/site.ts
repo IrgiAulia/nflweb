@@ -56,8 +56,8 @@ export const stats = [
 
 export const issues = [
   { title: 'Lingkungan' },
-  { title: 'Pendidikan' },
   { title: 'Sosial Budaya' },
+  { title: 'Pendidikan' },
   { title: 'Teknologi' },
   { title: 'Ekonomi' },
 ];
@@ -69,9 +69,9 @@ export const gugusList = [
     tone: 'navy',
     banner: '/gugus/banner/mosalaki.jpg',
     name: 'MOSALAKI',
-    issue: 'Teknologi',
+    issue: 'Lingkungan',
     description:
-      'Terinspirasi dari pemimpin adat masyarakat Lio yang dikenal akan kebijaksanaan dan tanggung jawabnya. Mosalaki melambangkan semangat inovasi, keberanian menghadapi perubahan, serta pemanfaatan teknologi untuk kemajuan masyarakat.',
+      'Terinspirasi dari pemimpin adat masyarakat Lio yang dikenal akan kebijaksanaan dan tanggung jawabnya. Mosalaki mencerminkan kepedulian, tanggung jawab, dan komitmen dalam menjaga kelestarian alam bagi generasi mendatang.',
     guides: [
       { name: 'Rahma Mulyadi', photo: '/gugus/pemandu-optimized/Mosalaki/Rahma%20Mulyadi.svg' },
       { name: 'Brenda Dwi Artika', photo: '/gugus/pemandu-optimized/Mosalaki/Brenda%20Dwi%20Artika.svg' },
@@ -108,9 +108,9 @@ export const gugusList = [
     tone: 'forest',
     banner: '/gugus/banner/datuk.jpg',
     name: 'DATUK',
-    issue: 'Lingkungan',
+    issue: 'Teknologi',
     description:
-      'Terinspirasi dari gelar pemimpin adat Minangkabau yang bertanggung jawab terhadap masyarakatnya. Datuk mencerminkan kepedulian, tanggung jawab, dan komitmen dalam menjaga kelestarian alam bagi generasi mendatang.',
+      'Terinspirasi dari gelar pemimpin adat Minangkabau yang bertanggung jawab terhadap masyarakatnya. Datuk melambangkan semangat inovasi, keberanian menghadapi perubahan, serta pemanfaatan teknologi untuk kemajuan masyarakat.',
     guides: [
       { name: 'Moh. Galih Satria Permadi', photo: '/gugus/pemandu-optimized/Datuk/Moh.%20Galih%20Satria%20Permadi.svg' },
       { name: 'Maya Dwi Hapsari', photo: '/gugus/pemandu-optimized/Datuk/Maya%20Dwi%20Hapsari.svg' },

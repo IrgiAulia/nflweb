@@ -7,6 +7,14 @@ import type { CSSProperties } from 'react';
 import { EASE } from '@/components/motion/Reveal';
 import { gugusList, gugusPath } from '@/content/site';
 
+const activityDays = [
+  { day: 1, date: '19 Desember', image: '/aktivitas/DSC03740.JPG' },
+  { day: 2, date: '20 Desember', image: '/aktivitas/DSC00154.JPG' },
+  { day: 3, date: '21 Desember', image: '/aktivitas/DSC04717.JPG' },
+  { day: 4, date: '22 Desember', image: '/aktivitas/DSC04394.JPG' },
+  { day: 5, date: '23 Desember', image: '/aktivitas/DSC06735.JPG' },
+];
+
 /** Kartu gugus memakai poster resmi tiap gugus (Figma "NFL - RESMI") dengan warna palet masing-masing. */
 export function ActivitiesTop() {
   return (
@@ -65,6 +73,43 @@ export function ActivitiesTop() {
             </m.li>
           ))}
         </ul>
+
+        <section className="activity-schedule" aria-labelledby="activityScheduleTitle">
+          <div className="activity-schedule-head">
+            <h2 id="activityScheduleTitle" className="h2">
+              Kegiatan
+            </h2>
+            <p>Informasi lengkap mengenai jadwal, susunan acara, dan lokasi.</p>
+          </div>
+
+          <ul className="activity-day-grid" aria-label="Aktivitas selama lima hari">
+            {activityDays.map(({ day, date, image }) => (
+              <li className="activity-day-card card" key={day}>
+                <div className="activity-day-media">
+                  <Image
+                    src={image}
+                    alt={`Dokumentasi kegiatan Hari ke-${day}`}
+                    fill
+                    sizes="(max-width: 760px) 92vw, (max-width: 960px) 46vw, 380px"
+                  />
+                </div>
+                <div className="activity-day-caption">
+                  <p>
+                    <strong>Hari ke-{day}</strong>
+                    <span>{date}</span>
+                  </p>
+                  <Link
+                    className="activity-day-arrow"
+                    href={`/aktivitas/agenda/hari-${day}`}
+                    aria-label={`Lihat agenda kegiatan Hari ke-${day}, ${date}`}
+                  >
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </section>
   );
