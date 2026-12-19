@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { footerNav, registerClosedLabel, registerHref, registrationClosed, site } from '@/content/site';
+import { footerNav, site } from '@/content/site';
 
 export function SiteFooter() {
   const wa = `https://wa.me/${site.phone.replace(/\D/g, '')}`;
@@ -19,7 +19,6 @@ export function SiteFooter() {
               {item.label}
             </Link>
           ))}
-          {registrationClosed ? <span aria-disabled="true">{registerClosedLabel}</span> : <Link href={registerHref}>Daftar</Link>}
         </div>
         <div className="footer-links footer-contact">
           <h3>Terhubung</h3>

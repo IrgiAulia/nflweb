@@ -38,15 +38,11 @@ export const nav = [
   { label: 'Tentang', href: '/#tentang' },
   { label: 'Program', href: programPath },
   { label: 'Aktivitas', href: activitiesPath },
+  { label: 'Galeri', href: '/#cerita' },
   { label: 'FAQ', href: `${programPath}#faq` },
 ];
 
-/** Tautan footer — sama dengan situs lama (4 tautan) agar tata letak footer tidak berubah. */
-export const footerNav = [
-  { label: 'Tentang', href: '/#tentang' },
-  { label: 'Program', href: programPath },
-  { label: 'FAQ', href: `${programPath}#faq` },
-];
+export const footerNav = nav;
 
 export const stats = [
   { value: 100, label: ['Ketua organisasi', 'pelajar'] },
@@ -282,15 +278,21 @@ export const docLabel = 'NFL 2025';
 
 /** Dokumentasi NFL 2025. Tambahkan file ke /public lalu daftarkan di sini. */
 export const gallery = [
-  { src: '/gambar-1.jpeg', alt: 'Dokumentasi NFL 2025: sekelompok peserta dalam kegiatan bersama', caption: 'Bertemu, berbagi cerita, dan tumbuh bersama' },
-  { src: '/gambar-2.jpeg', alt: 'Dokumentasi NFL 2025: peserta berkolaborasi dalam kegiatan kelompok', caption: 'Ruang belajar yang membuka perspektif baru' },
-  { src: '/gambar-3.jpeg', alt: 'Dokumentasi NFL 2025: suasana kegiatan di ruang acara', caption: 'Merayakan ide dan keberagaman' },
-  { src: '/gambar-5.jpeg', alt: 'Dokumentasi NFL 2025: suasana pembelajaran di dalam kelas', caption: 'Membawa pulang pengalaman dan inspirasi' },
+  { src: '/gallery/DSC07706.JPG', alt: 'Peserta NFL 2025 beraktivitas bersama di luar ruangan', caption: 'Berjejaring dengan semangat Kebersamaan Nusantara' },
+  { src: '/gallery/DSC04290.JPG', alt: 'Peserta NFL 2025 berfoto bersama setelah kegiatan', caption: 'Membangun persaudaraan lintas daerah dan budaya' },
+  { src: '/gallery/DSC03862.JPG', alt: 'Peserta NFL 2025 berkumpul saat acara berlangsung', caption: 'Berbagi cerita, ide, dan perspektif baru' },
+  { src: '/gallery/DSC06151.JPG', alt: 'Peserta NFL 2025 menyambut momen penyerahan penghargaan', caption: 'Merayakan kolaborasi dan pencapaian bersama' },
+  { src: '/gallery/DSC05920.JPG', alt: 'Peserta NFL 2025 berdiskusi dan mengikuti kegiatan bersama', caption: 'Belajar dan berkarya bersama lintas daerah' },
+  { src: '/gallery/DSC07034.JPG', alt: 'Peserta NFL 2025 berfoto bersama di panggung acara', caption: 'Menyalakan kreativitas dalam kepemimpinan muda' },
+  { src: '/gallery/DSC04521.JPG', alt: 'Peserta NFL 2025 bermain dan menyanyikan lagu bersama', caption: 'Bertekad bergerak dan tumbuh bersama' },
+  { src: '/gallery/DSC05028.JPG', alt: 'Peserta NFL 2025 tersenyum dan berfoto bersama', caption: 'Membawa semangat perubahan pulang ke daerah' },
 ];
 
-/**
- * Latar slideshow hero: foto dokumentasi yang sama dengan `gallery`, diperkecil ke lebar 1920px
- * (public/hero/slide-*.jpg) agar ringan. Urutan = urutan tayang.
- */
-export const heroSlides = gallery.map((g, i) => ({ ...g, src: `/hero/slide-${i + 1}.jpg` }));
+/** Latar slideshow hero: foto dokumentasi diperkecil ke lebar 1920px agar ringan. */
+export const heroSlides = [
+  { src: '/hero/slide-1.jpg', alt: 'Dokumentasi NFL 2025', caption: 'Bertemu, berbagi cerita, dan tumbuh bersama' },
+  { src: '/hero/slide-2.jpg', alt: 'Dokumentasi NFL 2025', caption: 'Ruang belajar yang membuka perspektif baru' },
+  { src: '/hero/slide-3.jpg', alt: 'Dokumentasi NFL 2025', caption: 'Merayakan ide dan keberagaman' },
+  { src: '/hero/slide-4.jpg', alt: 'Dokumentasi NFL 2025', caption: 'Membawa pulang pengalaman dan inspirasi' },
+];
 
