@@ -14,7 +14,9 @@ export function generateStaticParams() {
 
 export default async function ActivityAgendaPage({
   params,
-}: PageProps<'/aktivitas/agenda/[day]'>) {
+}: {
+  params: Promise<{ day: string }>;
+}) {
   const { day } = await params;
   const agendaIndex = activityAgenda.findIndex((item) => item.slug === day);
   const agenda = activityAgenda[agendaIndex];
