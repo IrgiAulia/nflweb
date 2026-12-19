@@ -39,7 +39,6 @@ export function RegistrationSection() {
               <strong>Tunggu screening</strong> dan pengumuman dari panitia.
             </li>
           </ol>
-          <p className="register-note">NFL terbuka untuk yang sedang menjabat maupun tidak sedang menjabat.</p>
           <p className="register-note">
             Sebelum mendaftar, mohon mencermati guidebook melalui tautan berikut:{' '}
             <a href="http://bit.ly/GuidebookNFL2026" target="_blank" rel="noopener noreferrer">

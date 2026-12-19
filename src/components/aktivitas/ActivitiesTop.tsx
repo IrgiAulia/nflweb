@@ -1,10 +1,21 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { m } from 'motion/react';
+import type { CSSProperties } from 'react';
 import { EASE } from '@/components/motion/Reveal';
 import { gugusList, gugusPath } from '@/content/site';
 
+const activityDays = [
+  { day: 1, date: '19 Desember', image: '/aktivitas/DSC03740.JPG' },
+  { day: 2, date: '20 Desember', image: '/aktivitas/DSC00154.JPG' },
+  { day: 3, date: '21 Desember', image: '/aktivitas/DSC04717.JPG' },
+  { day: 4, date: '22 Desember', image: '/aktivitas/DSC04394.JPG' },
+  { day: 5, date: '23 Desember', image: '/aktivitas/DSC06735.JPG' },
+];
+
+/** Kartu gugus memakai poster resmi tiap gugus (Figma "NFL - RESMI") dengan warna palet masing-masing. */
 export function ActivitiesTop() {
   return (
     <section className="section activities-top" aria-labelledby="activitiesTitle">
@@ -21,27 +32,84 @@ export function ActivitiesTop() {
           </h1>
         </m.div>
 
-        <m.article
-          className="event-detail gugus-card"
-          data-m=""
-          initial={{ opacity: 0, y: 22 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75, delay: 0.08, ease: EASE }}
-        >
-          <div className="gugus-card-head">
+        <div className="gugus-showcase-head">
+          <div>
             <h2>Gugus NFL Camp 2026</h2>
-            <Link className="gugus-arrow-btn" href={gugusPath} aria-label="Lihat detail Gugus NFL Camp 2026">
-              <span aria-hidden="true">→</span>
-            </Link>
+            <p>Lima gugus, lima gelar pemimpin adat Nusantara, lima isu strategis.</p>
           </div>
-          <div className="activity-chips" aria-label="Daftar nama gugus NFL Camp 2026">
-            {gugusList.map((g) => (
-              <Link key={g.slug} href={`${gugusPath}#${g.slug}`}>
-                {g.name}
+          <Link className="button button-sm" href={gugusPath}>
+            Kenali semua gugus <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+
+        <ul className="gugus-showcase" aria-label="Daftar gugus NFL Camp 2026">
+          {gugusList.map((g, i) => (
+            <m.li
+              key={g.slug}
+              data-m=""
+              className={`gugus-tile tone-${g.tone}`}
+              style={{ '--tilt': `${i % 2 ? 1.2 : -1.2}deg` } as CSSProperties}
+              initial={{ opacity: 0, y: 34, rotate: i % 2 ? 3 : -3 }}
+              animate={{ opacity: 1, y: 0, rotate: 0 }}
+              transition={{ delay: 0.12 + i * 0.08, type: 'spring', stiffness: 120, damping: 15 }}
+            >
+              <Link href={`${gugusPath}#${g.slug}`} aria-label={`Gugus ${g.name}, isu ${g.issue}`}>
+                <span className="gugus-tile-media">
+                  <Image src={g.banner} alt="" fill sizes="(max-width: 760px) 92vw, (max-width: 1100px) 46vw, 420px" />
+                </span>
+                <span className="gugus-tile-foot">
+                  <span className="gugus-tile-no" aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="gugus-tile-text">
+                    <strong>{g.name}</strong>
+                    <span>Isu {g.issue}</span>
+                  </span>
+                  <span className="gugus-tile-go" aria-hidden="true">
+                    →
+                  </span>
+                </span>
               </Link>
-            ))}
+            </m.li>
+          ))}
+        </ul>
+
+        <section className="activity-schedule" aria-labelledby="activityScheduleTitle">
+          <div className="activity-schedule-head">
+            <h2 id="activityScheduleTitle" className="h2">
+              Kegiatan
+            </h2>
+            <p>Informasi lengkap mengenai jadwal, susunan acara, dan lokasi.</p>
           </div>
-        </m.article>
+
+          <ul className="activity-day-grid" aria-label="Aktivitas selama lima hari">
+            {activityDays.map(({ day, date, image }) => (
+              <li className="activity-day-card card" key={day}>
+                <div className="activity-day-media">
+                  <Image
+                    src={image}
+                    alt={`Dokumentasi kegiatan Hari ke-${day}`}
+                    fill
+                    sizes="(max-width: 760px) 92vw, (max-width: 960px) 46vw, 380px"
+                  />
+                </div>
+                <div className="activity-day-caption">
+                  <p>
+                    <strong>Hari ke-{day}</strong>
+                    <span>{date}</span>
+                  </p>
+                  <Link
+                    className="activity-day-arrow"
+                    href={`/aktivitas/agenda/hari-${day}`}
+                    aria-label={`Lihat agenda kegiatan Hari ke-${day}, ${date}`}
+                  >
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </section>
   );
