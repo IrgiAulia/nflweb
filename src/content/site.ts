@@ -73,8 +73,8 @@ export const gugusList = [
     description:
       'Terinspirasi dari pemimpin adat masyarakat Lio yang dikenal akan kebijaksanaan dan tanggung jawabnya. Mosalaki mencerminkan kepedulian, tanggung jawab, dan komitmen dalam menjaga kelestarian alam bagi generasi mendatang.',
     guides: [
-      { name: 'Rahma Mulyadi', photo: '/gugus/pemandu-optimized/Mosalaki/Rahma%20Mulyadi.svg' },
-      { name: 'Brenda Dwi Artika', photo: '/gugus/pemandu-optimized/Mosalaki/Brenda%20Dwi%20Artika.svg' },
+      { name: 'Moh. Galih Satria Permadi', photo: '/gugus/pemandu-optimized/Datuk/Moh.%20Galih%20Satria%20Permadi.svg' },
+      { name: 'Maya Dwi Hapsari', photo: '/gugus/pemandu-optimized/Datuk/Maya%20Dwi%20Hapsari.svg' },
     ],
   },
   {
@@ -112,8 +112,8 @@ export const gugusList = [
     description:
       'Terinspirasi dari gelar pemimpin adat Minangkabau yang bertanggung jawab terhadap masyarakatnya. Datuk melambangkan semangat inovasi, keberanian menghadapi perubahan, serta pemanfaatan teknologi untuk kemajuan masyarakat.',
     guides: [
-      { name: 'Moh. Galih Satria Permadi', photo: '/gugus/pemandu-optimized/Datuk/Moh.%20Galih%20Satria%20Permadi.svg' },
-      { name: 'Maya Dwi Hapsari', photo: '/gugus/pemandu-optimized/Datuk/Maya%20Dwi%20Hapsari.svg' },
+      { name: 'Rahma Mulyadi', photo: '/gugus/pemandu-optimized/Mosalaki/Rahma%20Mulyadi.svg' },
+      { name: 'Brenda Dwi Artika', photo: '/gugus/pemandu-optimized/Mosalaki/Brenda%20Dwi%20Artika.svg' },
     ],
   },
   {
