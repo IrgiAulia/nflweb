@@ -79,7 +79,7 @@ export function Hero() {
               </Link>
             )}
             <Link className="button button-outline" href="/#tentang">
-              Jelajahi NFL <span aria-hidden="true">↓</span>
+              <span aria-hidden="true">↓</span> Jelajahi NFL <span aria-hidden="true">↓</span>
             </Link>
           </m.div>
         </m.div>
