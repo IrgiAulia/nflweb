@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { m } from 'motion/react';
 import type { CSSProperties } from 'react';
 import { EASE } from '@/components/motion/Reveal';
-import { gugusList, gugusPath } from '@/content/site';
+import { committeePath, gugusList, gugusPath } from '@/content/site';
 
 const activityDays = [
   { day: 1, date: '19 Desember', image: '/aktivitas/DSC03740.JPG' },
@@ -109,6 +109,22 @@ export function ActivitiesTop() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="activity-committee" aria-labelledby="activityCommitteeTitle">
+          <Link className="activity-committee-link card" href={committeePath}>
+            <span className="activity-committee-mark" aria-hidden="true">
+              NFL
+              <span>2026</span>
+            </span>
+            <span className="activity-committee-copy">
+              <h2 id="activityCommitteeTitle">Panitia NFL 2026</h2>
+              <span>Orang-orang di balik kemeriahan NFL 2026</span>
+            </span>
+            <span className="activity-committee-cta" aria-hidden="true">
+              <span className="activity-committee-arrow">→</span>
+            </span>
+          </Link>
         </section>
       </div>
     </section>

@@ -28,6 +28,8 @@ export const paymentInfo = {
 export const programPath = '/nfl-2026';
 export const activitiesPath = '/aktivitas';
 export const gugusPath = '/aktivitas/gugus';
+export const committeePath = '/aktivitas/panitia';
+export const galleryPath = '/galeri';
 export const registerHref = `${programPath}#register`;
 
 /** Saklar tutup pendaftaran dari sisi situs: true = formulir disembunyikan dan semua tombol "Daftar" dinonaktifkan, tanpa menunggu Apps Script. */
@@ -38,7 +40,7 @@ export const nav = [
   { label: 'Tentang', href: '/#tentang' },
   { label: 'Program', href: programPath },
   { label: 'Aktivitas', href: activitiesPath },
-  { label: 'Galeri', href: '/#cerita' },
+  { label: 'Galeri', href: galleryPath },
   { label: 'FAQ', href: `${programPath}#faq` },
 ];
 

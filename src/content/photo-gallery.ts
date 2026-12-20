@@ -1,0 +1,17 @@
+export const photoGalleryPhotos = [
+  { src: '/gallery/nfl-2026-day-1/01-rsy-8448.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 1' },
+  { src: '/gallery/nfl-2026-day-1/02-rsy-8254.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 2' },
+  { src: '/gallery/nfl-2026-day-1/03-rsy-8314.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 3' },
+  { src: '/gallery/nfl-2026-day-1/04-rsy-8406.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 4' },
+  { src: '/gallery/nfl-2026-day-1/05-rsy-8245.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 5' },
+  { src: '/gallery/nfl-2026-day-1/06-rsy-8509.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 6' },
+  { src: '/gallery/nfl-2026-day-1/07-rsy-8241.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 7' },
+  { src: '/gallery/nfl-2026-day-1/08-dsc02218-enhanced.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 8' },
+  { src: '/gallery/nfl-2026-day-1/09-rsy-8273.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 9' },
+  { src: '/gallery/nfl-2026-day-1/10-rsy-8426-1.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 10' },
+  { src: '/gallery/nfl-2026-day-1/11-rsy-8161.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 11' },
+  { src: '/gallery/nfl-2026-day-1/12-rsy-8410.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 12' },
+  { src: '/gallery/nfl-2026-day-1/13-rsy-8265.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 13' },
+  { src: '/gallery/nfl-2026-day-1/14-dsc02170.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 14' },
+  { src: '/gallery/nfl-2026-day-1/15-rsy-8314-1.jpg', alt: 'Momen NFL 2026 hari ke-1 - foto 15' },
+];

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { activityAgenda } from '@/content/activity-agenda';
+import { activitiesPath } from '@/content/site';
 
 export const metadata: Metadata = {
   title: 'Agenda Kegiatan NFL Camp 2026',
@@ -85,6 +86,9 @@ export default async function ActivityAgendaPage({
             </tbody>
           </table>
         </div>
+        <Link className="text-link agenda-back-link" href={activitiesPath}>
+          <span aria-hidden="true">←</span> Kembali ke Aktivitas
+        </Link>
       </div>
     </section>
   );
