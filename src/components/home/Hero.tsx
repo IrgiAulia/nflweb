@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { AnimatePresence, m, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, m, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { EASE } from '@/components/motion/Reveal';
 import { heroSlides, registerHref, registrationClosed } from '@/content/site';
@@ -12,17 +12,18 @@ const SLIDE_MS = 6000;
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
+  const isInView = useInView(ref);
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
 
   // Slideshow berjalan otomatis tiap 6 detik (dilewati saat tab tersembunyi; berhenti bila pengguna minta gerak dikurangi).
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !isInView) return;
     const id = window.setInterval(() => {
       if (!document.hidden) setIndex((i) => (i + 1) % heroSlides.length);
     }, SLIDE_MS);
     return () => window.clearInterval(id);
-  }, [reduce]);
+  }, [isInView, reduce]);
 
   // Konten memudar halus dan foto bergeser pelan saat scroll.
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });

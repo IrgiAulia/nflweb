@@ -25,7 +25,7 @@ function check(name, ok, detail = '') {
 }
 
 // ───────── server statis ala GitHub Pages ─────────
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.json': 'application/json', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.json': 'application/json', '.woff2': 'font/woff2' };
 function staticServer() {
   return http.createServer((req, res) => {
     const url = new URL(req.url, SITE);
@@ -110,6 +110,8 @@ async function main() {
     const ctx = await newContext();
     const page = await ctx.newPage();
     watch(page, 'publik');
+    const videoRequests = [];
+    page.on('request', (request) => request.url().endsWith('/teaser/nyong-kencot-colorful.mp4') && videoRequests.push(request.url()));
     const apiCalls = [];
     page.on('request', (r) => r.url().startsWith(MOCK + '/exec') && apiCalls.push({ method: r.method(), type: r.headers()['content-type'], preflight: r.method() === 'OPTIONS' }));
 
@@ -124,10 +126,23 @@ async function main() {
       await page.locator('.hero-tile .photo-tag').count() === 4 && (await page.locator('.hero-tile .photo-tag').allTextContents()).every((t) => t === 'NFL 2025')
       && /^NFL 2025$/.test(await page.textContent('.gallery-stage .photo-tag')) && /NFL 2025/.test(await page.textContent('.program-badge'))
       && !/foto ilustrasi/i.test(await page.content()) && !/NFL Camp · 2026/.test(await page.textContent('.program-frame')));
+    check('beranda: video teaser baru dimuat setelah pengguna memutarnya',
+      await page.locator('.teaser-video').getAttribute('preload') === 'none' && videoRequests.length === 0);
     const iconLinks = await page.$$eval('link[rel~="icon"], link[rel="apple-touch-icon"]', (els) => els.map((e) => e.getAttribute('href')));
     check('beranda: favicon (ico, png, apple-touch-icon) terpasang dan semuanya dapat dimuat',
       iconLinks.length >= 3 && (await Promise.all(iconLinks.map(async (h) => (await ctx.request.get(new URL(h, SITE).href)).status()))).every((s) => s === 200), JSON.stringify(iconLinks));
     await shot(page, 'beranda');
+
+    await page.goto(SITE + '/galeri/');
+    const galleryImage = page.locator('.photo-gallery-card img').first();
+    await galleryImage.waitFor({ state: 'visible' });
+    const gallerySrc = await galleryImage.getAttribute('src');
+    const originalDownload = await page.locator('.photo-gallery-card a[download]').first().getAttribute('href');
+    await page.locator('button[aria-label^="Perbesar foto"]').first().click();
+    check('galeri: tampilan dan lightbox memakai WebP ringan, unduhan tetap memakai foto asli',
+      gallerySrc?.includes('/optimized/') === true
+      && await page.locator('.photo-gallery-lightbox-image img').getAttribute('src') === gallerySrc
+      && originalDownload?.endsWith('.jpg') === true && !originalDownload.includes('/optimized/'));
 
     await page.goto(SITE + '/nfl-2026');
     check('/nfl-2026 (tanpa slash) dialihkan ke /nfl-2026/ seperti GitHub Pages', page.url() === SITE + '/nfl-2026/');

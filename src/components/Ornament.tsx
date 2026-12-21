@@ -69,7 +69,9 @@ export function FloatingOrnament({ spec, index, mx, my, immediate = false }: { s
       transition={{ delay: 0.15 + index * 0.08, type: 'spring', stiffness: 140, damping: 11 }}
     >
       <m.div
-        animate={reduce ? undefined : spin ? { rotate: [0, spin] } : { y: [0, -10, 0], rotate: [0, 6, 0] }}
+        initial={{ y: 0, rotate: 0 }}
+        whileInView={reduce ? undefined : spin ? { rotate: [0, spin] } : { y: [0, -10, 0], rotate: [0, 6, 0] }}
+        viewport={{ once: false, margin: '-40px' }}
         transition={spin ? { duration: 40, repeat: Infinity, ease: 'linear' } : { duration: 4.5 + (index % 4) * 0.8, repeat: Infinity, ease: 'easeInOut', delay: index * 0.3 }}
       >
         <Ornament name={spec.name} tone={spec.tone} size={spec.size} />

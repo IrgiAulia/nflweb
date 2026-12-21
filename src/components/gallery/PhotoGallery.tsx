@@ -2,16 +2,18 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { photoGalleryPhotos } from '@/content/photo-gallery';
+import { photoGalleryDay2Photos, photoGalleryPhotos } from '@/content/photo-gallery';
 
 const getDownloadFilename = (src: string) => src.slice(src.lastIndexOf('/') + 1);
 
 export function PhotoGallery() {
+  const [selectedAlbum, setSelectedAlbum] = useState<'day-1' | 'day-2'>('day-1');
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
   const photoTriggerRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const lightboxOpen = selectedPhotoIndex !== null;
-  const selectedPhoto = selectedPhotoIndex === null ? null : photoGalleryPhotos[selectedPhotoIndex];
+  const currentPhotos = selectedAlbum === 'day-1' ? photoGalleryPhotos : photoGalleryDay2Photos;
+  const selectedPhoto = selectedPhotoIndex === null ? null : currentPhotos[selectedPhotoIndex];
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -23,7 +25,7 @@ export function PhotoGallery() {
         setSelectedPhotoIndex((index) => (index === null ? null : Math.max(index - 1, 0)));
       }
       if (event.key === 'ArrowRight') {
-        setSelectedPhotoIndex((index) => (index === null ? null : Math.min(index + 1, photoGalleryPhotos.length - 1)));
+        setSelectedPhotoIndex((index) => (index === null ? null : Math.min(index + 1, currentPhotos.length - 1)));
       }
     };
 
@@ -36,7 +38,7 @@ export function PhotoGallery() {
       document.removeEventListener('keydown', handleKeyDown);
       photoTriggerRef.current?.focus();
     };
-  }, [lightboxOpen]);
+  }, [lightboxOpen, currentPhotos.length]);
 
   return (
     <section className="section photo-gallery-page" aria-labelledby="photoGalleryTitle">
@@ -48,13 +50,14 @@ export function PhotoGallery() {
 
         <div className="photo-gallery-panel">
           <div className="photo-gallery-tabs" role="group" aria-label="Album galeri">
-            <span className="photo-gallery-tab" aria-current="true">Hari ke-1</span>
+            <button className="photo-gallery-tab" type="button" aria-current={selectedAlbum === 'day-1'} onClick={() => { setSelectedAlbum('day-1'); setSelectedPhotoIndex(null); }}>Hari ke-1</button>
+            <button className="photo-gallery-tab" type="button" aria-current={selectedAlbum === 'day-2'} onClick={() => { setSelectedAlbum('day-2'); setSelectedPhotoIndex(null); }}>Hari ke-2</button>
           </div>
 
           <div className="photo-gallery-grid">
-            {photoGalleryPhotos.map((photo, index) => (
+            {currentPhotos.map((photo, index) => (
               <figure className="photo-gallery-card" key={photo.src}>
-                <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 720px) 50vw, 33vw" priority={index < 3} />
+                <Image src={photo.displaySrc} alt={photo.alt} fill sizes="(max-width: 720px) 50vw, 33vw" priority={index < 3} />
                 <div className="photo-gallery-actions">
                   <a className="photo-gallery-action" href={photo.src} download={getDownloadFilename(photo.src)} aria-label={`Unduh foto ${photo.alt}`}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -86,7 +89,7 @@ export function PhotoGallery() {
           className="photo-gallery-lightbox"
           role="dialog"
           aria-modal="true"
-          aria-label={`Foto ${selectedPhotoIndex + 1} dari ${photoGalleryPhotos.length}: ${selectedPhoto.alt}`}
+          aria-label={`Foto ${selectedPhotoIndex + 1} dari ${currentPhotos.length}: ${selectedPhoto.alt}`}
           onClick={(event) => {
             if (event.target === event.currentTarget) setSelectedPhotoIndex(null);
           }}
@@ -94,7 +97,7 @@ export function PhotoGallery() {
           <div className="photo-gallery-lightbox-content">
             <div className="photo-gallery-lightbox-image">
               <Image
-                src={selectedPhoto.src}
+                src={selectedPhoto.displaySrc}
                 alt={selectedPhoto.alt}
                 width={0}
                 height={0}
@@ -129,7 +132,7 @@ export function PhotoGallery() {
                   ←
                 </button>
               )}
-              {selectedPhotoIndex < photoGalleryPhotos.length - 1 && (
+              {selectedPhotoIndex < currentPhotos.length - 1 && (
                 <button
                   className="photo-gallery-nav photo-gallery-nav-next"
                   type="button"

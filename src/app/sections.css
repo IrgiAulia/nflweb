@@ -170,7 +170,7 @@
 .photo-gallery-header p { margin: 10px 0 0; color: var(--ink-soft); font-size: 0.9rem; }
 .photo-gallery-panel { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .photo-gallery-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: thin; }
-.photo-gallery-tab { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 11px; border: 2px solid var(--edge); border-radius: var(--r-xs); background: var(--gold); box-shadow: 3px 3px 0 var(--edge); color: var(--ink); font-size: 0.74rem; font-weight: 600; }
+.photo-gallery-tab { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 11px; border: 2px solid var(--edge); border-radius: var(--r-xs); background: var(--gold); box-shadow: 3px 3px 0 var(--edge); color: var(--ink); font-size: 0.74rem; font-weight: 600; cursor: pointer; }
 .photo-gallery-tab[aria-current='true'] { background: var(--gold-light); }
 .photo-gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .photo-gallery-card { position: relative; overflow: hidden; aspect-ratio: 16 / 9; margin: 0; border: 2px solid var(--edge); border-radius: var(--r-xs); background: transparent; box-shadow: 3px 3px 0 var(--gold); }

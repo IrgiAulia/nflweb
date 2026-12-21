@@ -160,7 +160,7 @@ export function TeaserPlayer() {
         <video
           ref={videoRef}
           className="teaser-video"
-          preload="metadata"
+          preload="none"
           playsInline
           poster="/teaser/nyong-kencot-poster.jpg"
           aria-label="Video teaser Nusantara Future Leaders"

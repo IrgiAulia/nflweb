@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { AnimatePresence, m, type PanInfo } from 'motion/react';
+import { AnimatePresence, m, useInView, useReducedMotion, type PanInfo } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EASE, Reveal } from '@/components/motion/Reveal';
 import { docLabel } from '@/content/site';
@@ -20,17 +20,20 @@ export function Gallery({ photos }: { photos: Photo[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const timer = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(stageRef, { margin: '100px' });
+  const reduce = useReducedMotion();
   const total = photos.length;
 
   const go = useCallback((i: number) => setIndex(((i % total) + total) % total), [total]);
 
   useEffect(() => {
-    if (paused || total < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (paused || !isInView || reduce || total < 2) return;
     timer.current = window.setInterval(() => setIndex((i) => (i + 1) % total), 5500);
     return () => {
       if (timer.current) window.clearInterval(timer.current);
     };
-  }, [paused, total, index]);
+  }, [paused, isInView, reduce, total, index]);
 
   if (!total) return null;
   const photo = photos[index];
@@ -44,6 +47,7 @@ export function Gallery({ photos }: { photos: Photo[] }) {
   return (
     <Reveal className="card gallery-wrap" role="region" aria-roledescription="carousel" aria-label={`Dokumentasi ${docLabel}`}>
       <m.div
+        ref={stageRef}
         className="gallery-stage"
         drag="x"
         dragConstraints={{ left: 0, right: 0 }}
