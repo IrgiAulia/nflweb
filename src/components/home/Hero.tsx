@@ -6,9 +6,15 @@ import { AnimatePresence, m, useInView, useReducedMotion, useScroll, useTransfor
 import { useEffect, useRef, useState } from 'react';
 import { EASE } from '@/components/motion/Reveal';
 import { heroSlides, registerHref, registrationClosed } from '@/content/site';
+import { OrnamentLayer, type FloatSpec } from '@/components/Ornament';
 
 const LINES = ['Nusantara', 'Future', 'Leaders'];
 const SLIDE_MS = 6000;
+const ORNAMENTS = [
+  { name: 'mahkota', tone: 'gold', size: 68, x: '7%', y: '22%', rotate: -10, opacity: 0.82, hideSm: true },
+  { name: 'kembang-kecil', tone: 'cream', size: 34, x: '88%', y: '68%', rotate: 12, opacity: 0.72, hideSm: true },
+  { name: 'awan', tone: 'gold', size: 48, x: '3%', y: '78%', rotate: 8, opacity: 0.46, hideSm: true },
+] satisfies readonly FloatSpec[];
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
@@ -36,6 +42,7 @@ export function Hero() {
 
   return (
     <section ref={ref} className="hero" aria-labelledby="heroTitle">
+      <OrnamentLayer specs={ORNAMENTS} />
       {/* Latar: slideshow foto dokumentasi (crossfade + zoom pelan), diredam oleh lapisan warna palet */}
       <m.div className="hero-slides" style={{ y: photoY }} aria-hidden="true">
         <AnimatePresence initial={false}>

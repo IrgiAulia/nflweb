@@ -136,6 +136,24 @@ async function main() {
     await page.goto(SITE + '/galeri/');
     const galleryImage = page.locator('.photo-gallery-card img').first();
     await galleryImage.waitFor({ state: 'visible' });
+    const day1GallerySrc = await galleryImage.getAttribute('src');
+    await page.locator('.photo-gallery-tab').nth(1).click();
+    await page.waitForFunction(() => new URL(location.href).searchParams.get('album') === 'day-2');
+    const day2GallerySrc = await galleryImage.getAttribute('src');
+    await page.reload();
+    await galleryImage.waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelector('.photo-gallery-tab[aria-current="true"]')?.textContent === 'Hari ke-2');
+    check('galeri: album Hari ke-2 tetap terpilih setelah refresh dan Hari ke-1 menghapus pilihan dari URL',
+      day2GallerySrc !== day1GallerySrc
+      && new URL(page.url()).searchParams.get('album') === 'day-2'
+      && await galleryImage.getAttribute('src') === day2GallerySrc
+      && await page.locator('.photo-gallery-tab').nth(1).getAttribute('aria-current') === 'true');
+    await page.locator('.photo-gallery-tab').nth(0).click();
+    await page.waitForFunction(() => !new URL(location.href).searchParams.has('album'));
+    check('galeri: memilih Hari ke-1 kembali ke album awal dan menghapus parameter album',
+      new URL(page.url()).searchParams.has('album') === false
+      && await galleryImage.getAttribute('src') === day1GallerySrc);
+
     const gallerySrc = await galleryImage.getAttribute('src');
     const originalDownload = await page.locator('.photo-gallery-card a[download]').first().getAttribute('href');
     await page.locator('button[aria-label^="Perbesar foto"]').first().click();

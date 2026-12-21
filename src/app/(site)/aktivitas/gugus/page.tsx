@@ -2,6 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { activitiesPath, gugusList } from "@/content/site";
+import { OrnamentLayer, type FloatSpec } from "@/components/Ornament";
+
+const ORNAMENTS = [
+  { name: "kembang", tone: "magenta", size: 42, x: "93%", y: "2%", rotate: 8, opacity: 0.64, hideSm: true },
+  { name: "kitir", tone: "gold", size: 30, x: "49%", y: "2%", rotate: -10, opacity: 0.58, hideSm: true },
+  { name: "bintang", tone: "forest", size: 26, x: "2%", y: "38%", rotate: 8, opacity: 0.34, hideSm: true },
+  { name: "kawung", tone: "gold", size: 46, x: "96%", y: "78%", rotate: -10, opacity: 0.38, hideSm: true },
+] satisfies readonly FloatSpec[];
 
 export const metadata: Metadata = {
   title: "Gugus NFL Camp 2026 — Filosofi & Isu Strategis",
@@ -13,6 +21,7 @@ export const metadata: Metadata = {
 export default function GugusPage() {
   return (
     <section className="section gugus-page" aria-labelledby="gugusTitle">
+      <OrnamentLayer specs={ORNAMENTS} />
       <div className="section-container">
         <div className="gugus-page-header">
           <Link className="text-link gugus-back-link" href={activitiesPath}>

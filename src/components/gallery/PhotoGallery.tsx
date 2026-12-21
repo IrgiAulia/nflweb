@@ -1,19 +1,51 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { photoGalleryDay2Photos, photoGalleryPhotos } from '@/content/photo-gallery';
+import { OrnamentLayer, type FloatSpec } from '@/components/Ornament';
 
 const getDownloadFilename = (src: string) => src.slice(src.lastIndexOf('/') + 1);
+const ALBUM_CHANGE_EVENT = 'photo-gallery-album-change';
+const ORNAMENTS = [
+  { name: 'kawung', tone: 'gold', size: 62, x: '92%', y: '1%', rotate: -8, opacity: 0.72, hideSm: true },
+  { name: 'bintang', tone: 'magenta', size: 30, x: '52%', y: '3%', rotate: 12, opacity: 0.56, hideSm: true },
+  { name: 'kitiran', tone: 'forest', size: 38, x: '2%', y: '54%', rotate: -10, opacity: 0.35, hideSm: true },
+] satisfies readonly FloatSpec[];
+
+const subscribeToAlbum = (onStoreChange: () => void) => {
+  window.addEventListener('popstate', onStoreChange);
+  window.addEventListener(ALBUM_CHANGE_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener('popstate', onStoreChange);
+    window.removeEventListener(ALBUM_CHANGE_EVENT, onStoreChange);
+  };
+};
+
+const getAlbumFromLocation = (): 'day-1' | 'day-2' =>
+  new URLSearchParams(window.location.search).get('album') === 'day-2' ? 'day-2' : 'day-1';
 
 export function PhotoGallery() {
-  const [selectedAlbum, setSelectedAlbum] = useState<'day-1' | 'day-2'>('day-1');
+  const selectedAlbum = useSyncExternalStore(subscribeToAlbum, getAlbumFromLocation, () => 'day-1');
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
   const photoTriggerRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const lightboxOpen = selectedPhotoIndex !== null;
   const currentPhotos = selectedAlbum === 'day-1' ? photoGalleryPhotos : photoGalleryDay2Photos;
   const selectedPhoto = selectedPhotoIndex === null ? null : currentPhotos[selectedPhotoIndex];
+
+  const selectAlbum = (album: 'day-1' | 'day-2') => {
+    setSelectedPhotoIndex(null);
+
+    const url = new URL(window.location.href);
+    if (album === 'day-2') {
+      url.searchParams.set('album', album);
+    } else {
+      url.searchParams.delete('album');
+    }
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    window.dispatchEvent(new Event(ALBUM_CHANGE_EVENT));
+  };
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -42,6 +74,7 @@ export function PhotoGallery() {
 
   return (
     <section className="section photo-gallery-page" aria-labelledby="photoGalleryTitle">
+      <OrnamentLayer specs={ORNAMENTS} />
       <div className="section-container">
         <header className="photo-gallery-header">
           <h1 id="photoGalleryTitle">Momen NFL 2026</h1>
@@ -50,8 +83,8 @@ export function PhotoGallery() {
 
         <div className="photo-gallery-panel">
           <div className="photo-gallery-tabs" role="group" aria-label="Album galeri">
-            <button className="photo-gallery-tab" type="button" aria-current={selectedAlbum === 'day-1'} onClick={() => { setSelectedAlbum('day-1'); setSelectedPhotoIndex(null); }}>Hari ke-1</button>
-            <button className="photo-gallery-tab" type="button" aria-current={selectedAlbum === 'day-2'} onClick={() => { setSelectedAlbum('day-2'); setSelectedPhotoIndex(null); }}>Hari ke-2</button>
+            <button className="photo-gallery-tab" type="button" aria-current={selectedAlbum === 'day-1'} onClick={() => selectAlbum('day-1')}>Hari ke-1</button>
+            <button className="photo-gallery-tab" type="button" aria-current={selectedAlbum === 'day-2'} onClick={() => selectAlbum('day-2')}>Hari ke-2</button>
           </div>
 
           <div className="photo-gallery-grid">

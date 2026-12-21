@@ -42,6 +42,7 @@ export type FloatSpec = {
   x: string;
   y: string;
   rotate?: number;
+  opacity?: number;
   /** Seberapa jauh ikut kursor (0 = diam). */
   depth?: number;
   /** Putaran pelan terus-menerus (derajat per siklus); 0 = goyang saja. */
@@ -57,6 +58,7 @@ export function FloatingOrnament({ spec, index, mx, my, immediate = false }: { s
   const tx = useTransform(mx ?? zero, (v) => v * depth);
   const ty = useTransform(my ?? zero, (v) => v * depth);
   const spin = spec.spin ?? 0;
+  const opacity = spec.opacity ?? 1;
   return (
     <m.div
       data-m=""
@@ -64,8 +66,8 @@ export function FloatingOrnament({ spec, index, mx, my, immediate = false }: { s
       style={{ left: spec.x, top: spec.y, x: tx, y: ty } as MotionStyle}
       initial={{ opacity: 0, scale: 0.4, rotate: (spec.rotate ?? 0) - 40 }}
       {...(immediate
-        ? { animate: { opacity: 1, scale: 1, rotate: spec.rotate ?? 0 } }
-        : { whileInView: { opacity: 1, scale: 1, rotate: spec.rotate ?? 0 }, viewport: { once: true, margin: '-40px' } })}
+        ? { animate: { opacity, scale: 1, rotate: spec.rotate ?? 0 } }
+        : { whileInView: { opacity, scale: 1, rotate: spec.rotate ?? 0 }, viewport: { once: true, margin: '-40px' } })}
       transition={{ delay: 0.15 + index * 0.08, type: 'spring', stiffness: 140, damping: 11 }}
     >
       <m.div
@@ -77,5 +79,15 @@ export function FloatingOrnament({ spec, index, mx, my, immediate = false }: { s
         <Ornament name={spec.name} tone={spec.tone} size={spec.size} />
       </m.div>
     </m.div>
+  );
+}
+
+export function OrnamentLayer({ specs, immediate = false }: { specs: readonly FloatSpec[]; immediate?: boolean }) {
+  return (
+    <div className="orn-layer" aria-hidden="true">
+      {specs.map((spec, index) => (
+        <FloatingOrnament key={`${spec.name}-${index}`} spec={spec} index={index} immediate={immediate} />
+      ))}
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { m } from 'motion/react';
 import type { CSSProperties } from 'react';
 import { EASE } from '@/components/motion/Reveal';
 import { committeePath, gugusList, gugusPath } from '@/content/site';
+import { OrnamentLayer, type FloatSpec } from '@/components/Ornament';
 
 const activityDays = [
   { day: 1, date: '19 Desember', image: '/aktivitas/DSC03740.JPG' },
@@ -15,10 +16,18 @@ const activityDays = [
   { day: 5, date: '23 Desember', image: '/aktivitas/DSC06735.JPG' },
 ];
 
+const ORNAMENTS = [
+  { name: 'gunungan', tone: 'forest', size: 64, x: '93%', y: '1%', rotate: -8, opacity: 0.8, hideSm: true },
+  { name: 'kitir', tone: 'magenta', size: 30, x: '50%', y: '3%', rotate: 10, opacity: 0.6, hideSm: true },
+  { name: 'bintang', tone: 'gold', size: 26, x: '3%', y: '38%', rotate: 8, opacity: 0.45, hideSm: true },
+  { name: 'kawung', tone: 'forest', size: 42, x: '95%', y: '74%', rotate: -12, opacity: 0.38, hideSm: true },
+] satisfies readonly FloatSpec[];
+
 /** Kartu gugus memakai poster resmi tiap gugus (Figma "NFL - RESMI") dengan warna palet masing-masing. */
 export function ActivitiesTop() {
   return (
     <section className="section activities-top" aria-labelledby="activitiesTitle">
+      <OrnamentLayer specs={ORNAMENTS} />
       <div className="section-container">
         <m.div
           className="activities-header"

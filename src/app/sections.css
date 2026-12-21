@@ -390,6 +390,7 @@
 
 /* ---------- Halaman Aktivitas & Gugus ---------- */
 .activities-top { padding: clamp(36px, 5vw, 56px) 0 clamp(64px, 9vw, 112px); }
+.orn-layer ~ .section-container { position: relative; z-index: 1; }
 .activities-header { margin-bottom: clamp(24px, 3vw, 36px); text-align: left; }
 .activities-page-title { font-size: clamp(2rem, 4vw, 3.1rem); text-align: left; }
 /* Warna palet tiap gugus (dipakai kartu ringkas & kartu detail) */

@@ -5,8 +5,14 @@ import { m, useScroll, useTransform } from 'motion/react';
 import { useRef } from 'react';
 import { EASE, Stagger, StaggerItem } from '@/components/motion/Reveal';
 import { programFacts } from '@/content/site';
+import { OrnamentLayer, type FloatSpec } from '@/components/Ornament';
 
 const TITLE = ['NFL Camp', '2026'];
+const ORNAMENTS = [
+  { name: 'gunungan', tone: 'gold', size: 82, x: '5%', y: '18%', rotate: -8, opacity: 0.76, hideSm: true },
+  { name: 'kitiran', tone: 'cream', size: 48, x: '91%', y: '32%', rotate: 12, opacity: 0.68, hideSm: true },
+  { name: 'kembang-kecil', tone: 'gold', size: 34, x: '88%', y: '78%', rotate: -12, opacity: 0.5, hideSm: true },
+] satisfies readonly FloatSpec[];
 
 export function ProgramHero() {
   const ref = useRef<HTMLElement>(null);
@@ -23,6 +29,7 @@ export function ProgramHero() {
   ];
   return (
     <section ref={ref} className="program-hero" aria-labelledby="programTitle">
+      <OrnamentLayer specs={ORNAMENTS} />
       <div className="section-container program-hero-inner">
         <m.div style={{ y, opacity }}>
           <h1 id="programTitle" className="program-title">

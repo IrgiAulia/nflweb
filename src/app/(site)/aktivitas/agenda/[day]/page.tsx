@@ -3,6 +3,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { activityAgenda } from '@/content/activity-agenda';
 import { activitiesPath } from '@/content/site';
+import { OrnamentLayer, type FloatSpec } from '@/components/Ornament';
+
+const ORNAMENTS = [
+  { name: 'ukel', tone: 'magenta', size: 48, x: '93%', y: '2%', rotate: -8, opacity: 0.65, hideSm: true },
+  { name: 'bintang', tone: 'gold', size: 26, x: '48%', y: '2%', rotate: 10, opacity: 0.58, hideSm: true },
+  { name: 'kawung', tone: 'forest', size: 38, x: '2%', y: '45%', rotate: 12, opacity: 0.3, hideSm: true },
+  { name: 'kembang-kecil', tone: 'gold', size: 32, x: '95%', y: '88%', rotate: -6, opacity: 0.38, hideSm: true },
+] satisfies readonly FloatSpec[];
 
 export const metadata: Metadata = {
   title: 'Agenda Kegiatan NFL Camp 2026',
@@ -29,6 +37,7 @@ export default async function ActivityAgendaPage({
 
   return (
     <section className={`section agenda-page agenda-tone-${agenda.day}`} aria-labelledby="agendaTitle">
+      <OrnamentLayer specs={ORNAMENTS} />
       <div className="section-container">
         <nav
           className={`agenda-day-nav${!previousAgenda ? ' agenda-day-nav-next-only' : ''}${!nextAgenda ? ' agenda-day-nav-previous-only' : ''}`}
