@@ -1,8 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { photoGalleryDay2Photos, photoGalleryPhotos } from '@/content/photo-gallery';
+import { useEffect, useRef, useState } from 'react';
+import { photoGalleryDay2Photos, photoGalleryDay3Photos, photoGalleryDay4Photos, photoGalleryPhotos } from '@/content/photo-gallery';
 import { OrnamentLayer, type FloatSpec } from '@/components/Ornament';
 
 const getDownloadFilename = (src: string) => src.slice(src.lastIndexOf('/') + 1);
@@ -13,32 +13,43 @@ const ORNAMENTS = [
   { name: 'kitiran', tone: 'forest', size: 38, x: '2%', y: '54%', rotate: -10, opacity: 0.35, hideSm: true },
 ] satisfies readonly FloatSpec[];
 
-const subscribeToAlbum = (onStoreChange: () => void) => {
-  window.addEventListener('popstate', onStoreChange);
-  window.addEventListener(ALBUM_CHANGE_EVENT, onStoreChange);
-  return () => {
-    window.removeEventListener('popstate', onStoreChange);
-    window.removeEventListener(ALBUM_CHANGE_EVENT, onStoreChange);
-  };
+const getAlbumFromLocation = (): 'day-1' | 'day-2' | 'day-3' | 'day-4' => {
+  const album = new URLSearchParams(window.location.search).get('album');
+  return album === 'day-2' || album === 'day-3' || album === 'day-4' ? album : 'day-1';
 };
 
-const getAlbumFromLocation = (): 'day-1' | 'day-2' =>
-  new URLSearchParams(window.location.search).get('album') === 'day-2' ? 'day-2' : 'day-1';
-
 export function PhotoGallery() {
-  const selectedAlbum = useSyncExternalStore(subscribeToAlbum, getAlbumFromLocation, () => 'day-1');
+  const [selectedAlbum, setSelectedAlbum] = useState<'day-1' | 'day-2' | 'day-3' | 'day-4'>('day-1');
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
   const photoTriggerRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const lightboxOpen = selectedPhotoIndex !== null;
-  const currentPhotos = selectedAlbum === 'day-1' ? photoGalleryPhotos : photoGalleryDay2Photos;
+  const currentPhotos = selectedAlbum === 'day-1'
+    ? photoGalleryPhotos
+    : selectedAlbum === 'day-2'
+      ? photoGalleryDay2Photos
+      : selectedAlbum === 'day-3'
+        ? photoGalleryDay3Photos
+        : photoGalleryDay4Photos;
   const selectedPhoto = selectedPhotoIndex === null ? null : currentPhotos[selectedPhotoIndex];
 
-  const selectAlbum = (album: 'day-1' | 'day-2') => {
+  useEffect(() => {
+    const syncAlbumFromLocation = () => setSelectedAlbum(getAlbumFromLocation());
+    syncAlbumFromLocation();
+    window.addEventListener('popstate', syncAlbumFromLocation);
+    window.addEventListener(ALBUM_CHANGE_EVENT, syncAlbumFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncAlbumFromLocation);
+      window.removeEventListener(ALBUM_CHANGE_EVENT, syncAlbumFromLocation);
+    };
+  }, []);
+
+  const selectAlbum = (album: 'day-1' | 'day-2' | 'day-3' | 'day-4') => {
     setSelectedPhotoIndex(null);
+    setSelectedAlbum(album);
 
     const url = new URL(window.location.href);
-    if (album === 'day-2') {
+    if (album === 'day-2' || album === 'day-3' || album === 'day-4') {
       url.searchParams.set('album', album);
     } else {
       url.searchParams.delete('album');
@@ -85,6 +96,8 @@ export function PhotoGallery() {
           <div className="photo-gallery-tabs" role="group" aria-label="Album galeri">
             <button className="photo-gallery-tab" type="button" aria-current={selectedAlbum === 'day-1'} onClick={() => selectAlbum('day-1')}>Hari ke-1</button>
             <button className="photo-gallery-tab" type="button" aria-current={selectedAlbum === 'day-2'} onClick={() => selectAlbum('day-2')}>Hari ke-2</button>
+            <button className="photo-gallery-tab" type="button" aria-current={selectedAlbum === 'day-3'} onClick={() => selectAlbum('day-3')}>Hari ke-3</button>
+            <button className="photo-gallery-tab" type="button" aria-current={selectedAlbum === 'day-4'} onClick={() => selectAlbum('day-4')}>Hari ke-4</button>
           </div>
 
           <div className="photo-gallery-grid">
