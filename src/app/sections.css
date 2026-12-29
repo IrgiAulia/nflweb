@@ -449,21 +449,27 @@
 .activity-day-caption strong { font-family: var(--font-hero); font-size: 1.08rem; font-weight: 400; letter-spacing: 0.02em; }
 .activity-day-caption p span { color: var(--activity-caption-ink); font-size: 0.9rem; font-weight: 500; opacity: 0.86; }
 .activity-committee { margin-top: clamp(44px, 7vw, 76px); }
-.activity-committee-link { display: flex; align-items: center; gap: clamp(16px, 3vw, 32px); padding: clamp(18px, 3.4vw, 34px); background: linear-gradient(110deg, var(--gold-pale), var(--surface) 58%, #e1eee5); transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background 0.25s; }
-.activity-committee-link:hover { background: linear-gradient(110deg, #ffe8ad, var(--surface) 58%, #d7e9dc); box-shadow: 9px 9px 0 var(--edge); transform: translate(-2px, -3px); }
-.activity-committee-mark { display: grid; place-content: center; flex: 0 0 auto; width: clamp(64px, 11vw, 96px); aspect-ratio: 1; border: 2px solid var(--edge); border-radius: 50%; background: var(--magenta); box-shadow: 3px 3px 0 var(--edge); color: #fff; font-family: var(--font-hero); font-size: clamp(1.05rem, 2.4vw, 1.55rem); line-height: 1; text-align: center; transform: rotate(-8deg); }
-.activity-committee-mark span { margin-top: 4px; color: var(--gold-light); font-family: var(--font-body); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; }
+.activity-committee-link { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); width: 100%; max-width: 880px; margin-inline: auto; gap: 0; overflow: hidden; background: var(--surface); transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease); }
+.activity-committee-link:hover { box-shadow: 9px 9px 0 var(--edge); transform: translate(-2px, -3px); }
+.activity-committee-media { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--line-soft); }
+.activity-committee-media img { object-fit: cover; transition: transform 0.6s var(--ease); }
+.activity-committee-link:hover .activity-committee-media img, .activity-committee-link:focus-visible .activity-committee-media img { transform: scale(1.035); }
+.activity-committee-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(14px, 2.4vw, 28px); padding: clamp(20px, 3.8vw, 42px); background: linear-gradient(110deg, var(--gold-pale), var(--surface) 58%, #e1eee5); }
+.activity-committee-link:hover .activity-committee-info, .activity-committee-link:focus-visible .activity-committee-info { background: linear-gradient(110deg, #ffe8ad, var(--surface) 58%, #d7e9dc); }
 .activity-committee-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.activity-committee-copy h2 { margin: 0; font-size: clamp(1.3rem, 3.2vw, 2rem); font-weight: 700; line-height: 1.2; }
+.activity-committee-copy h2 { margin: 0; font-size: clamp(1.2rem, 2.5vw, 1.7rem); font-weight: 700; line-height: 1.2; }
 .activity-committee-copy > span { color: var(--muted); font-size: clamp(0.82rem, 1.6vw, 1rem); }
-.activity-committee-cta { display: flex; align-items: center; flex: 0 0 auto; gap: 12px; margin-left: auto; color: var(--forest); font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.activity-committee-cta { display: flex; align-items: center; flex: 0 0 auto; color: var(--forest); }
 .activity-committee-arrow { display: grid; place-items: center; flex: 0 0 auto; width: 46px; height: 46px; border: 2px solid var(--edge); border-radius: 50%; background: var(--gold); box-shadow: 2px 2px 0 var(--edge); font-size: 1.4rem; font-weight: 700; transition: transform 0.25s var(--bounce), background 0.2s; }
 .activity-committee-link:hover .activity-committee-arrow { background: var(--gold-light); transform: translateX(4px); }
+@media (max-width: 760px) {
+  .activity-committee-link { grid-template-columns: minmax(0, 1fr); }
+  .activity-committee-media { aspect-ratio: 3 / 2; }
+}
 @media (max-width: 560px) {
-  .activity-committee-link { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; padding: 18px; }
-  .activity-committee-mark { grid-row: 1 / span 2; align-self: center; width: clamp(58px, 17vw, 72px); }
-  .activity-committee-copy { grid-column: 2; }
-  .activity-committee-cta { grid-column: 2; justify-self: end; gap: 10px; margin-left: 0; }
+  .activity-committee-info { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 18px; }
+  .activity-committee-copy h2 { font-size: clamp(1.05rem, 5vw, 1.35rem); }
+  .activity-committee-copy > span { font-size: 0.76rem; }
   .activity-committee-arrow { width: 40px; height: 40px; }
 }
 

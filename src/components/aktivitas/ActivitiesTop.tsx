@@ -122,16 +122,22 @@ export function ActivitiesTop() {
 
         <section className="activity-committee" aria-labelledby="activityCommitteeTitle">
           <Link className="activity-committee-link card" href={committeePath}>
-            <span className="activity-committee-mark" aria-hidden="true">
-              NFL
-              <span>2026</span>
+            <span className="activity-committee-media">
+              <Image
+                src="/aktivitas/panitia-nfl-2026.jpeg"
+                alt="Foto bersama panitia NFL 2026"
+                fill
+                sizes="(max-width: 760px) 92vw, (max-width: 1100px) 46vw, 430px"
+              />
             </span>
-            <span className="activity-committee-copy">
-              <h2 id="activityCommitteeTitle">Panitia NFL 2026</h2>
-              <span>Orang-orang di balik kemeriahan NFL 2026</span>
-            </span>
-            <span className="activity-committee-cta" aria-hidden="true">
-              <span className="activity-committee-arrow">→</span>
+            <span className="activity-committee-info">
+              <span className="activity-committee-copy">
+                <h2 id="activityCommitteeTitle">Panitia NFL 2026</h2>
+                <span>Orang-orang di balik kemeriahan NFL 2026</span>
+              </span>
+              <span className="activity-committee-cta" aria-hidden="true">
+                <span className="activity-committee-arrow">→</span>
+              </span>
             </span>
           </Link>
         </section>
