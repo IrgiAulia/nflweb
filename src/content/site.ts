@@ -225,6 +225,7 @@ export const selectionSteps = [
 export const requirements = [
   'Siswa SMA/sederajat dari seluruh Indonesia.',
   'Aktif di organisasi pelajar (OSIS, MPK, Pramuka, PMR, atau organisasi pelajar lain).',
+  'NFL terbuka bagi pelajar yang sedang menjabat maupun tidak sedang menjabat di organisasi terkait.',
   'Bersedia mengikuti seluruh rangkaian NFL, termasuk Camp pada 19–23 Desember 2026.',
   'Memiliki alamat email dan nomor WhatsApp aktif.',
 ];
